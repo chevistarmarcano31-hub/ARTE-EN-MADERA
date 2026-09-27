@@ -1,8 +1,16 @@
 'use strict';
 
+/* =========================================
+   CREACIONES MARCANO - SCRIPT PRINCIPAL
+   ========================================= */
+
 const $ = id => document.getElementById(id);
 
+// =========================================
+// DOM
+// =========================================
 const dom = {
+    // Producto
     modal: $('productModal'),
     form: $('productForm'),
     open: $('openAddProductBtn'),
@@ -32,6 +40,7 @@ const dom = {
     loginPassword: $('loginPassword'),
     loginError: $('loginError'),
 
+    // Carrito
     cartBtn: $('cartBtn'),
     cartPanel: $('cartPanel'),
     closeCartBtn: $('closeCartBtn'),
@@ -41,29 +50,79 @@ const dom = {
     cartCount: $('cartCount'),
     checkoutBtn: $('checkoutBtn'),
 
+    // Campos extra
     material: $('productMaterial'),
-    measures: $('productMeasures')
+    measures: $('productMeasures'),
+
+    // 👇 FIX: referencias del modal de recorte
+    cropModal: $('cropModal'),
+    cropImage: $('cropImage'),
+    applyCropBtn: $('applyCropBtn'),
+    cancelCropBtn: $('cancelCropBtn'),
+    cancelCropAction: $('cancelCropAction')
 };
 
-let products = JSON.parse(localStorage.getItem('maderarteProducts') || '[]');
-let selectedImages = [];
-let editingId = null;
+// =========================================
+// ESTADO
+// =========================================
+let products = loadProducts();
+let cart = loadCart();
+let filesToCrop = [];
+let cropper = null;
 
+let editingId = null;
+let selectedImages = [];
 let activeCategory = 'all';
 let activeTag = null;
-let cart = loadCart();
 
-const escapeHtml = value => String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
+// =========================================
+// UTILIDADES
+// =========================================
+function loadProducts() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('maderarteProducts'));
+        return Array.isArray(saved) ? saved : [];
+    } catch {
+        return [];
+    }
+}
+
+function loadCart() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('maderarteCart'));
+        return Array.isArray(saved) ? saved : [];
+    } catch {
+        return [];
+    }
+}
+
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
 
 function saveProducts() {
     localStorage.setItem('maderarteProducts', JSON.stringify(products));
 }
 
+function saveCart() {
+    localStorage.setItem('maderarteCart', JSON.stringify(cart));
+}
+
+function getProductImages(product) {
+    if (product.images && Array.isArray(product.images)) {
+        return product.images;
+    }
+    return product.image ? [product.image] : [];
+}
+
+// =========================================
+// MODAL PRODUCTO
+// =========================================
 function openModal(product = null) {
     editingId = product?.id ?? null;
     dom.form.reset();
@@ -106,41 +165,43 @@ function openModal(product = null) {
 
     renderImagePreviews();
     dom.modal.classList.add('open');
+    dom.modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
 }
 
 function closeModal() {
     dom.modal.classList.remove('open');
+    dom.modal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     selectedImages = [];
     renderImagePreviews();
 }
 
+// =========================================
+// RENDER PRODUCTOS
+// =========================================
 function renderProducts() {
-    const query = dom.search.value.trim().toLowerCase();
+    const query = (dom.search?.value || '').trim().toLowerCase();
 
     const visibleProducts = products.filter(product => {
-        const text = [
-            product.title,
-            product.description,
-            product.material,
-            product.measures
-        ].join(' ').toLowerCase();
-
-        const matchesSearch = text.includes(
-            dom.search.value.trim().toLowerCase()
-        );
-
-        const matchesCategory =
+        const categoryMatch =
             activeCategory === 'all' ||
             product.category === activeCategory;
 
-        const matchesTag =
+        const tagMatch =
             !activeTag ||
             (Array.isArray(product.tags) &&
              product.tags.includes(activeTag));
 
-        return matchesSearch && matchesCategory && matchesTag;
+        const text = [
+            product.title,
+            product.category,
+            product.material,
+            product.measures,
+            product.description
+        ].join(' ').toLowerCase();
+
+        return categoryMatch && tagMatch && text.includes(query);
     });
 
     if (!visibleProducts.length) {
@@ -153,53 +214,41 @@ function renderProducts() {
         return;
     }
 
-    dom.grid.innerHTML = visibleProducts.map(product => {
-        const images = product.images || (product.image ? [product.image] : []);
-        const price = Number(product.price) || 0;
+    renderProductList(visibleProducts);
+}
+
+function renderProductList(list) {
+    if (!dom.grid) return;
+
+    dom.grid.innerHTML = list.map(product => {
+        const images = getProductImages(product);
+        const image = images[0] || '';
 
         return `
             <article class="product-card">
                 <div class="product-card-image">
-                    <img src="${escapeHtml(images[0] || '')}"
-                         alt="${escapeHtml(product.title)}"
-                         loading="lazy">
+                    <img src="${escapeHtml(image)}"
+                         alt="${escapeHtml(product.title)}">
 
                     <div class="product-actions-top">
                         <button type="button"
                                 class="edit-product"
-                                data-id="${product.id}"
-                                aria-label="Editar producto">
+                                data-id="${product.id}">
                             <i class="fas fa-pen"></i>
                         </button>
 
                         <button type="button"
                                 class="delete-product"
-                                data-id="${product.id}"
-                                aria-label="Eliminar producto">
+                                data-id="${product.id}">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>
                 </div>
 
                 <div class="product-card-content">
-                    <small>${escapeHtml(product.category)}</small>
                     <h3>${escapeHtml(product.title)}</h3>
-
-                    ${product.material
-                        ? `<p><strong>Material:</strong>
-                           ${escapeHtml(product.material)}</p>`
-                        : ''}
-
-                    ${product.measures
-                        ? `<p><strong>Medidas:</strong>
-                           ${escapeHtml(product.measures)}</p>`
-                        : ''}
-
-                    ${product.description
-                        ? `<p>${escapeHtml(product.description)}</p>`
-                        : ''}
-
-                    <strong>$${price.toFixed(2)}</strong>
+                    <p>${escapeHtml(product.description || '')}</p>
+                    <strong>$${Number(product.price).toFixed(2)}</strong>
 
                     <button type="button"
                             class="btn add-to-cart"
@@ -213,36 +262,9 @@ function renderProducts() {
     }).join('');
 }
 
-function compressImage(file) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-
-        reader.onload = event => {
-            const image = new Image();
-
-            image.onload = () => {
-                const maxSize = 1200;
-                const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
-                const canvas = document.createElement('canvas');
-
-                canvas.width = Math.round(image.width * scale);
-                canvas.height = Math.round(image.height * scale);
-
-                const context = canvas.getContext('2d');
-                context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-                resolve(canvas.toDataURL('image/jpeg', 0.82));
-            };
-
-            image.onerror = reject;
-            image.src = event.target.result;
-        };
-
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-    });
-}
-
+// =========================================
+// IMÁGENES: RECORTE
+// =========================================
 function renderImagePreviews() {
     dom.imagePreview.innerHTML = selectedImages.map((image, index) => `
         <div class="image-preview-item">
@@ -265,8 +287,10 @@ function renderImagePreviews() {
     });
 }
 
-async function handleImageSelection(event) {
-    const files = [...event.target.files];
+function handleImageSelection(event) {
+    const files = [...event.target.files].filter(file =>
+        file.type.startsWith('image/')
+    );
 
     if (selectedImages.length + files.length > 5) {
         alert('Solo puedes seleccionar hasta 5 imágenes.');
@@ -274,37 +298,83 @@ async function handleImageSelection(event) {
         return;
     }
 
-    try {
-        const images = await Promise.all(
-            files.map(file => {
-                if (!file.type.startsWith('image/')) {
-                    throw new Error('Archivo no válido');
-                }
-
-                return compressImage(file);
-            })
-        );
-
-        selectedImages.push(...images);
-        renderImagePreviews();
-    } catch (error) {
-        alert('No se pudieron cargar una o más imágenes.');
-    }
-
+    filesToCrop = files;
     event.target.value = '';
+    processNextImage();
 }
 
-dom.open.addEventListener('click', openModal);
-dom.close.addEventListener('click', closeModal);
-dom.cancel.addEventListener('click', closeModal);
-dom.search.addEventListener('input', renderProducts);
-dom.images.addEventListener('change', handleImageSelection);
+function processNextImage() {
+    if (!filesToCrop.length) return;
 
-dom.modal.addEventListener('click', event => {
-    if (event.target === dom.modal) closeModal();
-});
+    const file = filesToCrop.shift();
+    const reader = new FileReader();
 
-dom.form.addEventListener('submit', event => {
+    reader.onload = event => {
+        if (!dom.cropImage) return;
+
+        dom.cropImage.src = event.target.result;
+
+        dom.cropImage.onload = () => {
+            if (cropper) cropper.destroy();
+
+            cropper = new Cropper(dom.cropImage, {
+                viewMode: 1,
+                autoCropArea: 0.9,
+                responsive: true,
+                background: false
+            });
+
+            dom.cropModal.classList.add('open');
+            dom.cropModal.setAttribute('aria-hidden', 'false');
+        };
+    };
+
+    reader.readAsDataURL(file);
+}
+
+function closeCropModal() {
+    if (cropper) {
+        cropper.destroy();
+        cropper = null;
+    }
+
+    dom.cropModal?.classList.remove('open');
+    dom.cropModal?.setAttribute('aria-hidden', 'true');
+}
+
+function applyCrop() {
+    if (!cropper) {
+        alert('Selecciona una imagen para recortar.');
+        return;
+    }
+
+    const canvas = cropper.getCroppedCanvas({
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: 'high'
+    });
+
+    if (!canvas) {
+        alert('No se pudo recortar la imagen.');
+        return;
+    }
+
+    const croppedImage = canvas.toDataURL('image/jpeg', 0.85);
+
+    selectedImages.push(croppedImage);
+    renderImagePreviews();
+    closeCropModal();
+
+    if (filesToCrop.length > 0) {
+        setTimeout(processNextImage, 150);
+    }
+}
+
+// =========================================
+// GUARDAR PRODUCTO
+// =========================================
+dom.form?.addEventListener('submit', event => {
     event.preventDefault();
 
     const wasEditing = editingId !== null;
@@ -376,18 +446,32 @@ dom.form.addEventListener('submit', event => {
     );
 });
 
+// =========================================
+// EVENTOS BÁSICOS
+// =========================================
+dom.open?.addEventListener('click', () => openModal());
+dom.close?.addEventListener('click', closeModal);
+dom.cancel?.addEventListener('click', closeModal);
+dom.search?.addEventListener('input', renderProducts);
+
+dom.modal?.addEventListener('click', event => {
+    if (event.target === dom.modal) {
+        closeModal();
+    }
+});
+
 dom.menu?.addEventListener('click', () => {
     const open = dom.nav.classList.toggle('open');
     dom.menu.setAttribute('aria-expanded', String(open));
 });
 
+// Filtros
 document.querySelectorAll('.filter-btn').forEach(button => {
     button.addEventListener('click', () => {
         document.querySelectorAll('.filter-btn')
             .forEach(item => item.classList.remove('active'));
 
         button.classList.add('active');
-
         activeCategory = button.dataset.category || 'all';
         activeTag = button.dataset.tag || null;
 
@@ -395,28 +479,25 @@ document.querySelectorAll('.filter-btn').forEach(button => {
     });
 });
 
-dom.search?.addEventListener('input', renderProducts);
+// =========================================
+// IMÁGENES: LISTENERS (FIX)
+// =========================================
+dom.images?.addEventListener('change', handleImageSelection);
+dom.applyCropBtn?.addEventListener('click', applyCrop);
 
-$('searchClear')?.addEventListener('click', () => {
-    dom.search.value = '';
-    renderProducts();
+dom.cancelCropBtn?.addEventListener('click', () => {
+    filesToCrop = [];
+    closeCropModal();
 });
 
-renderProducts();
+dom.cancelCropAction?.addEventListener('click', () => {
+    filesToCrop = [];
+    closeCropModal();
+});
 
-function loadCart() {
-    try {
-        const saved = JSON.parse(localStorage.getItem('maderarteCart'));
-        return Array.isArray(saved) ? saved : [];
-    } catch {
-        return [];
-    }
-}
-
-function saveCart() {
-    localStorage.setItem('maderarteCart', JSON.stringify(cart));
-}
-
+// =========================================
+// CARRITO
+// =========================================
 function openCart() {
     dom.cartPanel.classList.add('open');
     dom.cartBackdrop.classList.add('open');
@@ -433,6 +514,52 @@ dom.cartBtn?.addEventListener('click', openCart);
 dom.closeCartBtn?.addEventListener('click', closeCart);
 dom.cartBackdrop?.addEventListener('click', closeCart);
 
+function addToCart(id) {
+    const product = products.find(
+        item => Number(item.id) === Number(id)
+    );
+
+    if (!product) return;
+
+    const item = cart.find(
+        productItem => Number(productItem.id) === Number(id)
+    );
+
+    if (item) {
+        item.quantity += 1;
+    } else {
+        cart.push({
+            id: product.id,
+            title: product.title,
+            price: Number(product.price) || 0,
+            image: getProductImages(product)[0] || '',
+            quantity: 1
+        });
+    }
+
+    saveCart();
+    renderCart();
+    openCart();
+}
+
+function renderCart() {
+    if (!dom.cartItems) return;
+
+    dom.cartItems.innerHTML = cart.length
+        ? cart.map(item => `<p>${escapeHtml(item.title)}</p>`).join('')
+        : '<p>El carrito está vacío.</p>';
+
+    if (dom.cartCount) {
+        dom.cartCount.textContent = cart.reduce(
+            (total, item) => total + item.quantity,
+            0
+        );
+    }
+}
+
+// =========================================
+// ELIMINAR PRODUCTO
+// =========================================
 function deleteProduct(id) {
     const product = products.find(item => item.id === id);
     if (!product) return;
@@ -468,61 +595,33 @@ dom.grid.addEventListener('click', event => {
     }
 });
 
-function renderCart() {
-    if (!dom.cartItems) return;
-
-    dom.cartItems.innerHTML = cart.length
-        ? cart.map(item => `<p>${escapeHtml(item.title)}</p>`).join('')
-        : '<p>El carrito está vacío.</p>';
-
-    if (dom.cartCount) {
-        dom.cartCount.textContent = cart.reduce(
-            (total, item) => total + item.quantity,
-            0
-        );
-    }
-}
-
-function closeCropModal() {
-    if (cropper) {
-        cropper.destroy();
-        cropper = null;
-    }
-
-    dom.cropModal.classList.remove('open');
-    dom.cropModal.setAttribute('aria-hidden', 'true');
-}
-
-function applyCrop() {
-    if (!cropper) return;
-
-    const canvas = cropper.getCroppedCanvas({
-        maxWidth: 1600,
-        maxHeight: 1600,
-        imageSmoothingEnabled: true,
-        imageSmoothingQuality: 'high'
-    });
-
-    const croppedImage = canvas.toDataURL('image/jpeg', 0.85);
-
-    selectedImages.push(croppedImage);
-    renderImagePreviews();
-    closeCropModal();
-
-    if (filesToCrop.length) {
-        setTimeout(processNextImage, 150);
-    }
-}
-
-dom.images?.addEventListener('change', handleImageSelection);
-dom.applyCropBtn?.addEventListener('click', applyCrop);
-
-dom.cancelCropBtn?.addEventListener('click', () => {
-    filesToCrop = [];
-    closeCropModal();
+// =========================================
+// LOGIN
+// =========================================
+dom.openLoginBtn?.addEventListener('click', () => {
+    dom.loginModal.classList.add('open');
+    dom.loginModal.setAttribute('aria-hidden', 'false');
 });
 
-dom.cancelCropAction?.addEventListener('click', () => {
-    filesToCrop = [];
-    closeCropModal();
+dom.closeLoginBtn?.addEventListener('click', () => {
+    dom.loginModal.classList.remove('open');
+    dom.loginModal.setAttribute('aria-hidden', 'true');
 });
+
+dom.loginForm?.addEventListener('submit', event => {
+    event.preventDefault();
+    // Login demo
+    if (dom.loginEmail.value === 'admin@demo.com' &&
+        dom.loginPassword.value === 'admin123') {
+        dom.loginModal.classList.remove('open');
+    } else {
+        dom.loginError.textContent = 'Credenciales incorrectas';
+        dom.loginError.classList.add('visible');
+    }
+});
+
+// =========================================
+// INIT
+// =========================================
+renderProducts();
+renderCart();

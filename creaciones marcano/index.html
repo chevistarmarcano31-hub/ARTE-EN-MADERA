@@ -100,8 +100,9 @@
 
         <!-- Barra de acciones -->
         <div class="products-toolbar">
-            <button class="btn btn-add-product" id="openAddProductBtn">
-                <i class="fas fa-plus-circle"></i> Agregar nuevo producto
+            <button type="button" id="openAddProductBtn" class="btn-add-product">
+                <i class="fas fa-plus"></i>
+                Agregar nuevo producto
             </button>
 
             <div class="search-box">
@@ -153,18 +154,16 @@
     </section>
 
     <!-- ===== MODAL PRODUCTO (CREAR / EDITAR) ===== -->
-    <div class="modal-overlay" id="productModal">
+    <div class="modal-overlay" id="productModal" aria-hidden="true">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 id="productModalTitle">
-                    <i class="fas fa-plus-circle"></i> Nuevo producto
-                </h2>
-                <button class="close-modal" id="closeProductModal" aria-label="Cerrar">
+                <h2 id="productModalTitle">Nuevo producto</h2>
+                <button type="button" id="closeProductModal" class="close-modal">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
 
-            <form class="product-form" id="productForm">
+            <form id="productForm" class="product-form">
                 <div class="form-group">
                     <label for="productTitle">Nombre del producto *</label>
                     <input type="text" id="productTitle" placeholder="Ej: Mesa de Roble Macizo" required>
@@ -255,9 +254,11 @@
                 </div>
 
                 <div class="form-actions">
-                    <button type="button" class="btn btn-cancel" id="cancelProductBtn">Cancelar</button>
-                    <button type="submit" class="btn btn-primary" id="submitProductBtn">
-                        <i class="fas fa-check"></i> Agregar producto
+                    <button type="button" id="cancelProductBtn" class="btn btn-cancel">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Agregar producto
                     </button>
                 </div>
             </form>
@@ -277,8 +278,8 @@
                 <p>¿Estás seguro que quieres eliminar <strong id="confirmProductName"></strong>? Esta acción no se puede deshacer.</p>
             </div>
             <div class="form-actions" style="padding: 0 1.8rem 1.8rem;">
-                <button type="button" class="btn btn-cancel" id="cancelDeleteBtn">Cancelar</button>
-                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                <button type="button" id="cancelDeleteBtn" class="btn btn-cancel">Cancelar</button>
+                <button type="button" id="confirmDeleteBtn" class="btn btn-danger">
                     <i class="fas fa-trash-alt"></i> Eliminar
                 </button>
             </div>
@@ -296,6 +297,67 @@
             </div>
         </div>
     </div>
+
+    <!-- ===== MODAL LOGIN ===== -->
+    <div class="modal-overlay" id="loginModal" aria-hidden="true">
+        <div class="modal-content login-modal">
+            <div class="modal-header">
+                <h2>Iniciar sesión</h2>
+                <button type="button" class="close-modal" id="closeLoginBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="loginForm" class="login-form">
+                <input type="email" id="loginEmail" placeholder="Correo electrónico" required>
+                <input type="password" id="loginPassword" placeholder="Contraseña" minlength="6" required>
+                <p id="loginError" class="login-error"></p>
+                <button type="submit" class="btn btn-primary">Entrar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== CARRITO ===== -->
+    <aside class="cart-panel" id="cartPanel" aria-hidden="true">
+        <div class="cart-panel-header">
+            <h2>Mi carrito</h2>
+            <button type="button" id="closeCartBtn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div id="cartItems" class="cart-items"></div>
+        <div class="cart-footer">
+            <strong>Total: <span id="cartTotal">$0.00</span></strong>
+            <button type="button" id="checkoutBtn" class="btn btn-primary">
+                Solicitar pedido
+            </button>
+        </div>
+    </aside>
+
+    <div id="cartBackdrop" class="cart-backdrop"></div>
+
+    <!-- ===== MODAL RECORTE ===== -->
+    <div class="modal-overlay" id="cropModal" aria-hidden="true">
+        <div class="modal-content crop-modal">
+            <div class="modal-header">
+                <h2>Recortar imagen</h2>
+                <button type="button" class="close-modal" id="cancelCropBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="crop-area">
+                <img id="cropImage" alt="Imagen para recortar">
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-cancel" id="cancelCropAction">
+                    Cancelar
+                </button>
+                <button type="button" class="btn btn-primary" id="applyCropBtn">
+                    Aplicar recorte
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ===== TOAST ===== -->
     <div class="toast" id="toast">
         <i class="fas fa-check-circle"></i>
@@ -328,87 +390,9 @@
             &copy; 2026 Creaciones Marcano. Todos los derechos reservados.
         </div>
     </footer>
+
+    <!-- ===== SCRIPTS (UNA SOLA VEZ, AL FINAL) ===== -->
     <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
     <script src="./index.js" defer></script>
-</body>
-</html>
-
-<!-- ===== MODAL LOGIN ===== -->
-<div class="modal-overlay" id="loginModal" aria-hidden="true">
-    <div class="modal-content login-modal" role="dialog" aria-modal="true">role="dialog" aria-modal="true">
-        <div class="modal-header">
-            <h2>Iniciar sesión</h2>
-            <button type="button" class="close-modal" id="closeLoginBtn">
-                &times;  &times;
-            </button>            </button>
-        </div>
-
-        <form id="loginForm" class="product-form">
-            <div class="form-group">
-                <label for="loginEmail">Correo electrónico</label>abel for="loginEmail">Correo electrónico</label>
-                <input type="email" id="loginEmail" required>                <input type="email" id="loginEmail" required>
-            </div>
-
-            <div class="form-group">
-                <label for="loginPassword">Contraseña</label>abel for="loginPassword">Contraseña</label>
-                <input type="password" id="loginPassword" minlength="6" required>                <input type="password" id="loginPassword" minlength="6" required>
-            </div>
-
-            <p id="loginError" class="login-error"></p>
-
-            <button type="submit" class="btn btn-primary">ype="submit" class="btn btn-primary">
-                Entrar Entrar
-            </button>  </button>
-        </form>  </form>
-    </div>    </div>
-</div>
-
-<!-- CARRITO -->
-<aside class="cart-panel" id="cartPanel" aria-hidden="true">">
-    <div class="cart-panel-header">lass="cart-panel-header">
-        <h2>Mi carrito</h2>        <h2>Mi carrito</h2>
-        <button type="button" id="closeCartBtn">&times;</button>times;</button>
-    </div>    </div>
-
-    <div id="cartItems" class="cart-items"></div>
-
-    <div class="cart-footer">>
-        <strong>Total: <span id="cartTotal">$0.00</span></strong>otal: <span id="cartTotal">$0.00</span></strong>
-        <button type="button" id="checkoutBtn" class="btn btn-primary">utton type="button" id="checkoutBtn" class="btn btn-primary">
-            Solicitar pedido    Solicitar pedido
-        </button>        </button>
-    </div>
-</aside></aside>
-
-<div id="cartBackdrop" class="cart-backdrop"></div><div id="cartBackdrop" class="cart-backdrop"></div>
-
-<!-- ===== MODAL RECORTAR IMAGEN ===== -->
-<div class="modal-overlay" id="cropModal" aria-hidden="true">
-    <div class="modal-content crop-modal" role="dialog" aria-modal="true">
-        <div class="modal-header">
-            <h2>Recortar imagen</h2>
-            <button type="button" class="close-modal" id="cancelCropBtn">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-
-        <div class="crop-area">
-            <img id="cropImage" alt="Imagen para recortar">
-        </div>
-
-        <div class="form-actions">
-            <button type="button" class="btn btn-cancel" id="cancelCropAction">
-                Cancelar
-            </button>
-            <button type="button" class="btn btn-primary" id="applyCropBtn">
-                <i class="fas fa-crop"></i>
-                Aplicar recorte
-            </button>
-        </div>
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
-<script src="./index.js" defer></script>
 </body>
 </html>
