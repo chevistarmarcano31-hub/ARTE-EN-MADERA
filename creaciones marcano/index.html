@@ -3,16 +3,412 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CREACIONES MARCANO</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Creaciones Marcano</title>
+    <meta name="description"
+      content="Creaciones artesanales en madera elaboradas en El Manglillo, Península de Macanao.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="./style.css?v=2">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
 </head>
 <body>
-    <div class="logo">
-        <img src="creaciones marcano/images/logo.jpeg" alt="Logo de Creaciones Marcano">
-    </div>
-    <h1>CREACIONES MARCANO</h1>
-    <p>Bienvenido a CREACIONES MARCANO</p>
 
-    <script src="script.js"></script>
+    <!-- ===== HEADER ===== -->
+    <header id="header">
+        <div class="header-inner">
+            <a href="#inicio" class="logo">
+                <i class="fas fa-tree"></i>
+                Creaciones <span>Marcano</span>
+            </a>
+
+            <nav id="nav">
+                <ul>
+                    <li><a href="#inicio">Inicio</a></li>
+                    <li><a href="#productos">Productos</a></li>
+                    <li>
+                        <button type="button"
+                            class="login-link"
+                            id="openLoginBtn">
+                            <i class="fas fa-user"></i>
+                            Iniciar sesión
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="header-actions">
+                <button type="button" class="cart-btn" id="cartBtn"
+                    aria-label="Abrir carrito">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span id="cartCount" class="cart-count">0</span>
+                </button>
+
+                <button type="button" class="menu-toggle" id="menuToggle"
+                    aria-label="Abrir menú"
+                    aria-expanded="false"
+                    aria-controls="nav">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===== HERO ===== -->
+    <section class="hero" id="inicio">
+        <div class="hero-inner">
+            <div class="hero-text">
+                <div class="hero-badge">
+                    <i class="fas fa-leaf"></i>
+                    Hecho a mano con amor
+                </div>
+                <h1>Artesanía en <em>madera</em> para tu hogar</h1>
+                <p>Piezas únicas elaboradas por artesanos locales con maderas nobles y acabados naturales.</p>
+                <div class="hero-actions">
+                    <a href="#productos" class="btn btn-primary">
+                        Explorar productos <i class="fas fa-arrow-right"></i>
+                    </a>
+                    <a href="#productos" class="btn btn-outline">
+                        Ver productos
+                    </a>
+                </div>
+            </div>
+            <div class="hero-image">
+                <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=1587&auto=format&fit=crop" alt="Muebles de madera artesanal">
+                <div class="hero-card">
+                    <i class="fas fa-award"></i>
+                    <div>
+                        <strong>Calidad premium</strong>
+                        <small>Maderas seleccionadas</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== PRODUCTOS ===== -->
+    <section class="section" id="productos">
+        <div class="section-header">
+            <div class="subtitle">Nuestra colección</div>
+            <h2>Productos destacados</h2>
+            <p>Descubre piezas únicas que combinan tradición artesanal y diseño contemporáneo.</p>
+        </div>
+
+        <!-- Barra de acciones -->
+        <div class="products-toolbar">
+            <button class="btn btn-add-product" id="openAddProductBtn">
+                <i class="fas fa-plus-circle"></i> Agregar nuevo producto
+            </button>
+
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="search" id="searchInput" placeholder="Buscar productos..." autocomplete="off">
+                <button class="search-clear" id="searchClear" aria-label="Limpiar búsqueda">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="toolbar-right">
+                <button class="btn btn-tool" id="exportBtn" title="Exportar catálogo">
+                    <i class="fas fa-file-export"></i> Exportar
+                </button>
+                <button class="btn btn-tool" id="importBtn" title="Importar catálogo">
+                    <i class="fas fa-file-import"></i> Importar
+                </button>
+                <input type="file" id="importInput" accept="application/json" hidden>
+            </div>
+        </div>
+
+        <div class="filters">
+            <button class="filter-btn active" data-category="all">Todos</button>
+            <button class="filter-btn" data-category="mesa">Mesas</button>
+            <button class="filter-btn" data-category="silla">Sillas</button>
+            <button class="filter-btn" data-category="decoracion">Decoración</button>
+            <button class="filter-btn" data-category="cocina">Cocina</button>
+            <button class="filter-btn filter-tag" data-tag="nuevo">
+                <i class="fas fa-sparkles"></i> Nuevo
+            </button>
+            <button class="filter-btn filter-tag" data-tag="oferta">
+                <i class="fas fa-tag"></i> Oferta
+            </button>
+            <button class="filter-btn filter-tag" data-tag="destacado">
+                <i class="fas fa-star"></i> Destacado
+            </button>
+        </div>
+
+        <div class="products-grid" id="productsGrid"></div>
+    </section>
+
+    <!-- ===== NOSOTROS ===== -->
+    <section class="section" id="nosotros">
+        <div class="section-header">
+            <div class="subtitle">Nuestra historia</div>
+            <h2>Pasión por la carpinteria</h2>
+            <p>Somos un taller familiar dedicado a crear muebles y objetos que cuentan historias.</p>
+        </div>
+    </section>
+
+    <!-- ===== MODAL PRODUCTO (CREAR / EDITAR) ===== -->
+    <div class="modal-overlay" id="productModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="productModalTitle">
+                    <i class="fas fa-plus-circle"></i> Nuevo producto
+                </h2>
+                <button class="close-modal" id="closeProductModal" aria-label="Cerrar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <form class="product-form" id="productForm">
+                <div class="form-group">
+                    <label for="productTitle">Nombre del producto *</label>
+                    <input type="text" id="productTitle" placeholder="Ej: Mesa de Roble Macizo" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="productCategory">Categoría *</label>
+                        <select id="productCategory" required>
+                            <option value="">Seleccionar...</option>
+                            <option value="mesa">Mesa</option>
+                            <option value="silla">Silla</option>
+                            <option value="decoracion">Decoración</option>
+                            <option value="cocina">Cocina</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productPrice">Precio *</label>
+                        <input type="number" id="productPrice" step="0.01" min="0" placeholder="0.00" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="productOldPrice">Precio anterior (opcional)</label>
+                        <input type="number" id="productOldPrice" step="0.01" min="0" placeholder="0.00">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="productImageUrl">Imagen por URL (opcional)</label>
+                        <input type="url" id="productImageUrl" placeholder="https://...">
+                    </div>
+                </div>
+
+                <!-- Etiquetas -->
+                <div class="form-group">
+                    <label>Etiquetas</label>
+                    <div class="tags-selector">
+                        <label class="tag-checkbox">
+                            <input type="checkbox" value="nuevo" id="tagNuevo">
+                            <span class="tag-chip tag-nuevo"><i class="fas fa-sparkles"></i> Nuevo</span>
+                        </label>
+                        <label class="tag-checkbox">
+                            <input type="checkbox" value="oferta" id="tagOferta">
+                            <span class="tag-chip tag-oferta"><i class="fas fa-tag"></i> Oferta</span>
+                        </label>
+                        <label class="tag-checkbox">
+                            <input type="checkbox" value="destacado" id="tagDestacado">
+                            <span class="tag-chip tag-destacado"><i class="fas fa-star"></i> Destacado</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Subida de imágenes con drag & drop reorderable -->
+                <div class="form-group">
+                    <label>
+                        Imágenes del producto
+                        <small class="hint">Arrastra para reordenar · La primera es la principal</small>
+                    </label>
+                    <div class="image-uploader">
+                        <label for="productImages" class="upload-zone" id="uploadZone">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span>Arrastra imágenes o haz clic para subir</span>
+                            <small>JPG, PNG, WEBP · máx. 5 imágenes · se comprimen automáticamente</small>
+                        </label>
+                        <input type="file" id="productImages" accept="image/*" multiple hidden>
+                    </div>
+                    <div id="imagePreview" class="image-preview" aria-live="polite"></div>
+                    <small class="hint">Puedes seleccionar hasta 5 imágenes.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="productMaterial">Material</label>
+                    <input id="productMaterial" type="text" placeholder="Ej.: Madera de pino">
+                </div>
+
+                <div class="form-group">
+                    <label for="productMeasures">Medidas</label>
+                    <input id="productMeasures" type="text" placeholder="Ej.: 80 x 40 x 75 cm">
+                </div>
+
+                <div class="form-group">
+                    <label for="productDescription">Descripción opcional</label>
+                    <textarea id="productDescription"
+              rows="4"
+              placeholder="Describe el producto"></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-cancel" id="cancelProductBtn">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="submitProductBtn">
+                        <i class="fas fa-check"></i> Agregar producto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== MODAL CONFIRMAR ELIMINAR ===== -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h2><i class="fas fa-exclamation-triangle" style="color:#C0392B;"></i> Confirmar eliminación</h2>
+                <button class="close-modal" id="closeConfirmModal" aria-label="Cerrar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="confirm-body">
+                <p>¿Estás seguro que quieres eliminar <strong id="confirmProductName"></strong>? Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="form-actions" style="padding: 0 1.8rem 1.8rem;">
+                <button type="button" class="btn btn-cancel" id="cancelDeleteBtn">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                    <i class="fas fa-trash-alt"></i> Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL DETALLE DE PRODUCTO ===== -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-content detail-modal-content">
+            <button class="close-modal detail-close" id="closeDetailModal" aria-label="Cerrar">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="detail-layout" id="detailLayout">
+                <!-- Contenido generado por JS -->
+            </div>
+        </div>
+    </div>
+    <!-- ===== TOAST ===== -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMessage"></span>
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+    <footer id="contacto">
+        <div class="footer-inner">
+            <div class="footer-col">
+                <div class="footer-brand">
+                    <i class="fas fa-tree"></i>
+                    Creaciones <span>Marcano</span>
+                </div>
+                <p>Muebles y decoración en madera natural, elaborados por artesanos locales con pasión por el detalle.</p>
+                <div class="social-icons">
+                    <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                    <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#" aria-label="Pinterest"><i class="fab fa-pinterest-p"></i></a>
+                </div>
+            </div>
+            <div class="footer-col">
+                <h4>Contacto</h4>
+                <p><i class="fas fa-map-marker-alt"></i> <span class="location">El Manglillo, Península de Macanao</span></p>
+                <p><i class="fas fa-phone"></i> +58 426 989 9285</p>
+                <p><i class="fas fa-envelope"></i> chevistarmarcano31@gmail.com</p>
+            </div>
+        </div>
+        <div class="copyright">
+            &copy; 2026 Creaciones Marcano. Todos los derechos reservados.
+        </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
+    <script src="./index.js" defer></script>
+</body>
+</html>
+
+<!-- ===== MODAL LOGIN ===== -->
+<div class="modal-overlay" id="loginModal" aria-hidden="true">
+    <div class="modal-content login-modal" role="dialog" aria-modal="true">role="dialog" aria-modal="true">
+        <div class="modal-header">
+            <h2>Iniciar sesión</h2>
+            <button type="button" class="close-modal" id="closeLoginBtn">
+                &times;  &times;
+            </button>            </button>
+        </div>
+
+        <form id="loginForm" class="product-form">
+            <div class="form-group">
+                <label for="loginEmail">Correo electrónico</label>abel for="loginEmail">Correo electrónico</label>
+                <input type="email" id="loginEmail" required>                <input type="email" id="loginEmail" required>
+            </div>
+
+            <div class="form-group">
+                <label for="loginPassword">Contraseña</label>abel for="loginPassword">Contraseña</label>
+                <input type="password" id="loginPassword" minlength="6" required>                <input type="password" id="loginPassword" minlength="6" required>
+            </div>
+
+            <p id="loginError" class="login-error"></p>
+
+            <button type="submit" class="btn btn-primary">ype="submit" class="btn btn-primary">
+                Entrar Entrar
+            </button>  </button>
+        </form>  </form>
+    </div>    </div>
+</div>
+
+<!-- CARRITO -->
+<aside class="cart-panel" id="cartPanel" aria-hidden="true">">
+    <div class="cart-panel-header">lass="cart-panel-header">
+        <h2>Mi carrito</h2>        <h2>Mi carrito</h2>
+        <button type="button" id="closeCartBtn">&times;</button>times;</button>
+    </div>    </div>
+
+    <div id="cartItems" class="cart-items"></div>
+
+    <div class="cart-footer">>
+        <strong>Total: <span id="cartTotal">$0.00</span></strong>otal: <span id="cartTotal">$0.00</span></strong>
+        <button type="button" id="checkoutBtn" class="btn btn-primary">utton type="button" id="checkoutBtn" class="btn btn-primary">
+            Solicitar pedido    Solicitar pedido
+        </button>        </button>
+    </div>
+</aside></aside>
+
+<div id="cartBackdrop" class="cart-backdrop"></div><div id="cartBackdrop" class="cart-backdrop"></div>
+
+<!-- ===== MODAL RECORTAR IMAGEN ===== -->
+<div class="modal-overlay" id="cropModal" aria-hidden="true">
+    <div class="modal-content crop-modal" role="dialog" aria-modal="true">
+        <div class="modal-header">
+            <h2>Recortar imagen</h2>
+            <button type="button" class="close-modal" id="cancelCropBtn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="crop-area">
+            <img id="cropImage" alt="Imagen para recortar">
+        </div>
+
+        <div class="form-actions">
+            <button type="button" class="btn btn-cancel" id="cancelCropAction">
+                Cancelar
+            </button>
+            <button type="button" class="btn btn-primary" id="applyCropBtn">
+                <i class="fas fa-crop"></i>
+                Aplicar recorte
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
+<script src="./index.js" defer></script>
 </body>
 </html>
