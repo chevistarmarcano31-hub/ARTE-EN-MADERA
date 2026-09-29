@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#352217">
 <meta name="description" content="Muebles artesanales en madera por Enrique Marcano.">
-
 <title>Arte en Madera · Muebles artesanales</title>
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,30 +26,24 @@
 
 <a href="#productos" class="skip">Saltar al contenido</a>
 
-<!-- ════════ HEADER ════════ -->
+<!-- HEADER -->
 <header>
   <div class="wrap hd">
     <a href="#" class="logo">
       <img src="logo.png" alt="Arte en Madera">
       <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
     </a>
-
     <div class="hda">
-      <button id="themeBtn" class="ic" aria-label="Cambiar tema">
-        <i class="fas fa-moon"></i>
-      </button>
+      <button id="themeBtn" class="ic" aria-label="Cambiar tema"><i class="fas fa-moon"></i></button>
       <button id="cartBtn" class="ic" aria-label="Carrito">
-        <i class="fas fa-shopping-cart"></i>
-        <span id="cartCount" class="cnt">0</span>
+        <i class="fas fa-shopping-cart"></i><span id="cartCount" class="cnt">0</span>
       </button>
-      <button id="menuToggle" class="ic menu-ic" aria-label="Menú">
-        <i class="fas fa-bars"></i>
-      </button>
+      <button id="menuToggle" class="ic menu-ic" aria-label="Menú"><i class="fas fa-bars"></i></button>
     </div>
   </div>
 </header>
 
-<!-- ════════ MENÚ LATERAL ════════ -->
+<!-- MENÚ LATERAL -->
 <div id="navOverlay" class="ov"></div>
 <nav id="nav" class="drawer" aria-hidden="true">
   <div class="dr-head">
@@ -60,10 +53,8 @@
     </div>
     <button class="x" id="closeMenu" aria-label="Cerrar"><i class="fas fa-times"></i></button>
   </div>
-
   <ul class="dr-menu">
     <li><a href="#inicio"><i class="fas fa-home"></i> Inicio</a></li>
-
     <li class="hs">
       <button class="st" type="button">
         <i class="fas fa-couch"></i> Productos
@@ -75,25 +66,20 @@
         <li><a href="#productos" data-tag="oferta"><i class="fas fa-tag"></i> Ofertas</a></li>
       </ul>
     </li>
-
     <li><a href="#nosotros"><i class="fas fa-book-open"></i> Nosotros</a></li>
-
     <li class="sp"></li>
-
     <li><button id="openLoginBtn" class="st" type="button"><i class="fas fa-user"></i> Iniciar sesión</button></li>
     <li><button id="cartBtnM" class="st" type="button"><i class="fas fa-shopping-cart"></i> Carrito <span class="cnt2" id="cartCountM">0</span></button></li>
-
     <li class="sp"></li>
-
     <li class="soc">
       <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
       <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-      <a href="#" aria-label="Pinterest"><i class="fab fa-pinterest-p"></i></a>
+      <a href="#" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
     </li>
   </ul>
 </nav>
 
-<!-- ════════ HERO ════════ -->
+<!-- HERO -->
 <section class="hero" id="inicio">
   <div class="wrap hg">
     <div class="htxt">
@@ -109,23 +95,17 @@
   </div>
 </section>
 
-<!-- ════════ PRODUCTOS ════════ -->
+<!-- PRODUCTOS -->
 <section class="sec wrap" id="productos">
   <div class="hds"><span>Colección</span><h2>Productos destacados</h2></div>
-
   <div class="tools">
-    <button id="openAddProductBtn" class="btn p" type="button">
-      <i class="fas fa-plus"></i> Agregar
-    </button>
+    <button id="openAddProductBtn" class="btn p" type="button"><i class="fas fa-plus"></i> Agregar</button>
     <div class="srh">
       <i class="fas fa-search"></i>
       <input type="search" id="searchInput" placeholder="Buscar..." autocomplete="off">
-      <button id="searchClear" aria-label="Limpiar" type="button">
-        <i class="fas fa-times"></i>
-      </button>
+      <button id="searchClear" aria-label="Limpiar" type="button"><i class="fas fa-times"></i></button>
     </div>
   </div>
-
   <div class="fl" id="filters">
     <button class="f on" data-cat="all" type="button">Todos</button>
     <button class="f" data-cat="mesa" type="button">Mesas</button>
@@ -136,81 +116,50 @@
     <button class="f" data-tag="oferta" type="button">Oferta</button>
     <button class="f" data-tag="destacado" type="button">Destacado</button>
   </div>
-
   <div id="productsGrid" class="grid"></div>
 </section>
 
-<!-- ════════ NOSOTROS ════════ -->
+<!-- NOSOTROS -->
 <section class="sec wrap" id="nosotros">
   <div class="hds"><span>Historia</span><h2>Pasión por la carpintería</h2></div>
 </section>
 
-<!-- ════════ MODAL · PRODUCTO ════════ -->
+<!-- MODAL PRODUCTO -->
 <div class="mo" id="productModal" aria-hidden="true"><div class="mb">
   <div class="hdle"></div>
-  <div class="mh">
-    <h2 id="pTitle">Nuevo producto</h2>
-    <button class="x" id="closeProductModal" type="button"><i class="fas fa-times"></i></button>
-  </div>
-
+  <div class="mh"><h2 id="pTitle">Nuevo producto</h2><button class="x" id="closeProductModal" type="button"><i class="fas fa-times"></i></button></div>
   <form id="productForm" class="fm">
-    <label>Nombre *
-      <input id="pName" required maxlength="100" placeholder="Ej: Mesa de Roble">
-    </label>
-
+    <label>Nombre *<input id="pName" required maxlength="100" placeholder="Ej: Mesa de Roble"></label>
     <div class="rw">
-      <label>Categoría *
-        <select id="pCat" required>
-          <option value="">Seleccionar</option>
-          <option value="mesa">Mesa</option>
-          <option value="silla">Silla</option>
-          <option value="decoracion">Decoración</option>
-          <option value="cocina">Cocina</option>
-        </select>
-      </label>
-      <label>Precio *
-        <input id="pPrice" type="number" step="0.01" min="0" required>
-      </label>
+      <label>Categoría *<select id="pCat" required>
+        <option value="">Seleccionar</option>
+        <option value="mesa">Mesa</option>
+        <option value="silla">Silla</option>
+        <option value="decoracion">Decoración</option>
+        <option value="cocina">Cocina</option>
+      </select></label>
+      <label>Precio *<input id="pPrice" type="number" step="0.01" min="0" required></label>
     </div>
-
     <div class="rw">
-      <label>Precio anterior
-        <input id="pOld" type="number" step="0.01" min="0">
-      </label>
-      <label>Imagen URL
-        <input id="pUrl" type="url">
-      </label>
+      <label>Precio anterior<input id="pOld" type="number" step="0.01" min="0"></label>
+      <label>Imagen URL<input id="pUrl" type="url"></label>
     </div>
-
     <div class="tg">
       <label class="tc"><input type="checkbox" id="tN" value="nuevo"><span>Nuevo</span></label>
       <label class="tc"><input type="checkbox" id="tO" value="oferta"><span>Oferta</span></label>
       <label class="tc"><input type="checkbox" id="tD" value="destacado"><span>Destacado</span></label>
     </div>
-
-    <label>
-      Imágenes <small class="hnt">máx. 5 · la primera es principal</small>
-      <label for="pImages" class="dz">
-        <i class="fas fa-cloud-upload-alt"></i>
-        <span>Arrastra o haz clic</span>
-      </label>
+    <label>Imágenes <small class="hnt">máx. 5 · la primera es principal</small>
+      <label for="pImages" class="dz"><i class="fas fa-cloud-upload-alt"></i><span>Arrastra o haz clic</span></label>
       <input type="file" id="pImages" accept="image/*" multiple hidden>
       <div id="imagePreview" class="pv"></div>
     </label>
-
     <div class="rw">
       <label>Material<input id="pMat" maxlength="80" placeholder="Ej: Pino"></label>
       <label>Medidas<input id="pMed" maxlength="80" placeholder="Ej: 200x60"></label>
     </div>
-
-    <label>Envío
-      <input id="pShip" maxlength="120" placeholder="Ej: Envío gratis a todo el país">
-    </label>
-
-    <label>Descripción
-      <textarea id="pDesc" rows="3" maxlength="500"></textarea>
-    </label>
-
+    <label>Envío<input id="pShip" maxlength="120" placeholder="Ej: Envío gratis a todo el país"></label>
+    <label>Descripción<textarea id="pDesc" rows="3" maxlength="500"></textarea></label>
     <div class="a2">
       <button type="button" id="cancelProductBtn" class="btn c">Cancelar</button>
       <button type="submit" class="btn p">Guardar</button>
@@ -218,13 +167,10 @@
   </form>
 </div></div>
 
-<!-- ════════ MODAL · CONFIRMAR ════════ -->
+<!-- MODAL CONFIRMAR -->
 <div class="mo" id="confirmModal" aria-hidden="true"><div class="mb sm">
   <div class="hdle"></div>
-  <div class="mh">
-    <h2>Confirmar</h2>
-    <button class="x" id="closeConfirmModal" type="button"><i class="fas fa-times"></i></button>
-  </div>
+  <div class="mh"><h2>Confirmar</h2><button class="x" id="closeConfirmModal" type="button"><i class="fas fa-times"></i></button></div>
   <p class="cfm" id="confirmMsg"></p>
   <div class="a2">
     <button id="cancelConfirmBtn" class="btn c" type="button">Cancelar</button>
@@ -232,13 +178,10 @@
   </div>
 </div></div>
 
-<!-- ════════ MODAL · RECORTE ════════ -->
+<!-- MODAL RECORTE -->
 <div class="mo" id="cropModal" aria-hidden="true"><div class="mb">
   <div class="hdle"></div>
-  <div class="mh">
-    <h2>Recortar imagen</h2>
-    <button class="x" id="cancelCropBtn" type="button"><i class="fas fa-times"></i></button>
-  </div>
+  <div class="mh"><h2>Recortar imagen</h2><button class="x" id="cancelCropBtn" type="button"><i class="fas fa-times"></i></button></div>
   <div class="ca"><img id="cropImage" alt=""></div>
   <div class="a2">
     <button id="cancelCropAction" class="btn c" type="button">Cancelar</button>
@@ -246,7 +189,7 @@
   </div>
 </div></div>
 
-<!-- ════════ MODAL · DETALLE ════════ -->
+<!-- MODAL DETALLE -->
 <div class="mo detail-modal" id="detailModal" aria-hidden="true">
   <div class="mb detail-mb">
     <button class="x detail-x" id="closeDetailModal" type="button"><i class="fas fa-times"></i></button>
@@ -254,76 +197,49 @@
   </div>
 </div>
 
-<!-- ════════ MODAL · LOGIN / REGISTRO ════════ -->
+<!-- MODAL LOGIN / REGISTRO -->
 <div class="mo" id="loginModal" aria-hidden="true"><div class="mb sm">
   <div class="hdle"></div>
-  <div class="mh">
-    <h2 id="authTitle">Iniciar sesión</h2>
-    <button class="x" id="closeLoginBtn" type="button"><i class="fas fa-times"></i></button>
-  </div>
-
-  <div class="auth-tabs">
-    <button type="button" class="auth-tab active" data-tab="login">Iniciar sesión</button>
-    <button type="button" class="auth-tab" data-tab="register">Crear cuenta</button>
-  </div>
+  <div class="mh"><h2 id="authTitle">Iniciar sesión</h2><button class="x" id="closeLoginBtn" type="button"><i class="fas fa-times"></i></button></div>
 
   <form id="loginForm" class="fm auth-form active" data-form="login">
-    <label>Correo o teléfono
-      <input type="text" id="loginEmail" required autocomplete="username" placeholder="Correo o teléfono">
-    </label>
-    <label>Contraseña
-      <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Contraseña">
-    </label>
+    <label>Correo o teléfono<input type="text" id="loginEmail" required autocomplete="username" placeholder="Correo o teléfono"></label>
+    <label>Contraseña<input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Contraseña"></label>
     <p class="er" id="loginError"></p>
     <button class="btn p full" type="submit">Iniciar sesión</button>
     <button type="button" class="link-forgot" id="forgotBtn">¿Olvidaste tu contraseña?</button>
+    <div class="auth-sep"></div>
+    <button type="button" class="link-forgot" data-goto="register">¿No tienes cuenta? Crear cuenta</button>
   </form>
 
   <form id="registerForm" class="fm auth-form" data-form="register">
-    <label>Nombre completo
-      <input type="text" id="regName" required maxlength="60" autocomplete="name" placeholder="Ej: Enrique Marcano">
-    </label>
-    <label>Correo o teléfono
-      <input type="text" id="regEmail" required autocomplete="email" placeholder="Correo o teléfono">
-    </label>
-    <label>Contraseña
-      <input type="password" id="regPassword" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
-    </label>
-    <label>Confirmar contraseña
-      <input type="password" id="regPassword2" required minlength="6" autocomplete="new-password" placeholder="Repite la contraseña">
-    </label>
-    <label class="tc-check">
-      <input type="checkbox" id="regTerms" required>
-      <span>Acepto los <a href="#">términos y condiciones</a></span>
-    </label>
+    <label>Nombre completo<input type="text" id="regName" required maxlength="60" autocomplete="name" placeholder="Ej: Enrique Marcano"></label>
+    <label>Correo o teléfono<input type="text" id="regEmail" required autocomplete="email" placeholder="Correo o teléfono"></label>
+    <label>Contraseña<input type="password" id="regPassword" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></label>
+    <label>Confirmar contraseña<input type="password" id="regPassword2" required minlength="6" autocomplete="new-password" placeholder="Repite la contraseña"></label>
+    <label class="tc-check"><input type="checkbox" id="regTerms" required><span>Acepto los <a href="#">términos y condiciones</a></span></label>
     <p class="er" id="regError"></p>
     <button class="btn p full" type="submit">Crear cuenta</button>
+    <div class="auth-sep"></div>
     <button type="button" class="link-forgot" data-goto="login">¿Ya tienes cuenta? Inicia sesión</button>
   </form>
 </div></div>
 
-<!-- ════════ MODAL · RECUPERAR ════════ -->
+<!-- MODAL RECUPERAR -->
 <div class="mo" id="recoverModal" aria-hidden="true"><div class="mb sm">
   <div class="hdle"></div>
-  <div class="mh">
-    <h2 id="recTitle">Recuperar contraseña</h2>
-    <button class="x" id="closeRecoverBtn" type="button"><i class="fas fa-times"></i></button>
-  </div>
+  <div class="mh"><h2 id="recTitle">Recuperar contraseña</h2><button class="x" id="closeRecoverBtn" type="button"><i class="fas fa-times"></i></button></div>
 
   <form id="recStep1" class="fm rec active">
     <p class="rec-info"><i class="fas fa-info-circle"></i> Ingresa tu correo o teléfono y te enviaremos un código.</p>
-    <label>Correo o teléfono
-      <input type="text" id="recEmail" required autocomplete="username" placeholder="Correo o teléfono">
-    </label>
+    <label>Correo o teléfono<input type="text" id="recEmail" required autocomplete="username" placeholder="Correo o teléfono"></label>
     <p class="er" id="recErr1"></p>
     <button class="btn p full" type="submit">Enviar código</button>
   </form>
 
   <form id="recStep2" class="fm rec">
     <p class="rec-info"><i class="fab fa-whatsapp"></i> Se abrió WhatsApp con tu código. Pídeselo a Enrique.</p>
-    <label>Código de verificación
-      <input type="text" id="recCode" required maxlength="6" inputmode="numeric" placeholder="000000">
-    </label>
+    <label>Código de verificación<input type="text" id="recCode" required maxlength="6" inputmode="numeric" placeholder="000000"></label>
     <p class="er" id="recErr2"></p>
     <button class="btn p full" type="submit">Verificar</button>
     <button type="button" class="link-forgot" id="recResend">Reenviar código</button>
@@ -331,18 +247,14 @@
 
   <form id="recStep3" class="fm rec">
     <p class="rec-info"><i class="fas fa-check-circle"></i> ¡Código verificado! Crea tu nueva contraseña.</p>
-    <label>Nueva contraseña
-      <input type="password" id="recNewPass" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
-    </label>
-    <label>Confirmar contraseña
-      <input type="password" id="recNewPass2" required minlength="6" autocomplete="new-password" placeholder="Repite la contraseña">
-    </label>
+    <label>Nueva contraseña<input type="password" id="recNewPass" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></label>
+    <label>Confirmar contraseña<input type="password" id="recNewPass2" required minlength="6" autocomplete="new-password" placeholder="Repite la contraseña"></label>
     <p class="er" id="recErr3"></p>
     <button class="btn p full" type="submit">Guardar contraseña</button>
   </form>
 </div></div>
 
-<!-- ════════ CARRITO ════════ -->
+<!-- CARRITO -->
 <aside id="cartPanel" class="ct" aria-hidden="true">
   <div class="ch">
     <button class="x" id="closeCartBtn" type="button"><i class="fas fa-arrow-left"></i></button>
@@ -352,40 +264,30 @@
   <div id="cartItems" class="cb"></div>
   <div class="cf">
     <div class="cf-tot"><span>Total</span><strong id="cartTotal">$0.00</strong></div>
-    <button id="checkoutBtn" class="btn w" type="button">
-      <i class="fab fa-whatsapp"></i> Solicitar pedido
-    </button>
+    <button id="checkoutBtn" class="btn w" type="button"><i class="fab fa-whatsapp"></i> Solicitar pedido</button>
   </div>
 </aside>
 <div id="cartBackdrop" class="bk"></div>
 
-<!-- ════════ TOAST ════════ -->
+<!-- TOAST -->
 <div id="toast" class="ts"><i class="fas fa-check-circle"></i><span id="toastMsg"></span></div>
 
-<!-- ════════ FOOTER ════════ -->
+<!-- FOOTER -->
 <footer>
   <div class="wrap ft">
-    <div>
+    <div class="ft-brand">
       <div class="logo">
         <img src="logo.png" alt="">
         <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
       </div>
       <p>Muebles y decoración en madera natural.</p>
+      <div class="social-icons">
+        <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+        <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a href="#" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+      </div>
     </div>
-    <section class="sec wrap" id="nosotros">
-    <div class="nos-social">
-    <a href="#" aria-label="Instagram" target="_blank" rel="noopener">
-      <i class="fab fa-instagram"></i>
-    </a>
-    <a href="#" aria-label="Facebook" target="_blank" rel="noopener">
-      <i class="fab fa-facebook-f"></i>
-    </a>
-    <a href="#" aria-label="Pinterest" target="_blank" rel="noopener">
-      <i class="fab fa-pinterest-p"></i>
-    </a>
-  </div>
-</section>
-    <div>
+    <div class="ft-contact">
       <h4>Contacto</h4>
       <p><i class="fas fa-user"></i> Enrique Marcano</p>
       <p><i class="fas fa-phone"></i> <a href="tel:+584164961565">0416-4961565</a></p>
