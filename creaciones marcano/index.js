@@ -7,10 +7,10 @@
 
 /* ══════ ⚙️ CONFIGURACIÓN ══════ */
 const CFG = {
-  BIN_ID:  'TU_BIN_ID_AQUI',        // JSONBin · opcional para sync
+  BIN_ID:  'TU_BIN_ID_AQUI',
   API_KEY: 'TU_MASTER_KEY_AQUI',
-  WA:      '584164961565',           // WhatsApp para pedidos
-  SYNC_MS: 30000                     // Intervalo de pull (ms)
+  WA:      '584164961565',
+  SYNC_MS: 30000
 };
 
 /* ══════ Utilidades ══════ */
@@ -22,7 +22,6 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g,
 
 const fp = p => `$${Number(p).toFixed(2)}`;
 
-/* Hash simple para demo · NO usar en producción real */
 const hash = s => {
   let h = 0;
   for (let i = 0; i < s.length; i++) { h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; }
@@ -35,17 +34,10 @@ const PH = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<text x="50%" y="50%" fill="#8b7d6b" font-size="20" text-anchor="middle" dy=".3em">Sin imagen</text></svg>'
 );
 
-/* ══════ Estado global ══════ */
+/* ══════ Estado ══════ */
 const St = {
-  prod: [],
-  cart: [],
-  imgs: [],
-  cropper: null,
-  files: [],
-  editId: null,
-  cat: 'all',
-  tag: null,
-  q: ''
+  prod: [], cart: [], imgs: [], cropper: null, files: [],
+  editId: null, cat: 'all', tag: null, q: ''
 };
 
 /* ══════ LocalStorage ══════ */
@@ -60,7 +52,7 @@ const LS = {
   }
 };
 
-/* ══════ Cloud sync (JSONBin) ══════ */
+/* ══════ Cloud sync ══════ */
 const Cloud = {
   on: !CFG.BIN_ID.includes('TU_') && !CFG.API_KEY.includes('TU_'),
   busy: false,
@@ -147,7 +139,6 @@ const UI = {
   }
 };
 
-/* ══════ Helpers producto ══════ */
 const imgs = p => Array.isArray(p.images) && p.images.length
   ? p.images
   : (p.image ? [p.image] : []);
@@ -319,14 +310,9 @@ function openModal(p = null) {
   if (p) {
     $('pTitle').textContent = 'Editar producto';
     const map = {
-      pName:  'title',
-      pCat:   'category',
-      pPrice: 'price',
-      pOld:   'oldPrice',
-      pMat:   'material',
-      pMed:   'measures',
-      pShip:  'shipping',
-      pDesc:  'description'
+      pName: 'title', pCat: 'category', pPrice: 'price',
+      pOld: 'oldPrice', pMat: 'material', pMed: 'measures',
+      pShip: 'shipping', pDesc: 'description'
     };
     Object.entries(map).forEach(([el, key]) => { $(el).value = p[key] ?? ''; });
 
@@ -366,9 +352,7 @@ function processImg() {
       }
       if (St.cropper) St.cropper.destroy();
       St.cropper = new Cropper(D.cropImg, {
-        viewMode: 1,
-        autoCropArea: 0.9,
-        background: false
+        viewMode: 1, autoCropArea: 0.9, background: false
       });
       UI.mo(D.cropM, 1);
     };
@@ -395,13 +379,8 @@ D.form.addEventListener('submit', e => {
 
   const data = {
     id: St.editId ?? Date.now(),
-    title: t,
-    category: c,
-    price: p,
-    oldPrice: op,
-    images: im,
-    image: im[0],
-    tags: tg,
+    title: t, category: c, price: p, oldPrice: op,
+    images: im, image: im[0], tags: tg,
     material: $('pMat').value.trim(),
     measures: $('pMed').value.trim(),
     shipping: $('pShip').value.trim(),
@@ -430,11 +409,8 @@ function addCart(id) {
   const i = St.cart.find(x => +x.id === +id);
   if (i) i.quantity++;
   else St.cart.push({
-    id: p.id,
-    title: p.title,
-    price: +p.price || 0,
-    image: imgs(p)[0] || PH,
-    quantity: 1
+    id: p.id, title: p.title, price: +p.price || 0,
+    image: imgs(p)[0] || PH, quantity: 1
   });
   Save.cart();
   renderCart();
@@ -565,9 +541,7 @@ $('pImages').addEventListener('change', e => {
 $('applyCropBtn').addEventListener('click', () => {
   if (!St.cropper) return;
   const c = St.cropper.getCroppedCanvas({
-    maxWidth: 1200,
-    maxHeight: 1200,
-    imageSmoothingQuality: 'high'
+    maxWidth: 1200, maxHeight: 1200, imageSmoothingQuality: 'high'
   });
   if (!c) return;
   St.imgs.push(c.toDataURL('image/jpeg', 0.85));
@@ -690,12 +664,8 @@ const Auth = {
     if (users.find(u => u.email === email)) return { error: 'Ese correo ya está registrado' };
 
     const u = {
-      id: Date.now(),
-      name,
-      email,
-      password: hash(pass),
-      role: 'user',
-      createdAt: new Date().toISOString()
+      id: Date.now(), name, email, password: hash(pass),
+      role: 'user', createdAt: new Date().toISOString()
     };
     users.push(u);
     this.save(users);
