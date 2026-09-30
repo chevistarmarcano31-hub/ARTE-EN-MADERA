@@ -4,13 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#352217">
-<meta name="description" content="Muebles artesanales en madera por Enrique Marcano.">
+<meta name="description" content="Muebles artesanales en madera por Enrique Marcano. El Manglillo, Península de Macanao.">
 <title>Arte en Madera · Muebles artesanales</title>
 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.jsonbin.io" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="logo.png">
 
@@ -26,58 +30,64 @@
 
 <a href="#productos" class="skip">Saltar al contenido</a>
 
-<!-- HEADER -->
-<header>
-  <div class="wrap hd">
-    <a href="#" class="logo">
-      <img src="logo.png" alt="Arte en Madera">
-      <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
-    </a>
-    <div class="hda">
-      <button id="themeBtn" class="ic" aria-label="Cambiar tema"><i class="fas fa-moon"></i></button>
-      <button id="cartBtn" class="ic" aria-label="Carrito">
-        <i class="fas fa-shopping-cart"></i><span id="cartCount" class="cnt">0</span>
-      </button>
-      <button id="menuToggle" class="ic menu-ic" aria-label="Menú"><i class="fas fa-bars"></i></button>
-    </div>
-  </div>
-</header>
+<!-- ═══════ TOPBAR (header + nav juntos, sticky) ═══════ -->
+<div class="topbar">
 
-<!-- MENÚ LATERAL -->
-<div id="navOverlay" class="ov"></div>
-<nav id="nav" class="drawer" aria-hidden="true">
-  <div class="dr-head">
-    <div class="logo">
-      <img src="logo.png" alt="">
-      <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
+  <!-- HEADER -->
+  <header>
+    <div class="wrap hd">
+      <a href="#" class="logo">
+        <img src="logo.png" alt="Arte en Madera" width="56" height="56">
+        <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
+      </a>
+      <div class="hda">
+        <button id="themeBtn" class="ic" aria-label="Cambiar tema"><i class="fas fa-moon"></i></button>
+        <button id="cartBtn" class="ic" aria-label="Carrito">
+          <i class="fas fa-shopping-cart"></i><span id="cartCount" class="cnt">0</span>
+        </button>
+        <button id="menuToggle" class="ic menu-ic" aria-label="Menú"><i class="fas fa-bars"></i></button>
+      </div>
     </div>
-    <button class="x" id="closeMenu" aria-label="Cerrar"><i class="fas fa-times"></i></button>
-  </div>
-  <ul class="dr-menu">
-    <li><a href="#inicio"><i class="fas fa-home"></i> Inicio</a></li>
-    <li class="hs">
-      <button class="st" type="button">
-        <i class="fas fa-couch"></i> Productos
-        <i class="fas fa-chevron-down ar"></i>
-      </button>
-      <ul class="sub">
-        <li><a href="#productos" data-tag="nuevo"><i class="fas fa-certificate"></i> Nuevo</a></li>
-        <li><a href="#productos" data-tag="destacado"><i class="fas fa-star"></i> Destacado</a></li>
-        <li><a href="#productos" data-tag="oferta"><i class="fas fa-tag"></i> Ofertas</a></li>
-      </ul>
-    </li>
-    <li><a href="#nosotros"><i class="fas fa-book-open"></i> Nosotros</a></li>
-    <li class="sp"></li>
-    <li><button id="openLoginBtn" class="st" type="button"><i class="fas fa-user"></i> Iniciar sesión</button></li>
-    <li><button id="cartBtnM" class="st" type="button"><i class="fas fa-shopping-cart"></i> Carrito <span class="cnt2" id="cartCountM">0</span></button></li>
-    <li class="sp"></li>
-    <li class="soc">
-      <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-      <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-      <a href="#" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
-    </li>
-  </ul>
-</nav>
+  </header>
+
+  <!-- MENÚ LATERAL / BARRA HORIZONTAL -->
+  <div id="navOverlay" class="ov"></div>
+  <nav id="nav" class="drawer" aria-hidden="true">
+    <div class="dr-head">
+      <div class="logo">
+        <img src="logo.png" alt="" width="56" height="56">
+        <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
+      </div>
+      <button class="x" id="closeMenu" aria-label="Cerrar"><i class="fas fa-times"></i></button>
+    </div>
+    <ul class="dr-menu">
+      <li><a href="#inicio"><i class="fas fa-home"></i> Inicio</a></li>
+      <li class="hs">
+        <button class="st" type="button">
+          <i class="fas fa-couch"></i> Productos
+          <i class="fas fa-chevron-down ar"></i>
+        </button>
+        <ul class="sub">
+          <li><a href="#productos" data-tag="nuevo"><i class="fas fa-certificate"></i> Nuevo</a></li>
+          <li><a href="#productos" data-tag="destacado"><i class="fas fa-star"></i> Destacado</a></li>
+          <li><a href="#productos" data-tag="oferta"><i class="fas fa-tag"></i> Ofertas</a></li>
+        </ul>
+      </li>
+      <li><a href="#nosotros"><i class="fas fa-book-open"></i> Nosotros</a></li>
+      <li class="sp"></li>
+      <li><button id="openLoginBtn" class="st" type="button"><i class="fas fa-user"></i> Iniciar sesión</button></li>
+      <li><button id="cartBtnM" class="st" type="button"><i class="fas fa-shopping-cart"></i> Carrito <span class="cnt2" id="cartCountM">0</span></button></li>
+      <li class="sp"></li>
+      <li class="soc">
+        <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+        <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a href="#" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+      </li>
+    </ul>
+  </nav>
+
+</div>
+<!-- ═══════ FIN TOPBAR ═══════ -->
 
 <!-- HERO -->
 <section class="hero" id="inicio">
@@ -142,7 +152,7 @@
     </div>
     <div class="rw">
       <label>Precio anterior<input id="pOld" type="number" step="0.01" min="0"></label>
-      <label>Imagen URL<input id="pUrl" type="url"></label>
+      <label>Imagen URL<input id="pUrl" type="url" placeholder="https://..."></label>
     </div>
     <div class="tg">
       <label class="tc"><input type="checkbox" id="tN" value="nuevo"><span>Nuevo</span></label>
@@ -254,6 +264,33 @@
   </form>
 </div></div>
 
+<!-- MODAL ELEGIR WHATSAPP -->
+<div class="mo" id="waModal" aria-hidden="true">
+  <div class="mb sm wa-mb">
+    <div class="hdle"></div>
+    <div class="mh">
+      <h2><i class="fab fa-whatsapp" style="color:#25d366"></i> Enviar por WhatsApp</h2>
+      <button class="x" id="closeWaModal" type="button"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="wa-body">
+      <p class="wa-txt">Elige cómo quieres abrir el chat:</p>
+      <a class="wa-opt" id="waAppBtn" href="#">
+        <span class="wa-ic app"><i class="fab fa-whatsapp"></i></span>
+        <div><b>Abrir en la aplicación</b><small>Recomendado en móvil</small></div>
+        <i class="fas fa-chevron-right wa-arrow"></i>
+      </a>
+      <a class="wa-opt" id="waWebBtn" href="#" target="_blank" rel="noopener">
+        <span class="wa-ic web"><i class="fas fa-globe"></i></span>
+        <div><b>Abrir en WhatsApp Web</b><small>Para computadora</small></div>
+        <i class="fas fa-chevron-right wa-arrow"></i>
+      </a>
+      <button class="wa-copy" id="waCopyBtn" type="button">
+        <i class="fas fa-copy"></i> <span id="waCopyTxt">Copiar mensaje</span>
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- CARRITO -->
 <aside id="cartPanel" class="ct" aria-hidden="true">
   <div class="ch">
@@ -277,7 +314,7 @@
   <div class="wrap ft">
     <div class="ft-brand">
       <div class="logo">
-        <img src="logo.png" alt="">
+        <img src="logo.png" alt="" width="70" height="70">
         <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
       </div>
       <p>Muebles y decoración en madera natural.</p>
@@ -292,12 +329,12 @@
       <p><i class="fas fa-user"></i> Enrique Marcano</p>
       <p><i class="fas fa-phone"></i> <a href="tel:+584164961565">0416-4961565</a></p>
       <p><i class="fas fa-envelope"></i> <a href="mailto:chevistarmarcano31@gmail.com">chevistarmarcano31@gmail.com</a></p>
+      <p><i class="fas fa-map-marker-alt"></i> El Manglillo, Península de Macanao</p>
     </div>
   </div>
   <div class="cp">© 2017 Arte en Madera</div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
-<script src="index.js"></script>
+<script src="index.js" defer></script>
 </body>
 </html>
