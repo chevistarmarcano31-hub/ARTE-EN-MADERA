@@ -66,48 +66,6 @@ const effectiveTags = p => {
   return t;
 };
 
-/* ══════ Productos demo (solo se usan como fallback si la nube está vacía) ══════ */
-const DEMO = [
-  {
-    id: 'demo-1', title: 'Mesa de Comedor en Roble', category: 'mesa',
-    price: 320, oldPrice: 400, material: 'Roble macizo',
-    measures: '180 × 90 × 75 cm',
-    shipping: 'Envío gratis en Península de Macanao',
-    description: 'Mesa de comedor tallada a mano, acabado natural con barniz protector. Pieza única.',
-    tags: ['destacado', 'oferta'], available: true,
-    image: 'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&q=80',
-    images: ['https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&q=80']
-  },
-  {
-    id: 'demo-2', title: 'Juego de 4 Sillas Rústicas', category: 'silla',
-    price: 180, material: 'Pino tratado',
-    measures: '45 × 45 × 90 cm (c/u)',
-    shipping: 'Envío local',
-    description: 'Set de 4 sillas individuales con asiento de madera pulida y respaldo alto.',
-    tags: ['nuevo'], available: true,
-    image: 'https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80',
-    images: ['https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80']
-  },
-  {
-    id: 'demo-3', title: 'Tabla de Cocina Artesanal', category: 'cocina',
-    price: 28, oldPrice: 40, material: 'Cedro',
-    measures: '40 × 25 × 2 cm', shipping: 'Envío nacional',
-    description: 'Tabla de cortar con acabado alimentario y grabado a mano.',
-    tags: ['oferta', 'destacado'], available: true,
-    image: 'https://images.unsplash.com/photo-1594224457860-23ea0db00aaf?w=800&q=80',
-    images: ['https://images.unsplash.com/photo-1594224457860-23ea0db00aaf?w=800&q=80']
-  },
-  {
-    id: 'demo-4', title: 'Espejo con Marco de Madera', category: 'decoracion',
-    price: 95, material: 'Samán', measures: '60 × 90 cm',
-    shipping: 'Envío gratis',
-    description: 'Espejo decorativo con marco tallado a mano, ideal para recibidores.',
-    tags: ['nuevo'], available: true,
-    image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80',
-    images: ['https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80']
-  }
-];
-
 const loadCropper = () => new Promise((resolve, reject) => {
   if (window.Cropper) return resolve(window.Cropper);
   if (!document.querySelector('link[data-cropper]')) {
