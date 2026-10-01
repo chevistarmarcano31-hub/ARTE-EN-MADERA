@@ -1,142 +1,144 @@
-  /* ═══════════════════════════════════════════════════════════
-    ARTE EN MADERA · Lógica principal (versión final)
-    ═══════════════════════════════════════════════════════════ */
-  (() => {
-  'use strict';
+/* ═══════════════════════════════════════════════════════════
+   ARTE EN MADERA · Lógica principal (versión final)
+   ═══════════════════════════════════════════════════════════ */
+(() => {
+'use strict';
 
-  /* ══════ ⚙️ CONFIGURACIÓN ══════ */
-  const CFG = {
-    BIN_ID:  '6abe8e4aac6210605a09b465',
-    API_KEY: '$2a$10$xheDicVorpqd54XcMc9BjeDYT5LVjcJ3acGhe34XyfqRrhM8YsXiq',
-    WA:      '584269899285',
-    SYNC_MS: 30000
-  };
+/* ══════ ⚙️ CONFIGURACIÓN ══════ */
+const CFG = {
+  BIN_ID:  '6abe8e4aac6210605a09b465',
+  API_KEY: '$2a$10$AlLj3z3zOwSWHpB2Z2w5sOFNphO62QiI98H.8pH92O0R3Wuy3kG4K',
+  WA:      '584269899285',
+  SYNC_MS: 30000
+};
 
-  /* ══════ Utilidades ══════ */
-  const $   = id  => document.getElementById(id);
-  const $$  = sel => document.querySelectorAll(sel);
-  const ROOT = document.documentElement;
+/* ══════ Utilidades ══════ */
+const $   = id  => document.getElementById(id);
+const $$  = sel => document.querySelectorAll(sel);
+const ROOT = document.documentElement;
 
-  const ESC_RE  = /[&<>"']/g;
-  const ESC_MAP = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
-  const esc = v => String(v ?? '').replace(ESC_RE, c => ESC_MAP[c]);
+const ESC_RE  = /[&<>"']/g;
+const ESC_MAP = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
+const esc = v => String(v ?? '').replace(ESC_RE, c => ESC_MAP[c]);
 
-  const cap = s => {
-    s = String(s ?? '').trim();
-    if (!s) return '';
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  };
+const cap = s => {
+  s = String(s ?? '').trim();
+  if (!s) return '';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
-  const PRICE_NF = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2
+const PRICE_NF = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2
+});
+const fp = p => '$' + PRICE_NF.format(Number(p) || 0);
+
+const hash = s => { let h = 0; for (let i = 0; i < s.length; i++){ h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; } return Math.abs(h).toString(36); };
+
+const PH = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect fill="#e9e1d7" width="400" height="400"/><text x="50%" y="50%" fill="#8b7d6b" font-size="20" text-anchor="middle" dy=".3em">Sin imagen</text></svg>'
+);
+
+function normalizeProducts(arr) {
+  if (!Array.isArray(arr)) return [];
+  let changed = false;
+  arr.forEach(p => {
+    if (p && p.title) {
+      const fixed = cap(p.title);
+      if (fixed !== p.title) { p.title = fixed; changed = true; }
+    }
   });
-  const fp = p => '$' + PRICE_NF.format(Number(p) || 0);
+  return changed;
+}
 
-  const hash = s => { let h = 0; for (let i = 0; i < s.length; i++){ h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; } return Math.abs(h).toString(36); };
+const hasDiscount = p => p.oldPrice && +p.oldPrice > +p.price;
+const calcDiscount = p => hasDiscount(p)
+  ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
 
-  const PH = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect fill="#e9e1d7" width="400" height="400"/><text x="50%" y="50%" fill="#8b7d6b" font-size="20" text-anchor="middle" dy=".3em">Sin imagen</text></svg>'
-  );
-
-  function normalizeProducts(arr) {
-    if (!Array.isArray(arr)) return [];
-    let changed = false;
-    arr.forEach(p => {
-      if (p && p.title) {
-        const fixed = cap(p.title);
-        if (fixed !== p.title) { p.title = fixed; changed = true; }
-      }
-    });
-    return changed;
+const effectiveTags = p => {
+  const t = [...(p.tags || [])];
+  const i = t.indexOf('oferta');
+  if (hasDiscount(p)) {
+    if (i === -1) t.push('oferta');
+  } else if (i > -1) {
+    t.splice(i, 1);
   }
+  return t;
+};
 
-  const hasDiscount = p => p.oldPrice && +p.oldPrice > +p.price;
-  const calcDiscount = p => hasDiscount(p)
-    ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
+/* ══════ Productos demo (solo se usan como fallback si la nube está vacía) ══════ */
+const DEMO = [
+  {
+    id: 'demo-1', title: 'Mesa de Comedor en Roble', category: 'mesa',
+    price: 320, oldPrice: 400, material: 'Roble macizo',
+    measures: '180 × 90 × 75 cm',
+    shipping: 'Envío gratis en Península de Macanao',
+    description: 'Mesa de comedor tallada a mano, acabado natural con barniz protector. Pieza única.',
+    tags: ['destacado', 'oferta'], available: true,
+    image: 'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&q=80',
+    images: ['https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&q=80']
+  },
+  {
+    id: 'demo-2', title: 'Juego de 4 Sillas Rústicas', category: 'silla',
+    price: 180, material: 'Pino tratado',
+    measures: '45 × 45 × 90 cm (c/u)',
+    shipping: 'Envío local',
+    description: 'Set de 4 sillas individuales con asiento de madera pulida y respaldo alto.',
+    tags: ['nuevo'], available: true,
+    image: 'https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80',
+    images: ['https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80']
+  },
+  {
+    id: 'demo-3', title: 'Tabla de Cocina Artesanal', category: 'cocina',
+    price: 28, oldPrice: 40, material: 'Cedro',
+    measures: '40 × 25 × 2 cm', shipping: 'Envío nacional',
+    description: 'Tabla de cortar con acabado alimentario y grabado a mano.',
+    tags: ['oferta', 'destacado'], available: true,
+    image: 'https://images.unsplash.com/photo-1594224457860-23ea0db00aaf?w=800&q=80',
+    images: ['https://images.unsplash.com/photo-1594224457860-23ea0db00aaf?w=800&q=80']
+  },
+  {
+    id: 'demo-4', title: 'Espejo con Marco de Madera', category: 'decoracion',
+    price: 95, material: 'Samán', measures: '60 × 90 cm',
+    shipping: 'Envío gratis',
+    description: 'Espejo decorativo con marco tallado a mano, ideal para recibidores.',
+    tags: ['nuevo'], available: true,
+    image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80',
+    images: ['https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80']
+  }
+];
 
-  const effectiveTags = p => {
-    const t = [...(p.tags || [])];
-    const i = t.indexOf('oferta');
-    if (hasDiscount(p)) {
-      if (i === -1) t.push('oferta');
-    } else if (i > -1) {
-      t.splice(i, 1);
-    }
-    return t;
-  };
+const loadCropper = () => new Promise((resolve, reject) => {
+  if (window.Cropper) return resolve(window.Cropper);
+  if (!document.querySelector('link[data-cropper]')) {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css';
+    css.dataset.cropper = '1';
+    document.head.appendChild(css);
+  }
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js';
+  s.onload = () => resolve(window.Cropper);
+  s.onerror = reject;
+  document.head.appendChild(s);
+});
 
-  const DEMO = [
-    {
-      id: 'demo-1', title: 'Mesa de Comedor en Roble', category: 'mesa',
-      price: 320, oldPrice: 400, material: 'Roble macizo',
-      measures: '180 × 90 × 75 cm',
-      shipping: 'Envío gratis en Península de Macanao',
-      description: 'Mesa de comedor tallada a mano, acabado natural con barniz protector. Pieza única.',
-      tags: ['destacado', 'oferta'], available: true,
-      image: 'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&q=80',
-      images: ['https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&q=80']
-    },
-    {
-      id: 'demo-2', title: 'Juego de 4 Sillas Rústicas', category: 'silla',
-      price: 180, material: 'Pino tratado',
-      measures: '45 × 45 × 90 cm (c/u)',
-      shipping: 'Envío local',
-      description: 'Set de 4 sillas individuales con asiento de madera pulida y respaldo alto.',
-      tags: ['nuevo'], available: true,
-      image: 'https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80',
-      images: ['https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80']
-    },
-    {
-      id: 'demo-3', title: 'Tabla de Cocina Artesanal', category: 'cocina',
-      price: 28, oldPrice: 40, material: 'Cedro',
-      measures: '40 × 25 × 2 cm', shipping: 'Envío nacional',
-      description: 'Tabla de cortar con acabado alimentario y grabado a mano.',
-      tags: ['oferta', 'destacado'], available: true,
-      image: 'https://images.unsplash.com/photo-1594224457860-23ea0db00aaf?w=800&q=80',
-      images: ['https://images.unsplash.com/photo-1594224457860-23ea0db00aaf?w=800&q=80']
-    },
-    {
-      id: 'demo-4', title: 'Espejo con Marco de Madera', category: 'decoracion',
-      price: 95, material: 'Samán', measures: '60 × 90 cm',
-      shipping: 'Envío gratis',
-      description: 'Espejo decorativo con marco tallado a mano, ideal para recibidores.',
-      tags: ['nuevo'], available: true,
-      image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80',
-      images: ['https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80']
-    }
-  ];
+const St = {
+  prod: [], cart: [], imgs: [],
+  cropper: null, files: [], editId: null,
+  cat: 'all', tag: null, q: '',
+  _cb: null, _lastRenderKey: ''
+};
 
-  const loadCropper = () => new Promise((resolve, reject) => {
-    if (window.Cropper) return resolve(window.Cropper);
-    if (!document.querySelector('link[data-cropper]')) {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet';
-      css.href = 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css';
-      css.dataset.cropper = '1';
-      document.head.appendChild(css);
-    }
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js';
-    s.onload = () => resolve(window.Cropper);
-    s.onerror = reject;
-    document.head.appendChild(s);
-  });
+const LS = {
+  get: k => { try { const d = JSON.parse(localStorage.getItem(k)); return Array.isArray(d) ? d : []; } catch { return []; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return 1; } catch { return 0; } },
+  has: k => localStorage.getItem(k) !== null
+};
 
-  const St = {
-    prod: [], cart: [], imgs: [],
-    cropper: null, files: [], editId: null,
-    cat: 'all', tag: null, q: '',
-    _cb: null, _lastRenderKey: ''
-  };
-
-  const LS = {
-    get: k => { try { const d = JSON.parse(localStorage.getItem(k)); return Array.isArray(d) ? d : []; } catch { return []; } },
-    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return 1; } catch { return 0; } },
-    has: k => localStorage.getItem(k) !== null
-  };
-
-  const Cloud = {
+/* ══════ Cloud sync ══════ */
+const Cloud = {
   on: !CFG.BIN_ID.includes('TU_') && !CFG.API_KEY.includes('TU_'),
   busy: false,
   _lastKey: '',
@@ -147,12 +149,16 @@
       const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}/latest`, {
         headers: { 'X-Master-Key': CFG.API_KEY }
       });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) {
+        const txt = await r.text();
+        console.error('☁️ PULL falló:', r.status, txt);
+        throw new Error('HTTP ' + r.status);
+      }
       const remote = (await r.json()).record?.products || [];
 
       if (!remote.length && St.prod.length) {
+        console.log('☁️ Nube vacía → subiendo', St.prod.length, 'productos…');
         await this.push(St.prod);
-        this._lastKey = St.prod.map(p => p.id).join(',');
         return;
       }
 
@@ -164,934 +170,987 @@
         LS.set('aem_products', St.prod);
         St._lastRenderKey = '';
         render();
+        console.log('☁️ Productos actualizados desde la nube:', remote.length);
+
+        /* Ocultar badge DEMO si lo hubiera */
+        const badge = $('cloudBadge');
+        if (badge) badge.style.display = 'none';
       }
-    } catch (e) { console.warn('☁️ pull:', e); }
+    } catch (e) {
+      console.error('☁️ PULL error:', e.message);
+    }
     finally { this.busy = false; }
   },
   async push(products) {
-    if (!this.on) return;
+    if (!this.on) {
+      console.warn('☁️ push cancelado: nube desactivada');
+      return;
+    }
     try {
-      await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}`, {
+      console.log('☁️ Subiendo', products.length, 'productos…');
+      const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'X-Master-Key': CFG.API_KEY },
         body: JSON.stringify({ products })
       });
-    } catch (e) { console.warn('☁️ push:', e); }
+      if (!r.ok) {
+        const txt = await r.text();
+        console.error('☁️ PUSH falló:', r.status, txt);
+        UI.toast('Error al guardar en la nube: ' + r.status, 'err');
+        return;
+      }
+      console.log('✅ Productos subidos a la nube:', products.length);
+    } catch (e) {
+      console.error('☁️ PUSH error de red:', e.message);
+      UI.toast('Sin conexión a la nube', 'err');
+    }
   }
 };
 
-  const Save = {
-    products() { LS.set('aem_products', St.prod); Cloud.push(St.prod); St._lastRenderKey = ''; },
-    cart()     { LS.set('aem_cart', St.cart); }
-  };
+const Save = {
+  products() { LS.set('aem_products', St.prod); Cloud.push(St.prod); St._lastRenderKey = ''; },
+  cart()     { LS.set('aem_cart', St.cart); }
+};
 
-  const D = {
-    grid: $('productsGrid'), form: $('productForm'), modal: $('productModal'), prev: $('imagePreview'),
-    cart: $('cartPanel'), cartItems: $('cartItems'), cartTotal: $('cartTotal'),
-    cropM: $('cropModal'), cropImg: $('cropImage'),
-    confirm: $('confirmModal'), confirmMsg: $('confirmMsg'),
-    nav: $('nav'), menu: $('menuToggle'), navOv: $('navOverlay'),
-    loginM: $('loginModal'), recoverM: $('recoverModal'), detailM: $('detailModal'),
-    themeBtn: $('themeBtn'), toast: $('toast'), toastMsg: $('toastMsg')
-  };
+const D = {
+  grid: $('productsGrid'), form: $('productForm'), modal: $('productModal'), prev: $('imagePreview'),
+  cart: $('cartPanel'), cartItems: $('cartItems'), cartTotal: $('cartTotal'),
+  cropM: $('cropModal'), cropImg: $('cropImage'),
+  confirm: $('confirmModal'), confirmMsg: $('confirmMsg'),
+  nav: $('nav'), menu: $('menuToggle'), navOv: $('navOverlay'),
+  loginM: $('loginModal'), recoverM: $('recoverModal'), detailM: $('detailModal'),
+  themeBtn: $('themeBtn'), toast: $('toast'), toastMsg: $('toastMsg')
+};
 
-  const UI = {
-    toast(m, t) {
-      D.toastMsg.textContent = m;
-      const i = D.toast.querySelector('i');
-      i.className = t === 'err' ? 'fas fa-exclamation-circle' : 'fas fa-check-circle';
-      D.toast.style.background = t === 'err' ? '#c0392b' : '';
-      D.toast.classList.add('on');
-      clearTimeout(this._t);
-      this._t = setTimeout(() => D.toast.classList.remove('on'), 2200);
-    },
-    mo(el, o) {
-      if (!el) return;
-      el.classList.toggle('open', o);
-      el.setAttribute('aria-hidden', !o);
-      document.body.style.overflow = o ? 'hidden' : '';
-    },
-    ask(msg, cb) {
-      D.confirmMsg.textContent = msg;
-      St._cb = cb;
-      this.mo(D.confirm, 1);
-    }
-  };
-
-  const imgs = p => Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : []);
-  const isOut = p => p.available === false;
-
-  const WA = {
-    pending: { phone: '', msg: '' },
-    open(phone, message) {
-      this.pending.phone = phone;
-      this.pending.msg = message;
-
-      const enc = encodeURIComponent(message);
-      const ua = navigator.userAgent;
-      const isAndroid = /Android/i.test(ua);
-      const isIOS = /iPhone|iPad|iPod/i.test(ua);
-
-      let appHref;
-      if (isAndroid) {
-        appHref = `intent://send?phone=${phone}&text=${enc}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
-      } else if (isIOS) {
-        appHref = `whatsapp://send?phone=${phone}&text=${enc}`;
-      } else {
-        appHref = `https://web.whatsapp.com/send?phone=${phone}&text=${enc}`;
-      }
-
-      $('waAppBtn').href = appHref;
-      $('waWebBtn').href = `https://web.whatsapp.com/send?phone=${phone}&text=${enc}`;
-      UI.mo($('waModal'), 1);
-    }
-  };
-
-  /* ══════ Render grid ══════ */
-  function render() {
-    const list = St.prod.filter(p => {
-      const c = St.cat === 'all' || p.category === St.cat;
-      const t = !St.tag
-        || (St.tag === 'agotado' ? isOut(p) : effectiveTags(p).includes(St.tag));
-      const x = !St.q || [p.title, p.category, p.material, p.measures, p.description]
-        .join(' ').toLowerCase().includes(St.q);
-      return c && t && x;
-    }).sort((a, b) => {
-      // Los agotados van al final
-      const ao = isOut(a) ? 1 : 0, bo = isOut(b) ? 1 : 0;
-      if (ao !== bo) return ao - bo;
-      return ((b.tags || []).includes('destacado') ? 1 : 0) -
-            ((a.tags || []).includes('destacado') ? 1 : 0);
-    });
-
-    const key = St.cat + '|' + St.tag + '|' + St.q + '|' + list.map(p => p.id + (isOut(p) ? '0' : '1')).join(',');
-    if (key === St._lastRenderKey) return;
-    St._lastRenderKey = key;
-
-    if (!St.prod.length) {
-      D.grid.innerHTML = '<div class="emp"><i class="fas fa-box-open"></i><h3>No hay productos</h3><p>Agrega el primero.</p></div>';
-      return;
-    }
-    if (!list.length) {
-      D.grid.innerHTML = '<div class="emp"><i class="fas fa-search"></i><h3>Sin resultados</h3><p>Prueba otra búsqueda</p></div>';
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    list.forEach(p => {
-      const im = imgs(p), main = im[0] || PH, multi = im.length > 1;
-      const tg = effectiveTags(p);
-      const dsc = calcDiscount(p);
-      const title = cap(p.title);
-      const out = isOut(p);
-      const c = document.createElement('article');
-      c.className = 'card' + (out ? ' unavailable' : '');
-      c.dataset.id = p.id;
-      c.innerHTML = `
-        <div class="ci">
-          <img src="${esc(main)}" loading="lazy" decoding="async" onerror="this.src='${PH}'" alt="${esc(title)}">
-          ${out ? `<span class="badge-out">Agotado</span>` : ''}
-          ${!out && tg.length ? `<div class="tt">${tg.map(t => `<span class="tg2 ${t}">${t}</span>`).join('')}</div>` : ''}
-          ${!out && dsc > 0 ? `<span class="bds">-${dsc}%</span>` : ''}
-          ${multi ? `<span class="imn"><i class="fas fa-images"></i> ${im.length}</span>` : ''}
-          <div class="cac">
-            <button type="button" data-a="toggle" class="${out ? 'toggle-out' : 'toggle-in'}" aria-label="${out ? 'Marcar disponible' : 'Marcar agotado'}"><i class="fas ${out ? 'fa-eye' : 'fa-eye-slash'}"></i></button>
-            <button type="button" data-a="edit" aria-label="Editar"><i class="fas fa-pen"></i></button>
-            <button type="button" data-a="del" aria-label="Eliminar"><i class="fas fa-trash"></i></button>
-          </div>
-        </div>
-        <div class="cb2">
-          <h3>${esc(title)}</h3>
-          <p>${esc(p.description || '')}</p>
-          ${dsc > 0 && !out
-            ? `<div class="pr"><span class="prc">${fp(p.price)}</span><span class="old">${fp(p.oldPrice)}</span></div>`
-            : `<span class="prc">${fp(p.price)}</span>`}
-          ${out
-            ? `<button type="button" class="btn out" disabled><i class="fas fa-ban"></i> Agotado</button>`
-            : `<button type="button" class="btn p" data-a="cart"><i class="fas fa-cart-plus"></i> Agregar</button>`}
-        </div>`;
-      c.dataset.imgs = JSON.stringify(im);
-      frag.appendChild(c);
-    });
-    D.grid.replaceChildren(frag);
+const UI = {
+  toast(m, t) {
+    D.toastMsg.textContent = m;
+    const i = D.toast.querySelector('i');
+    i.className = t === 'err' ? 'fas fa-exclamation-circle' : 'fas fa-check-circle';
+    D.toast.style.background = t === 'err' ? '#c0392b' : '';
+    D.toast.classList.add('on');
+    clearTimeout(this._t);
+    this._t = setTimeout(() => D.toast.classList.remove('on'), 2200);
+  },
+  mo(el, o) {
+    if (!el) return;
+    el.classList.toggle('open', o);
+    el.setAttribute('aria-hidden', !o);
+    document.body.style.overflow = o ? 'hidden' : '';
+  },
+  ask(msg, cb) {
+    D.confirmMsg.textContent = msg;
+    St._cb = cb;
+    this.mo(D.confirm, 1);
   }
+};
 
-  /* ══════ Detalle ══════ */
-  const Detail = {
-    p: null, idx: 0,
-    open(id) {
-      const p = St.prod.find(x => +x.id === +id || String(x.id) === String(id));
-      if (!p) return;
-      this.p = p; this.idx = 0; this.render(); UI.mo(D.detailM, 1);
-    },
-    close() { UI.mo(D.detailM, 0); this.p = null; },
-    render() {
-      const p = this.p; if (!p) return;
-      const im = imgs(p), tg = effectiveTags(p);
-      const dsc = calcDiscount(p);
-      const title = cap(p.title);
-      const out = isOut(p);
-      const ICONS = { nuevo: 'fa-certificate', oferta: 'fa-tag', destacado: 'fa-star' };
-      const tagsHTML = tg.map(t => `<span class="tg2 ${t}"><i class="fas ${ICONS[t] || 'fa-tag'}"></i> ${t}</span>`).join('');
-      const thumbsHTML = im.length > 1
-        ? `<div class="detail-thumbs">${im.map((x, i) => `<button class="detail-thumb ${i === this.idx ? 'on' : ''}" data-i="${i}"><img src="${esc(x)}" loading="lazy" decoding="async" alt=""></button>`).join('')}</div>`
-        : '';
+const imgs = p => Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : []);
+const isOut = p => p.available === false;
 
-      $('detailContent').innerHTML = `
-        <div class="detail-gallery">
-          ${thumbsHTML}
-          <div class="detail-main"><img src="${esc(im[this.idx] || PH)}" id="detailMain" alt="${esc(title)}" onerror="this.src='${PH}'"></div>
-        </div>
-        <div class="detail-info">
-          <div class="detail-meta"><span>${esc(p.category)}</span></div>
-          <h2 class="detail-title">${esc(title)}</h2>
-          ${tagsHTML && !out ? `<div class="detail-tags">${tagsHTML}</div>` : ''}
-          <div class="detail-price-box">
-            <span class="detail-price">${fp(p.price)}</span>
-            ${p.oldPrice && dsc > 0 && !out ? `<span class="detail-old">${fp(p.oldPrice)}</span>` : ''}
-            ${dsc > 0 && !out ? `<span class="detail-discount">-${dsc}%</span>` : ''}
-          </div>
-          <div class="detail-feats">
-            ${p.material ? `<div><i class="fas fa-tree"></i> Material: <strong>${esc(p.material)}</strong></div>` : ''}
-            ${p.measures ? `<div><i class="fas fa-ruler-combined"></i> Medidas: <strong>${esc(p.measures)}</strong></div>` : ''}
-            ${p.shipping ? `<div><i class="fas fa-truck"></i> ${esc(p.shipping)}</div>` : ''}
-            <div><i class="fas fa-map-marker-alt"></i> El Manglillo, Península de Macanao</div>
-          </div>
-          <span class="sold-inline ${out ? 'out' : ''}"><i class="fas ${out ? 'fa-ban' : 'fa-fire'}"></i> ${out ? 'Agotado' : 'Disponible'}</span>
-          ${p.description ? `<p class="detail-desc">${esc(p.description)}</p>` : ''}
-          <div class="detail-actions">
-            ${out
-              ? `<button class="btn out" disabled><i class="fas fa-ban"></i> Producto agotado</button>`
-              : `<button class="btn p" id="detailAddBtn"><i class="fas fa-cart-plus"></i> Agregar al carrito</button>`}
-            <div class="detail-share">
-              <button id="detailWaBtn"><i class="fab fa-whatsapp"></i> Consultar</button>
-              <button id="detailEditBtn"><i class="fas fa-pen"></i> Editar</button>
-            </div>
-          </div>
-        </div>`;
+const WA = {
+  pending: { phone: '', msg: '' },
+  open(phone, message) {
+    this.pending.phone = phone;
+    this.pending.msg = message;
 
-      $('detailMain').addEventListener('click', () => { this.idx = (this.idx + 1) % im.length; this.render(); });
-      $$('.detail-thumb').forEach(t => t.addEventListener('click', () => { this.idx = +t.dataset.i; this.render(); }));
-      const btnAdd = $('detailAddBtn');
-      if (btnAdd) btnAdd.addEventListener('click', () => addCart(p.id));
-      $('detailWaBtn').addEventListener('click', () => {
-        WA.open(CFG.WA, `Hola, me interesa: ${title}\nPrecio: ${fp(p.price)}\n📍 El Manglillo, Península de Macanao`);
-      });
-      $('detailEditBtn').addEventListener('click', () => { this.close(); openModal(p); });
-    }
-  };
+    const enc = encodeURIComponent(message);
+    const ua = navigator.userAgent;
+    const isAndroid = /Android/i.test(ua);
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
 
-  /* ══════ Modal producto ══════ */
-  function openModal(p = null) {
-    St.editId = p?.id ?? null;
-    D.form.reset();
-    St.imgs = p ? imgs(p) : [];
-    if (p) {
-      $('pTitle').textContent = 'Editar producto';
-      const map = { pName: 'title', pCat: 'category', pPrice: 'price', pOld: 'oldPrice', pMat: 'material', pMed: 'measures', pShip: 'shipping', pDesc: 'description' };
-      Object.entries(map).forEach(([el, key]) => { $(el).value = p[key] ?? ''; });
-      const t = effectiveTags(p);
-      $('tN').checked = t.includes('nuevo');
-      $('tO').checked = t.includes('oferta');
-      $('tD').checked = t.includes('destacado');
-      $('tA').checked = p.available !== false;
+    let appHref;
+    if (isAndroid) {
+      appHref = `intent://send?phone=${phone}&text=${enc}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
+    } else if (isIOS) {
+      appHref = `whatsapp://send?phone=${phone}&text=${enc}`;
     } else {
-      $('pTitle').textContent = 'Nuevo producto';
-      $('tA').checked = true;
-    }
-    renderPrev();
-    UI.mo(D.modal, 1);
-    setTimeout(() => $('pName').focus(), 300);
-  }
-
-  function renderPrev() {
-    D.prev.innerHTML = St.imgs.map((x, i) =>
-      `<div class="pvi"><img src="${esc(x)}" loading="lazy" decoding="async" alt=""><button type="button" data-i="${i}">&times;</button>${i ? '' : '<span class="lbl">Principal</span>'}</div>`
-    ).join('');
-  }
-
-  async function processImg() {
-    if (!St.files.length) return;
-    const f = St.files.shift();
-    const r = new FileReader();
-    r.onload = e => {
-      D.cropImg.src = e.target.result;
-      D.cropImg.onload = async () => {
-        if (typeof Cropper === 'undefined') {
-          try { await loadCropper(); }
-          catch { UI.toast('No se pudo cargar el editor', 'err'); return; }
-        }
-        if (St.cropper) St.cropper.destroy();
-        St.cropper = new Cropper(D.cropImg, { viewMode: 1, autoCropArea: 0.9, background: false });
-        UI.mo(D.cropM, 1);
-      };
-    };
-    r.readAsDataURL(f);
-  }
-
-  /* ══════ Init ══════ */
-  function init() {
-    try {
-      Theme.init();
-
-      if (!LS.has('aem_products')) {
-        St.prod = DEMO.slice();
-        LS.set('aem_products', St.prod);
-        console.log('🌱 Productos demo cargados por primera vez');
-      } else {
-        St.prod = LS.get('aem_products');
-        const changed = normalizeProducts(St.prod);
-        if (changed) {
-          LS.set('aem_products', St.prod);
-          console.log('🔤 Títulos capitalizados en localStorage');
-        }
-      }
-
-      St.cart = LS.get('aem_cart');
-
-      render();
-      renderCart();
-      updateUserUI();
-
-      const syncOferta = () => {
-        const price = +$('pPrice').value || 0;
-        const old = +$('pOld').value || 0;
-        $('tO').checked = old > 0 && old > price;
-      };
-      $('pPrice').addEventListener('input', syncOferta);
-      $('pOld').addEventListener('input', syncOferta);
-
-      if (Cloud.on) {
-        console.log('☁️ Sincronización activa');
-        Cloud.pull();
-        setInterval(() => {
-          if (document.visibilityState === 'visible') Cloud.pull();
-        }, CFG.SYNC_MS);
-        document.addEventListener('visibilitychange', () => {
-          if (!document.hidden) Cloud.pull();
-        }, { passive: true });
-      }
-
-      console.log('✅ App lista · Productos cargados:', St.prod.length);
-    } catch (err) {
-      console.error('❌ Error en init:', err);
-    }
-  }
-
-  /* ══════ Guardar producto ══════ */
-  D.form.addEventListener('submit', e => {
-    e.preventDefault();
-    const wasEdit = St.editId !== null;
-    const t  = $('pName').value.trim();
-    const c  = $('pCat').value;
-    const p  = +$('pPrice').value;
-    const op = $('pOld').value ? +$('pOld').value : null;
-    const url = $('pUrl').value.trim();
-    const im = St.imgs.length ? [...St.imgs] : (url ? [url] : []);
-    let tg = [$('tN'), $('tO'), $('tD')].filter(x => x.checked).map(x => x.value);
-
-    if (!t || !c || !Number.isFinite(p) || p < 0) { UI.toast('Completa los campos', 'err'); return; }
-    if (!im.length) { UI.toast('Sube una imagen o pega una URL', 'err'); return; }
-    if (op && op <= p) { UI.toast('Precio anterior debe ser mayor', 'err'); return; }
-
-    const ofertaIdx = tg.indexOf('oferta');
-    if (op && op > p) {
-      if (ofertaIdx === -1) tg.push('oferta');
-    } else if (ofertaIdx > -1) {
-      tg = tg.filter(x => x !== 'oferta');
+      appHref = `https://web.whatsapp.com/send?phone=${phone}&text=${enc}`;
     }
 
-    const data = {
-      id: St.editId ?? ('p-' + Date.now()),
-      title: cap(t), category: c, price: p, oldPrice: op,
-      images: im, image: im[0], tags: tg,
-      available: $('tA').checked,
-      material: $('pMat').value.trim(),
-      measures: $('pMed').value.trim(),
-      shipping: $('pShip').value.trim(),
-      description: $('pDesc').value.trim()
-    };
+    $('waAppBtn').href = appHref;
+    $('waWebBtn').href = `https://web.whatsapp.com/send?phone=${phone}&text=${enc}`;
+    UI.mo($('waModal'), 1);
+  }
+};
 
-    if (wasEdit) {
-      const i = St.prod.findIndex(x => String(x.id) === String(St.editId));
-      if (i > -1) St.prod[i] = data;
-    } else {
-      St.prod.push(data);
-    }
-
-    Save.products();
-    render();
-    UI.mo(D.modal, 0);
-    St.imgs = []; St.editId = null;
-    UI.toast(wasEdit ? 'Actualizado' : 'Agregado');
+/* ══════ Render grid ══════ */
+function render() {
+  const list = St.prod.filter(p => {
+    const c = St.cat === 'all' || p.category === St.cat;
+    const t = !St.tag
+      || (St.tag === 'agotado' ? isOut(p) : effectiveTags(p).includes(St.tag));
+    const x = !St.q || [p.title, p.category, p.material, p.measures, p.description]
+      .join(' ').toLowerCase().includes(St.q);
+    return c && t && x;
+  }).sort((a, b) => {
+    const ao = isOut(a) ? 1 : 0, bo = isOut(b) ? 1 : 0;
+    if (ao !== bo) return ao - bo;
+    return ((b.tags || []).includes('destacado') ? 1 : 0) -
+           ((a.tags || []).includes('destacado') ? 1 : 0);
   });
 
-  /* ══════ Carrito ══════ */
-  function addCart(id) {
-    const p = St.prod.find(x => String(x.id) === String(id));
-    if (!p) return;
-    if (isOut(p)) { UI.toast('Producto agotado', 'err'); return; }
-    const i = St.cart.find(x => String(x.id) === String(id));
-    if (i) i.quantity++;
-    else St.cart.push({
-      id: p.id, title: cap(p.title), price: +p.price || 0,
-      image: imgs(p)[0] || PH, quantity: 1
-    });
-    Save.cart(); renderCart(); openCart();
-    UI.toast(`${cap(p.title)} agregado`);
+  const key = St.cat + '|' + St.tag + '|' + St.q + '|' + list.map(p => p.id + (isOut(p) ? '0' : '1')).join(',');
+  if (key === St._lastRenderKey) return;
+  St._lastRenderKey = key;
+
+  if (!St.prod.length) {
+    D.grid.innerHTML = '<div class="emp"><i class="fas fa-box-open"></i><h3>No hay productos</h3><p>Agrega el primero.</p></div>';
+    return;
+  }
+  if (!list.length) {
+    D.grid.innerHTML = '<div class="emp"><i class="fas fa-search"></i><h3>Sin resultados</h3><p>Prueba otra búsqueda</p></div>';
+    return;
   }
 
-  function renderCart() {
-    const qty = St.cart.reduce((s, i) => s + i.quantity, 0);
-    const c1 = $('cartCount'), c2 = $('cartCountM');
-    if (c1) c1.textContent = qty;
-    if (c2) c2.textContent = qty;
-    const statCartEl = $('statCart');
-    if (statCartEl) statCartEl.textContent = qty;
+  const frag = document.createDocumentFragment();
+  list.forEach(p => {
+    const im = imgs(p), main = im[0] || PH, multi = im.length > 1;
+    const tg = effectiveTags(p);
+    const dsc = calcDiscount(p);
+    const title = cap(p.title);
+    const out = isOut(p);
+    const c = document.createElement('article');
+    c.className = 'card' + (out ? ' unavailable' : '');
+    c.dataset.id = p.id;
+    c.innerHTML = `
+      <div class="ci">
+        <img src="${esc(main)}" loading="lazy" decoding="async" onerror="this.src='${PH}'" alt="${esc(title)}">
+        ${out ? `<span class="badge-out">Agotado</span>` : ''}
+        ${!out && tg.length ? `<div class="tt">${tg.map(t => `<span class="tg2 ${t}">${t}</span>`).join('')}</div>` : ''}
+        ${!out && dsc > 0 ? `<span class="bds">-${dsc}%</span>` : ''}
+        ${multi ? `<span class="imn"><i class="fas fa-images"></i> ${im.length}</span>` : ''}
+        <div class="cac">
+          <button type="button" data-a="toggle" class="${out ? 'toggle-out' : 'toggle-in'}" aria-label="${out ? 'Marcar disponible' : 'Marcar agotado'}"><i class="fas ${out ? 'fa-eye' : 'fa-eye-slash'}"></i></button>
+          <button type="button" data-a="edit" aria-label="Editar"><i class="fas fa-pen"></i></button>
+          <button type="button" data-a="del" aria-label="Eliminar"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+      <div class="cb2">
+        <h3>${esc(title)}</h3>
+        <p>${esc(p.description || '')}</p>
+        ${dsc > 0 && !out
+          ? `<div class="pr"><span class="prc">${fp(p.price)}</span><span class="old">${fp(p.oldPrice)}</span></div>`
+          : `<span class="prc">${fp(p.price)}</span>`}
+        ${out
+          ? `<button type="button" class="btn out" disabled><i class="fas fa-ban"></i> Agotado</button>`
+          : `<button type="button" class="btn p" data-a="cart"><i class="fas fa-cart-plus"></i> Agregar</button>`}
+      </div>`;
+    c.dataset.imgs = JSON.stringify(im);
+    frag.appendChild(c);
+  });
+  D.grid.replaceChildren(frag);
+}
 
-    if (!St.cart.length) {
-      D.cartItems.innerHTML = '<div class="ce"><i class="fas fa-shopping-cart"></i><p>Tu carrito está vacío</p></div>';
-      D.cartTotal.textContent = '$0';
-      return;
-    }
+/* ══════ Detalle ══════ */
+const Detail = {
+  p: null, idx: 0,
+  open(id) {
+    const p = St.prod.find(x => +x.id === +id || String(x.id) === String(id));
+    if (!p) return;
+    this.p = p; this.idx = 0; this.render(); UI.mo(D.detailM, 1);
+  },
+  close() { UI.mo(D.detailM, 0); this.p = null; },
+  render() {
+    const p = this.p; if (!p) return;
+    const im = imgs(p), tg = effectiveTags(p);
+    const dsc = calcDiscount(p);
+    const title = cap(p.title);
+    const out = isOut(p);
+    const ICONS = { nuevo: 'fa-certificate', oferta: 'fa-tag', destacado: 'fa-star' };
+    const tagsHTML = tg.map(t => `<span class="tg2 ${t}"><i class="fas ${ICONS[t] || 'fa-tag'}"></i> ${t}</span>`).join('');
+    const thumbsHTML = im.length > 1
+      ? `<div class="detail-thumbs">${im.map((x, i) => `<button class="detail-thumb ${i === this.idx ? 'on' : ''}" data-i="${i}"><img src="${esc(x)}" loading="lazy" decoding="async" alt=""></button>`).join('')}</div>`
+      : '';
 
-    // Aviso si algún producto del carrito está agotado
-    const hasOut = St.cart.some(i => {
-      const p = St.prod.find(x => String(x.id) === String(i.id));
-      return p && isOut(p);
-    });
-
-    let tot = 0;
-    const frag = document.createDocumentFragment();
-
-    if (hasOut) {
-      const warn = document.createElement('div');
-      warn.className = 'cart-warn';
-      warn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Algunos productos están agotados. Quítalos para continuar.';
-      frag.appendChild(warn);
-    }
-
-    St.cart.forEach(i => {
-      const s = i.price * i.quantity; tot += s;
-      const prod = St.prod.find(x => String(x.id) === String(i.id));
-      const out = prod && isOut(prod);
-      const el = document.createElement('div');
-      el.className = 'cit';
-      el.dataset.id = i.id;
-      el.innerHTML = `
-        <img src="${esc(i.image)}" loading="lazy" decoding="async" onerror="this.src='${PH}'" alt="" style="${out ? 'filter:grayscale(.85)' : ''}">
-        <div><b>${esc(cap(i.title))}</b><small>${fp(i.price)}</small>${out ? '<span style="display:block;color:#c0392b;font-size:.72rem;font-weight:700;margin-top:2px"><i class="fas fa-ban"></i> Agotado</span>' : ''}
-          <div class="a3">
-            <button class="qb" data-a="dec" aria-label="Menos">−</button><span>${i.quantity}</span>
-            <button class="qb" data-a="inc" aria-label="Más">+</button>
-            <button class="rm" data-a="rm" aria-label="Eliminar"><i class="fas fa-trash-alt"></i></button>
+    $('detailContent').innerHTML = `
+      <div class="detail-gallery">
+        ${thumbsHTML}
+        <div class="detail-main"><img src="${esc(im[this.idx] || PH)}" id="detailMain" alt="${esc(title)}" onerror="this.src='${PH}'"></div>
+      </div>
+      <div class="detail-info">
+        <div class="detail-meta"><span>${esc(p.category)}</span></div>
+        <h2 class="detail-title">${esc(title)}</h2>
+        ${tagsHTML && !out ? `<div class="detail-tags">${tagsHTML}</div>` : ''}
+        <div class="detail-price-box">
+          <span class="detail-price">${fp(p.price)}</span>
+          ${p.oldPrice && dsc > 0 && !out ? `<span class="detail-old">${fp(p.oldPrice)}</span>` : ''}
+          ${dsc > 0 && !out ? `<span class="detail-discount">-${dsc}%</span>` : ''}
+        </div>
+        <div class="detail-feats">
+          ${p.material ? `<div><i class="fas fa-tree"></i> Material: <strong>${esc(p.material)}</strong></div>` : ''}
+          ${p.measures ? `<div><i class="fas fa-ruler-combined"></i> Medidas: <strong>${esc(p.measures)}</strong></div>` : ''}
+          ${p.shipping ? `<div><i class="fas fa-truck"></i> ${esc(p.shipping)}</div>` : ''}
+          <div><i class="fas fa-map-marker-alt"></i> El Manglillo, Península de Macanao</div>
+        </div>
+        <span class="sold-inline ${out ? 'out' : ''}"><i class="fas ${out ? 'fa-ban' : 'fa-fire'}"></i> ${out ? 'Agotado' : 'Disponible'}</span>
+        ${p.description ? `<p class="detail-desc">${esc(p.description)}</p>` : ''}
+        <div class="detail-actions">
+          ${out
+            ? `<button class="btn out" disabled><i class="fas fa-ban"></i> Producto agotado</button>`
+            : `<button class="btn p" id="detailAddBtn"><i class="fas fa-cart-plus"></i> Agregar al carrito</button>`}
+          <div class="detail-share">
+            <button id="detailWaBtn"><i class="fab fa-whatsapp"></i> Consultar</button>
+            <button id="detailEditBtn"><i class="fas fa-pen"></i> Editar</button>
           </div>
         </div>
-        <div class="cs">${fp(s)}</div>`;
-      frag.appendChild(el);
+      </div>`;
+
+    $('detailMain').addEventListener('click', () => { this.idx = (this.idx + 1) % im.length; this.render(); });
+    $$('.detail-thumb').forEach(t => t.addEventListener('click', () => { this.idx = +t.dataset.i; this.render(); }));
+    const btnAdd = $('detailAddBtn');
+    if (btnAdd) btnAdd.addEventListener('click', () => addCart(p.id));
+    $('detailWaBtn').addEventListener('click', () => {
+      WA.open(CFG.WA, `Hola, me interesa: ${title}\nPrecio: ${fp(p.price)}\n📍 El Manglillo, Península de Macanao`);
     });
-    D.cartItems.replaceChildren(frag);
-    D.cartTotal.textContent = fp(tot);
+    $('detailEditBtn').addEventListener('click', () => { this.close(); openModal(p); });
+  }
+};
+
+/* ══════ Modal producto ══════ */
+function openModal(p = null) {
+  St.editId = p?.id ?? null;
+  D.form.reset();
+  St.imgs = p ? imgs(p) : [];
+  if (p) {
+    $('pTitle').textContent = 'Editar producto';
+    const map = { pName: 'title', pCat: 'category', pPrice: 'price', pOld: 'oldPrice', pMat: 'material', pMed: 'measures', pShip: 'shipping', pDesc: 'description' };
+    Object.entries(map).forEach(([el, key]) => { $(el).value = p[key] ?? ''; });
+    const t = effectiveTags(p);
+    $('tN').checked = t.includes('nuevo');
+    $('tO').checked = t.includes('oferta');
+    $('tD').checked = t.includes('destacado');
+    $('tA').checked = p.available !== false;
+  } else {
+    $('pTitle').textContent = 'Nuevo producto';
+    $('tA').checked = true;
+  }
+  renderPrev();
+  UI.mo(D.modal, 1);
+  setTimeout(() => $('pName').focus(), 300);
+}
+
+function renderPrev() {
+  D.prev.innerHTML = St.imgs.map((x, i) =>
+    `<div class="pvi"><img src="${esc(x)}" loading="lazy" decoding="async" alt=""><button type="button" data-i="${i}">&times;</button>${i ? '' : '<span class="lbl">Principal</span>'}</div>`
+  ).join('');
+}
+
+async function processImg() {
+  if (!St.files.length) return;
+  const f = St.files.shift();
+  const r = new FileReader();
+  r.onload = e => {
+    D.cropImg.src = e.target.result;
+    D.cropImg.onload = async () => {
+      if (typeof Cropper === 'undefined') {
+        try { await loadCropper(); }
+        catch { UI.toast('No se pudo cargar el editor', 'err'); return; }
+      }
+      if (St.cropper) St.cropper.destroy();
+      St.cropper = new Cropper(D.cropImg, { viewMode: 1, autoCropArea: 0.9, background: false });
+      UI.mo(D.cropM, 1);
+    };
+  };
+  r.readAsDataURL(f);
+}
+
+/* ══════ Fallback: usar DEMO solo si la nube y el localStorage están vacíos ══════ */
+function useDemoIfEmpty() {
+  if (St.prod.length > 0) {
+    console.log('✅ Hay productos reales, no se carga demo');
+    return;
+  }
+  St.prod = DEMO.slice();
+  LS.set('aem_products', St.prod);
+  St._lastRenderKey = '';
+  render();
+  console.log('🌱 Cargados 4 productos demo (nube vacía)');
+
+  /* Mostrar badge si existe */
+  const badge = $('cloudBadge');
+  if (badge) badge.style.display = 'inline-block';
+}
+
+/* ══════ Init ══════ */
+function init() {
+  try {
+    Theme.init();
+
+    /* Cargar productos locales (o array vacío si nunca se usó) */
+    if (!LS.has('aem_products')) {
+      St.prod = [];
+      LS.set('aem_products', St.prod);
+      console.log('🌱 Primera visita: sin productos locales');
+    } else {
+      St.prod = LS.get('aem_products');
+      const changed = normalizeProducts(St.prod);
+      if (changed) {
+        LS.set('aem_products', St.prod);
+        console.log('🔤 Títulos capitalizados en localStorage');
+      }
+    }
+
+    St.cart = LS.get('aem_cart');
+
+    render();
+    renderCart();
+    updateUserUI();
+
+    const syncOferta = () => {
+      const price = +$('pPrice').value || 0;
+      const old = +$('pOld').value || 0;
+      $('tO').checked = old > 0 && old > price;
+    };
+    $('pPrice').addEventListener('input', syncOferta);
+    $('pOld').addEventListener('input', syncOferta);
+
+    if (Cloud.on) {
+      console.log('☁️ Sincronización activa');
+
+      /* Trae de la nube; si vuelve vacío, usa demo */
+      Cloud.pull().then(() => {
+        if (St.prod.length === 0) useDemoIfEmpty();
+      });
+
+      setInterval(() => {
+        if (document.visibilityState === 'visible') Cloud.pull();
+      }, CFG.SYNC_MS);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) Cloud.pull();
+      }, { passive: true });
+    } else {
+      /* Sin nube configurada → usa demo directo */
+      useDemoIfEmpty();
+    }
+
+    console.log('✅ App lista · Productos cargados:', St.prod.length);
+  } catch (err) {
+    console.error('❌ Error en init:', err);
+  }
+}
+
+/* ══════ Guardar producto ══════ */
+D.form.addEventListener('submit', e => {
+  e.preventDefault();
+  const wasEdit = St.editId !== null;
+  const t  = $('pName').value.trim();
+  const c  = $('pCat').value;
+  const p  = +$('pPrice').value;
+  const op = $('pOld').value ? +$('pOld').value : null;
+  const url = $('pUrl').value.trim();
+  const im = St.imgs.length ? [...St.imgs] : (url ? [url] : []);
+  let tg = [$('tN'), $('tO'), $('tD')].filter(x => x.checked).map(x => x.value);
+
+  if (!t || !c || !Number.isFinite(p) || p < 0) { UI.toast('Completa los campos', 'err'); return; }
+  if (!im.length) { UI.toast('Sube una imagen o pega una URL', 'err'); return; }
+  if (op && op <= p) { UI.toast('Precio anterior debe ser mayor', 'err'); return; }
+
+  const ofertaIdx = tg.indexOf('oferta');
+  if (op && op > p) {
+    if (ofertaIdx === -1) tg.push('oferta');
+  } else if (ofertaIdx > -1) {
+    tg = tg.filter(x => x !== 'oferta');
   }
 
-  const openCart  = () => { D.cart.classList.add('open'); $('cartBackdrop').classList.add('on'); document.body.style.overflow = 'hidden'; };
-  const closeCart = () => { D.cart.classList.remove('open'); $('cartBackdrop').classList.remove('on'); document.body.style.overflow = ''; };
+  const data = {
+    id: St.editId ?? ('p-' + Date.now()),
+    title: cap(t), category: c, price: p, oldPrice: op,
+    images: im, image: im[0], tags: tg,
+    available: $('tA').checked,
+    material: $('pMat').value.trim(),
+    measures: $('pMed').value.trim(),
+    shipping: $('pShip').value.trim(),
+    description: $('pDesc').value.trim()
+  };
 
-  /* ══════ Delegación grid ══════ */
-  D.grid.addEventListener('click', e => {
-    const card = e.target.closest('.card'); if (!card) return;
-    const id = card.dataset.id;
-    const b = e.target.closest('[data-a]');
-    if (b) {
-      const a = b.dataset.a;
-      if (a === 'toggle') {
-        const p = St.prod.find(x => String(x.id) === String(id));
-        if (!p) return;
-        p.available = isOut(p);
+  /* Si estamos editando el demo (por error) o es nuevo, agregar/actualizar */
+  if (wasEdit) {
+    const i = St.prod.findIndex(x => String(x.id) === String(St.editId));
+    if (i > -1) St.prod[i] = data;
+  } else {
+    /* Si los únicos productos son demo, los reemplazamos con el primero real */
+    const onlyDemo = St.prod.every(x => String(x.id).startsWith('demo-'));
+    if (onlyDemo) {
+      St.prod = [];
+      console.log('🧹 Reemplazando productos demo con reales');
+      const badge = $('cloudBadge');
+      if (badge) badge.style.display = 'none';
+    }
+    St.prod.push(data);
+  }
+
+  Save.products();
+  render();
+  UI.mo(D.modal, 0);
+  St.imgs = []; St.editId = null;
+  UI.toast(wasEdit ? 'Actualizado' : 'Agregado');
+});
+
+/* ══════ Carrito ══════ */
+function addCart(id) {
+  const p = St.prod.find(x => String(x.id) === String(id));
+  if (!p) return;
+  if (isOut(p)) { UI.toast('Producto agotado', 'err'); return; }
+  const i = St.cart.find(x => String(x.id) === String(id));
+  if (i) i.quantity++;
+  else St.cart.push({
+    id: p.id, title: cap(p.title), price: +p.price || 0,
+    image: imgs(p)[0] || PH, quantity: 1
+  });
+  Save.cart(); renderCart(); openCart();
+  UI.toast(`${cap(p.title)} agregado`);
+}
+
+function renderCart() {
+  const qty = St.cart.reduce((s, i) => s + i.quantity, 0);
+  const c1 = $('cartCount'), c2 = $('cartCountM');
+  if (c1) c1.textContent = qty;
+  if (c2) c2.textContent = qty;
+  const statCartEl = $('statCart');
+  if (statCartEl) statCartEl.textContent = qty;
+
+  if (!St.cart.length) {
+    D.cartItems.innerHTML = '<div class="ce"><i class="fas fa-shopping-cart"></i><p>Tu carrito está vacío</p></div>';
+    D.cartTotal.textContent = '$0';
+    return;
+  }
+
+  const hasOut = St.cart.some(i => {
+    const p = St.prod.find(x => String(x.id) === String(i.id));
+    return p && isOut(p);
+  });
+
+  let tot = 0;
+  const frag = document.createDocumentFragment();
+
+  if (hasOut) {
+    const warn = document.createElement('div');
+    warn.className = 'cart-warn';
+    warn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Algunos productos están agotados. Quítalos para continuar.';
+    frag.appendChild(warn);
+  }
+
+  St.cart.forEach(i => {
+    const s = i.price * i.quantity; tot += s;
+    const prod = St.prod.find(x => String(x.id) === String(i.id));
+    const out = prod && isOut(prod);
+    const el = document.createElement('div');
+    el.className = 'cit';
+    el.dataset.id = i.id;
+    el.innerHTML = `
+      <img src="${esc(i.image)}" loading="lazy" decoding="async" onerror="this.src='${PH}'" alt="" style="${out ? 'filter:grayscale(.85)' : ''}">
+      <div><b>${esc(cap(i.title))}</b><small>${fp(i.price)}</small>${out ? '<span style="display:block;color:#c0392b;font-size:.72rem;font-weight:700;margin-top:2px"><i class="fas fa-ban"></i> Agotado</span>' : ''}
+        <div class="a3">
+          <button class="qb" data-a="dec" aria-label="Menos">−</button><span>${i.quantity}</span>
+          <button class="qb" data-a="inc" aria-label="Más">+</button>
+          <button class="rm" data-a="rm" aria-label="Eliminar"><i class="fas fa-trash-alt"></i></button>
+        </div>
+      </div>
+      <div class="cs">${fp(s)}</div>`;
+    frag.appendChild(el);
+  });
+  D.cartItems.replaceChildren(frag);
+  D.cartTotal.textContent = fp(tot);
+}
+
+const openCart  = () => { D.cart.classList.add('open'); $('cartBackdrop').classList.add('on'); document.body.style.overflow = 'hidden'; };
+const closeCart = () => { D.cart.classList.remove('open'); $('cartBackdrop').classList.remove('on'); document.body.style.overflow = ''; };
+
+/* ══════ Delegación grid ══════ */
+D.grid.addEventListener('click', e => {
+  const card = e.target.closest('.card'); if (!card) return;
+  const id = card.dataset.id;
+  const b = e.target.closest('[data-a]');
+  if (b) {
+    const a = b.dataset.a;
+    if (a === 'toggle') {
+      const p = St.prod.find(x => String(x.id) === String(id));
+      if (!p) return;
+      p.available = isOut(p);
+      Save.products();
+      render();
+      UI.toast(p.available === false ? '🚫 Marcado como agotado' : '✅ Marcado como disponible');
+      return;
+    }
+    if (a === 'edit') { const p = St.prod.find(x => String(x.id) === String(id)); if (p) openModal(p); return; }
+    if (a === 'del') {
+      const p = St.prod.find(x => String(x.id) === String(id));
+      if (!p) return;
+      UI.ask(`¿Eliminar "${cap(p.title)}"?`, () => {
+        St.prod = St.prod.filter(x => String(x.id) !== String(id));
         Save.products();
         render();
-        UI.toast(p.available === false ? '🚫 Marcado como agotado' : '✅ Marcado como disponible');
-        return;
-      }
-      if (a === 'edit') { const p = St.prod.find(x => String(x.id) === String(id)); if (p) openModal(p); return; }
-      if (a === 'del') {
-        const p = St.prod.find(x => String(x.id) === String(id));
-        if (!p) return;
-        UI.ask(`¿Eliminar "${cap(p.title)}"?`, () => {
-          St.prod = St.prod.filter(x => String(x.id) !== String(id));
-          Save.products();
-          render();
-          UI.toast('Eliminado', 'err');
-        });
-        return;
-      }
-      if (a === 'cart') { addCart(id); return; }
-    }
-    if (e.target.closest('.ci') || e.target.closest('.cb2 h3')) Detail.open(id);
-  });
-
-  /* ══════ Delegación carrito ══════ */
-  D.cartItems.addEventListener('click', e => {
-    const b = e.target.closest('[data-a]'); if (!b) return;
-    const id = b.closest('.cit').dataset.id, a = b.dataset.a;
-    const it = St.cart.find(x => String(x.id) === String(id)); if (!it) return;
-    if (a === 'rm') { St.cart = St.cart.filter(x => String(x.id) !== String(id)); UI.toast('Eliminado', 'err'); }
-    else if (a === 'inc') it.quantity++;
-    else if (a === 'dec') { it.quantity--; if (it.quantity <= 0) St.cart = St.cart.filter(x => String(x.id) !== String(id)); }
-    Save.cart(); renderCart();
-  });
-
-  /* ══════ Imágenes ══════ */
-  D.prev.addEventListener('click', e => {
-    const b = e.target.closest('button[data-i]'); if (!b) return;
-    St.imgs.splice(+b.dataset.i, 1); renderPrev();
-  });
-
-  $('pImages').addEventListener('change', e => {
-    const files = [...e.target.files].filter(f => f.type.startsWith('image/'));
-    e.target.value = '';
-    if (!files.length) return;
-    if (St.imgs.length + files.length > 5) { UI.toast('Máx 5 imágenes', 'err'); return; }
-    St.files = files;
-    processImg();
-  });
-
-  $('applyCropBtn').addEventListener('click', () => {
-    if (!St.cropper) return;
-    const c = St.cropper.getCroppedCanvas({ maxWidth: 1200, maxHeight: 1200, imageSmoothingQuality: 'high' });
-    if (!c) return;
-    St.imgs.push(c.toDataURL('image/jpeg', 0.85));
-    renderPrev();
-    St.cropper.destroy(); St.cropper = null;
-    UI.mo(D.cropM, 0);
-    if (St.files.length) setTimeout(processImg, 150);
-    else UI.toast(`${St.imgs.length} imagen(es) lista(s)`);
-  });
-
-  ['cancelCropBtn', 'cancelCropAction'].forEach(id =>
-    $(id).addEventListener('click', () => {
-      St.files = [];
-      if (St.cropper) { St.cropper.destroy(); St.cropper = null; }
-      UI.mo(D.cropM, 0);
-    })
-  );
-
-  /* ══════ Modales ══════ */
-  $('openAddProductBtn').addEventListener('click', () => openModal());
-  ['closeProductModal', 'cancelProductBtn'].forEach(id => $(id).addEventListener('click', () => UI.mo(D.modal, 0)));
-  D.modal.addEventListener('click', e => { if (e.target === D.modal) UI.mo(D.modal, 0); });
-
-  ['closeConfirmModal', 'cancelConfirmBtn'].forEach(id => $(id).addEventListener('click', () => UI.mo(D.confirm, 0)));
-  $('confirmActionBtn').addEventListener('click', () => {
-    const cb = St._cb; St._cb = null;
-    UI.mo(D.confirm, 0);
-    if (typeof cb === 'function') cb();
-  });
-  D.confirm.addEventListener('click', e => { if (e.target === D.confirm) UI.mo(D.confirm, 0); });
-
-  /* ══════ Filtros ══════ */
-  $('filters').addEventListener('click', e => {
-    const b = e.target.closest('.f'); if (!b) return;
-    $$('.f').forEach(x => x.classList.remove('on'));
-    b.classList.add('on');
-    St.cat = b.dataset.cat || 'all';
-    St.tag = b.dataset.tag || null;
-    render();
-  });
-
-  let sT;
-  $('searchInput').addEventListener('input', e => {
-    St.q = e.target.value.toLowerCase().trim();
-    $('searchClear').classList.toggle('visible', e.target.value.length > 0);
-    clearTimeout(sT);
-    sT = setTimeout(render, 200);
-  }, { passive: true });
-
-  $('searchClear').addEventListener('click', () => {
-    St.q = ''; $('searchInput').value = '';
-    $('searchClear').classList.remove('visible');
-    render();
-  });
-
-  /* ══════ Carrito botones ══════ */
-  $('cartBtn').addEventListener('click', openCart);
-  $('closeCartBtn').addEventListener('click', closeCart);
-  $('cartBackdrop').addEventListener('click', closeCart);
-
-  /* ══════ Checkout ══════ */
-  $('checkoutBtn').addEventListener('click', () => {
-    if (!St.cart.length) { UI.toast('Carrito vacío', 'err'); return; }
-
-    // Bloquear si hay agotados
-    const hasOut = St.cart.some(i => {
-      const p = St.prod.find(x => String(x.id) === String(i.id));
-      return p && isOut(p);
-    });
-    if (hasOut) { UI.toast('Quita los productos agotados', 'err'); return; }
-
-    const tot = St.cart.reduce((s, i) => s + i.price * i.quantity, 0);
-    const s = Auth.session();
-    const orders = LS.get('aem_orders');
-    orders.push({
-      id: Date.now(),
-      date: new Date().toISOString(),
-      userEmail: s ? s.email : null,
-      items: [...St.cart]
-    });
-    LS.set('aem_orders', orders);
-
-    const txt = St.cart.map(i => `• ${cap(i.title)} x${i.quantity} = ${fp(i.price * i.quantity)}`).join('\n');
-    const cliente = s ? `\n\nCliente: ${s.name}` : '';
-    const msg = `¡Hola! Quiero hacer un pedido:\n\n${txt}\n\nTOTAL: ${fp(tot)}${cliente}\n\n📍 Entrega en El Manglillo, Península de Macanao`;
-
-    WA.open(CFG.WA, msg);
-
-    St.cart = [];
-    Save.cart(); renderCart(); closeCart();
-  });
-
-  /* ══════ WhatsApp modal ══════ */
-  $('closeWaModal').addEventListener('click', () => UI.mo($('waModal'), 0));
-  $('waModal').addEventListener('click', e => { if (e.target === $('waModal')) UI.mo($('waModal'), 0); });
-  $('waCopyBtn').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(WA.pending.msg);
-      const b = $('waCopyBtn');
-      b.classList.add('ok');
-      $('waCopyTxt').textContent = '¡Copiado!';
-      setTimeout(() => { b.classList.remove('ok'); $('waCopyTxt').textContent = 'Copiar mensaje'; }, 1800);
-    } catch { UI.toast('No se pudo copiar', 'err'); }
-  });
-  $('waAppBtn').addEventListener('click', () => setTimeout(() => UI.mo($('waModal'), 0), 300));
-  $('waWebBtn').addEventListener('click', () => setTimeout(() => UI.mo($('waModal'), 0), 300));
-
-  /* ══════ Tema ══════ */
-  const Theme = {
-    init() {
-      this.apply(localStorage.getItem('aem_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-      D.themeBtn.addEventListener('click', () => this.toggle());
-    },
-    apply(t) {
-      ROOT.setAttribute('data-theme', t);
-      D.themeBtn.querySelector('i').className = t === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
-    },
-    toggle() {
-      const next = ROOT.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      this.apply(next);
-      localStorage.setItem('aem_theme', next);
-      UI.toast(next === 'dark' ? '🌙 Modo oscuro' : '☀️ Modo claro');
-    }
-  };
-
-  /* ══════ Auth ══════ */
-  const Auth = {
-    users: () => LS.get('aem_users'),
-    save: u => LS.set('aem_users', u),
-    session: () => { try { return JSON.parse(sessionStorage.getItem('aem_session')); } catch { return null; } },
-    set: u => sessionStorage.setItem('aem_session', JSON.stringify(u)),
-    register(name, email, pass) {
-      email = email.toLowerCase().trim();
-      if (name.length < 2) return { error: 'Ingresa tu nombre completo' };
-      if (!email) return { error: 'Ingresa un correo o teléfono' };
-      if (email === 'admin@demo.com') return { error: 'Ese correo ya está en uso' };
-      const users = this.users();
-      if (users.find(u => u.email === email)) return { error: 'Ese correo ya está registrado' };
-      const u = { id: Date.now(), name, email, password: hash(pass), role: 'user', createdAt: new Date().toISOString() };
-      users.push(u); this.save(users);
-      return { ok: true, user: u };
-    },
-    login(email, pass) {
-      email = email.toLowerCase().trim();
-      if (email === 'admin@demo.com' && pass === 'admin123') {
-        return { ok: true, user: { name: 'Admin', email, role: 'admin', createdAt: new Date().toISOString() } };
-      }
-      const u = this.users().find(x => x.email === email);
-      if (!u) return { error: 'No existe una cuenta con ese correo' };
-      if (u.password !== hash(pass)) return { error: 'Contraseña incorrecta' };
-      return { ok: true, user: u };
-    }
-  };
-
-  function updateUserUI() {
-    const s = Auth.session();
-    const btn = $('openLoginBtn'); if (!btn) return;
-    btn.innerHTML = s
-      ? `<i class="fas fa-user-check"></i> ${s.name.split(' ')[0]}`
-      : `<i class="fas fa-user"></i> Iniciar sesión`;
-  }
-
-  function switchAuthTab(tab) {
-    $$('.auth-form').forEach(f => f.classList.toggle('active', f.dataset.form === tab));
-    $('authTitle').textContent = tab === 'login' ? 'Iniciar sesión' : 'Crear cuenta';
-    $('loginError').classList.remove('on');
-    $('regError').classList.remove('on');
-  }
-
-  $$('[data-goto]').forEach(b => b.addEventListener('click', () => switchAuthTab(b.dataset.goto)));
-
-  $('loginForm').addEventListener('submit', e => {
-    e.preventDefault();
-    const r = Auth.login($('loginEmail').value, $('loginPassword').value);
-    if (r.ok) {
-      Auth.set(r.user); UI.mo(D.loginM, 0); updateUserUI();
-      UI.toast(`¡Bienvenido, ${r.user.name.split(' ')[0]}!`);
-    } else {
-      $('loginError').textContent = r.error;
-      $('loginError').classList.add('on');
-    }
-  });
-
-  $('registerForm').addEventListener('submit', e => {
-    e.preventDefault();
-    const name = $('regName').value.trim();
-    const email = $('regEmail').value.trim();
-    const pass = $('regPassword').value;
-    const pass2 = $('regPassword2').value;
-    if (pass !== pass2) {
-      $('regError').textContent = 'Las contraseñas no coinciden';
-      $('regError').classList.add('on'); return;
-    }
-    const r = Auth.register(name, email, pass);
-    if (r.ok) {
-      Auth.set(r.user); UI.mo(D.loginM, 0); updateUserUI();
-      $('registerForm').reset();
-      UI.toast(`¡Cuenta creada! Bienvenido, ${r.user.name.split(' ')[0]}`);
-    } else {
-      $('regError').textContent = r.error;
-      $('regError').classList.add('on');
-    }
-  });
-
-  $('openLoginBtn').addEventListener('click', () => {
-    closeMenu();
-    const s = Auth.session();
-    if (s) Profile.open();
-    else { switchAuthTab('login'); UI.mo(D.loginM, 1); }
-  });
-  $('closeLoginBtn').addEventListener('click', () => UI.mo(D.loginM, 0));
-  D.loginM.addEventListener('click', e => { if (e.target === D.loginM) UI.mo(D.loginM, 0); });
-
-  /* ══════ Recuperar ══════ */
-  const Recover = {
-    data: { email: '', code: '', exp: 0 },
-    gen() { return String(Math.floor(100000 + Math.random() * 900000)); },
-    step(n) {
-      $$('.rec').forEach(f => f.classList.toggle('active', f.id === 'recStep' + n));
-      $('recTitle').textContent = ['Recuperar contraseña', 'Verificar código', 'Nueva contraseña'][n - 1];
-      [1, 2, 3].forEach(i => $('recErr' + i)?.classList.remove('on'));
-    },
-    err(n, msg) { $('recErr' + n).textContent = msg; $('recErr' + n).classList.add('on'); },
-    send(email) {
-      email = email.toLowerCase().trim();
-      if (!email) return this.err(1, 'Ingresa tu correo o teléfono');
-      if (email === 'admin@demo.com') return this.err(1, 'Contacta al admin');
-      const user = Auth.users().find(u => u.email === email);
-      if (!user) return this.err(1, 'No existe una cuenta con ese correo');
-      const code = this.gen();
-      this.data = { email, code, exp: Date.now() + 600000 };
-      const txt = `🔐 Recuperar contraseña\n\nUsuario: ${user.name}\nCorreo: ${email}\nCódigo: *${code}*\n\nVálido 10 min.`;
-      WA.open(CFG.WA, txt);
-      this.step(2);
-      $('recCode').value = '';
-      setTimeout(() => $('recCode').focus(), 200);
-    },
-    verify(input) {
-      if (!this.data.code) return this.err(2, 'Solicita un código primero');
-      if (Date.now() > this.data.exp) return this.err(2, 'El código expiró');
-      if (input.trim() !== this.data.code) return this.err(2, 'Código incorrecto');
-      this.step(3);
-      $('recNewPass').value = ''; $('recNewPass2').value = '';
-      setTimeout(() => $('recNewPass').focus(), 200);
-    },
-    save(pass, pass2) {
-      if (pass.length < 6) return this.err(3, 'Mínimo 6 caracteres');
-      if (pass !== pass2) return this.err(3, 'Las contraseñas no coinciden');
-      const users = Auth.users();
-      const u = users.find(x => x.email === this.data.email);
-      if (!u) return this.err(3, 'Usuario no encontrado');
-      u.password = hash(pass); Auth.save(users);
-      this.data = { email: '', code: '', exp: 0 };
-      UI.mo(D.recoverM, 0);
-      UI.toast('✅ Contraseña actualizada');
-      this.step(1);
-      $('recStep1').reset();
-    }
-  };
-
-  $('forgotBtn').addEventListener('click', () => {
-    UI.mo(D.loginM, 0);
-    Recover.step(1);
-    UI.mo(D.recoverM, 1);
-    setTimeout(() => $('recEmail').focus(), 300);
-  });
-  $('closeRecoverBtn').addEventListener('click', () => UI.mo(D.recoverM, 0));
-  D.recoverM.addEventListener('click', e => { if (e.target === D.recoverM) UI.mo(D.recoverM, 0); });
-  $('recStep1').addEventListener('submit', e => { e.preventDefault(); Recover.send($('recEmail').value); });
-  $('recStep2').addEventListener('submit', e => { e.preventDefault(); Recover.verify($('recCode').value); });
-  $('recStep3').addEventListener('submit', e => { e.preventDefault(); Recover.save($('recNewPass').value, $('recNewPass2').value); });
-  $('recResend').addEventListener('click', () => Recover.data.email ? Recover.send(Recover.data.email) : Recover.step(1));
-
-  /* ══════ Perfil ══════ */
-  const Profile = {
-    open() {
-      const s = Auth.session();
-      if (!s) { switchAuthTab('login'); UI.mo(D.loginM, 1); return; }
-
-      $('profileAvatar').textContent = (s.name || '?').charAt(0).toUpperCase();
-      $('profileName').textContent = s.name || 'Usuario';
-      $('profileEmail').textContent = s.email || '—';
-
-      const orders = LS.get('aem_orders');
-      $('statOrders').textContent = orders.length;
-      $('statCart').textContent = St.cart.reduce((sum, i) => sum + i.quantity, 0);
-
-      if (s.createdAt) {
-        const d = new Date(s.createdAt);
-        $('statSince').textContent = d.toLocaleDateString('es-VE', { month: 'short', year: '2-digit' });
-      } else {
-        $('statSince').textContent = '—';
-      }
-
-      UI.mo($('profileModal'), 1);
-    },
-    close() { UI.mo($('profileModal'), 0); },
-
-    edit() {
-      const s = Auth.session(); if (!s) return;
-      $('editName').value = s.name || '';
-      UI.mo($('profileModal'), 0);
-      setTimeout(() => UI.mo($('editProfileModal'), 1), 200);
-    },
-
-    save(name) {
-      name = name.trim();
-      if (name.length < 2) { UI.toast('Nombre muy corto', 'err'); return; }
-
-      const s = Auth.session(); if (!s) return;
-      s.name = name;
-      Auth.set(s);
-
-      if (s.email !== 'admin@demo.com') {
-        const users = Auth.users();
-        const u = users.find(x => x.email === s.email);
-        if (u) { u.name = name; Auth.save(users); }
-      }
-
-      UI.mo($('editProfileModal'), 0);
-      updateUserUI();
-      UI.toast('✅ Nombre actualizado');
-    },
-
-    orders() {
-      UI.mo($('profileModal'), 0);
-      const s = Auth.session();
-      let orders = LS.get('aem_orders').slice().reverse();
-
-      if (s && s.email !== 'admin@demo.com') {
-        orders = orders.filter(o => !o.userEmail || o.userEmail === s.email);
-      }
-
-      const body = $('ordersBody');
-
-      if (!orders.length) {
-        body.innerHTML = `
-          <div class="orders-empty">
-            <i class="fas fa-receipt"></i>
-            <h3>Aún no tienes pedidos</h3>
-            <p style="margin:0;font-size:.85rem">Cuando hagas uno, aparecerá aquí</p>
-          </div>`;
-      } else {
-        body.innerHTML = orders.map(o => {
-          const date = new Date(o.date);
-          const fecha = date.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' });
-          const items = (o.items || []).map(i =>
-            `<div class="order-item"><span>${esc(cap(i.title))} × ${i.quantity}</span><span>${fp(i.price * i.quantity)}</span></div>`
-          ).join('');
-          const tot = (o.items || []).reduce((s, i) => s + i.price * i.quantity, 0);
-          return `<div class="order-card">
-            <div class="order-card-header">
-              <b>Pedido #${String(o.id).slice(-6)}</b>
-              <small>${fecha}</small>
-            </div>
-            ${items}
-            <div class="order-total"><span>Total</span><strong>${fp(tot)}</strong></div>
-          </div>`;
-        }).join('');
-      }
-
-      setTimeout(() => UI.mo($('ordersModal'), 1), 200);
-    },
-
-    logout() {
-      UI.ask('¿Cerrar sesión?', () => {
-        sessionStorage.removeItem('aem_session');
-        UI.mo($('profileModal'), 0);
-        updateUserUI();
-        UI.toast('Sesión cerrada');
+        UI.toast('Eliminado', 'err');
       });
+      return;
     }
-  };
-
-  $('closeProfileBtn').addEventListener('click', () => Profile.close());
-  $('profileModal').addEventListener('click', e => { if (e.target === $('profileModal')) Profile.close(); });
-  $('editProfileBtn').addEventListener('click', () => Profile.edit());
-  $('logoutBtn').addEventListener('click', () => Profile.logout());
-  $('viewOrdersBtn').addEventListener('click', () => Profile.orders());
-
-  $('closeEditProfileBtn').addEventListener('click', () => UI.mo($('editProfileModal'), 0));
-  $('cancelEditProfileBtn').addEventListener('click', () => UI.mo($('editProfileModal'), 0));
-  $('editProfileModal').addEventListener('click', e => { if (e.target === $('editProfileModal')) UI.mo($('editProfileModal'), 0); });
-  $('editProfileForm').addEventListener('submit', e => {
-    e.preventDefault();
-    Profile.save($('editName').value);
-  });
-
-  $('closeOrdersBtn').addEventListener('click', () => UI.mo($('ordersModal'), 0));
-  $('ordersModal').addEventListener('click', e => { if (e.target === $('ordersModal')) UI.mo($('ordersModal'), 0); });
-
-  /* ══════ Menú ══════ */
-  const openMenu  = () => { D.nav.classList.add('open'); D.navOv.classList.add('on'); D.nav.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; };
-  const closeMenu = () => { D.nav.classList.remove('open'); D.navOv.classList.remove('on'); D.nav.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; };
-
-  D.menu.addEventListener('click', openMenu);
-  $('closeMenu').addEventListener('click', closeMenu);
-  D.navOv.addEventListener('click', closeMenu);
-
-  $$('.hs > .st').forEach(t => t.addEventListener('click', () => t.closest('.hs').classList.toggle('open')));
-
-  $$('#nav .sub a').forEach(a => {
-    a.addEventListener('click', () => {
-      const tag = a.dataset.tag; if (!tag) return;
-      St.cat = 'all'; St.tag = tag;
-      $$('.f').forEach(b => b.classList.remove('on'));
-      const btn = document.querySelector(`.f[data-tag="${tag}"]`);
-      if (btn) btn.classList.add('on');
-      render();
-      closeMenu();
-    });
-  });
-
-  $('cartBtnM').addEventListener('click', () => { closeMenu(); setTimeout(openCart, 200); });
-  $$('#nav .dr-menu a[href^="#"]').forEach(a => a.addEventListener('click', () => setTimeout(closeMenu, 150)));
-
-  /* ══════ ESC ══════ */
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      closeCart(); closeMenu();
-      [D.modal, D.confirm, D.cropM, D.loginM, D.recoverM, D.detailM,
-      $('waModal'), $('profileModal'), $('editProfileModal'), $('ordersModal')]
-        .forEach(m => UI.mo(m, 0));
-    }
-  });
-
-  $('closeDetailModal').addEventListener('click', () => Detail.close());
-  D.detailM.addEventListener('click', e => { if (e.target === D.detailM) Detail.close(); });
-
-  /* ══════ Arrancar ══════ */
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+    if (a === 'cart') { addCart(id); return; }
   }
+  if (e.target.closest('.ci') || e.target.closest('.cb2 h3')) Detail.open(id);
+});
 
-  })();
+/* ══════ Delegación carrito ══════ */
+D.cartItems.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const id = b.closest('.cit').dataset.id, a = b.dataset.a;
+  const it = St.cart.find(x => String(x.id) === String(id)); if (!it) return;
+  if (a === 'rm') { St.cart = St.cart.filter(x => String(x.id) !== String(id)); UI.toast('Eliminado', 'err'); }
+  else if (a === 'inc') it.quantity++;
+  else if (a === 'dec') { it.quantity--; if (it.quantity <= 0) St.cart = St.cart.filter(x => String(x.id) !== String(id)); }
+  Save.cart(); renderCart();
+});
+
+/* ══════ Imágenes ══════ */
+D.prev.addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  St.imgs.splice(+b.dataset.i, 1); renderPrev();
+});
+
+$('pImages').addEventListener('change', e => {
+  const files = [...e.target.files].filter(f => f.type.startsWith('image/'));
+  e.target.value = '';
+  if (!files.length) return;
+  if (St.imgs.length + files.length > 5) { UI.toast('Máx 5 imágenes', 'err'); return; }
+  St.files = files;
+  processImg();
+});
+
+$('applyCropBtn').addEventListener('click', () => {
+  if (!St.cropper) return;
+  const c = St.cropper.getCroppedCanvas({ maxWidth: 1200, maxHeight: 1200, imageSmoothingQuality: 'high' });
+  if (!c) return;
+  St.imgs.push(c.toDataURL('image/jpeg', 0.85));
+  renderPrev();
+  St.cropper.destroy(); St.cropper = null;
+  UI.mo(D.cropM, 0);
+  if (St.files.length) setTimeout(processImg, 150);
+  else UI.toast(`${St.imgs.length} imagen(es) lista(s)`);
+});
+
+['cancelCropBtn', 'cancelCropAction'].forEach(id =>
+  $(id).addEventListener('click', () => {
+    St.files = [];
+    if (St.cropper) { St.cropper.destroy(); St.cropper = null; }
+    UI.mo(D.cropM, 0);
+  })
+);
+
+/* ══════ Modales ══════ */
+$('openAddProductBtn').addEventListener('click', () => openModal());
+['closeProductModal', 'cancelProductBtn'].forEach(id => $(id).addEventListener('click', () => UI.mo(D.modal, 0)));
+D.modal.addEventListener('click', e => { if (e.target === D.modal) UI.mo(D.modal, 0); });
+
+['closeConfirmModal', 'cancelConfirmBtn'].forEach(id => $(id).addEventListener('click', () => UI.mo(D.confirm, 0)));
+$('confirmActionBtn').addEventListener('click', () => {
+  const cb = St._cb; St._cb = null;
+  UI.mo(D.confirm, 0);
+  if (typeof cb === 'function') cb();
+});
+D.confirm.addEventListener('click', e => { if (e.target === D.confirm) UI.mo(D.confirm, 0); });
+
+/* ══════ Filtros ══════ */
+$('filters').addEventListener('click', e => {
+  const b = e.target.closest('.f'); if (!b) return;
+  $$('.f').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  St.cat = b.dataset.cat || 'all';
+  St.tag = b.dataset.tag || null;
+  render();
+});
+
+let sT;
+$('searchInput').addEventListener('input', e => {
+  St.q = e.target.value.toLowerCase().trim();
+  $('searchClear').classList.toggle('visible', e.target.value.length > 0);
+  clearTimeout(sT);
+  sT = setTimeout(render, 200);
+}, { passive: true });
+
+$('searchClear').addEventListener('click', () => {
+  St.q = ''; $('searchInput').value = '';
+  $('searchClear').classList.remove('visible');
+  render();
+});
+
+/* ══════ Carrito botones ══════ */
+$('cartBtn').addEventListener('click', openCart);
+$('closeCartBtn').addEventListener('click', closeCart);
+$('cartBackdrop').addEventListener('click', closeCart);
+
+/* ══════ Checkout ══════ */
+$('checkoutBtn').addEventListener('click', () => {
+  if (!St.cart.length) { UI.toast('Carrito vacío', 'err'); return; }
+
+  const hasOut = St.cart.some(i => {
+    const p = St.prod.find(x => String(x.id) === String(i.id));
+    return p && isOut(p);
+  });
+  if (hasOut) { UI.toast('Quita los productos agotados', 'err'); return; }
+
+  const tot = St.cart.reduce((s, i) => s + i.price * i.quantity, 0);
+  const s = Auth.session();
+  const orders = LS.get('aem_orders');
+  orders.push({
+    id: Date.now(),
+    date: new Date().toISOString(),
+    userEmail: s ? s.email : null,
+    items: [...St.cart]
+  });
+  LS.set('aem_orders', orders);
+
+  const txt = St.cart.map(i => `• ${cap(i.title)} x${i.quantity} = ${fp(i.price * i.quantity)}`).join('\n');
+  const cliente = s ? `\n\nCliente: ${s.name}` : '';
+  const msg = `¡Hola! Quiero hacer un pedido:\n\n${txt}\n\nTOTAL: ${fp(tot)}${cliente}\n\n📍 Entrega en El Manglillo, Península de Macanao`;
+
+  WA.open(CFG.WA, msg);
+
+  St.cart = [];
+  Save.cart(); renderCart(); closeCart();
+});
+
+/* ══════ WhatsApp modal ══════ */
+$('closeWaModal').addEventListener('click', () => UI.mo($('waModal'), 0));
+$('waModal').addEventListener('click', e => { if (e.target === $('waModal')) UI.mo($('waModal'), 0); });
+$('waCopyBtn').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(WA.pending.msg);
+    const b = $('waCopyBtn');
+    b.classList.add('ok');
+    $('waCopyTxt').textContent = '¡Copiado!';
+    setTimeout(() => { b.classList.remove('ok'); $('waCopyTxt').textContent = 'Copiar mensaje'; }, 1800);
+  } catch { UI.toast('No se pudo copiar', 'err'); }
+});
+$('waAppBtn').addEventListener('click', () => setTimeout(() => UI.mo($('waModal'), 0), 300));
+$('waWebBtn').addEventListener('click', () => setTimeout(() => UI.mo($('waModal'), 0), 300));
+
+/* ══════ Tema ══════ */
+const Theme = {
+  init() {
+    this.apply(localStorage.getItem('aem_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    D.themeBtn.addEventListener('click', () => this.toggle());
+  },
+  apply(t) {
+    ROOT.setAttribute('data-theme', t);
+    D.themeBtn.querySelector('i').className = t === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+  },
+  toggle() {
+    const next = ROOT.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    this.apply(next);
+    localStorage.setItem('aem_theme', next);
+    UI.toast(next === 'dark' ? '🌙 Modo oscuro' : '☀️ Modo claro');
+  }
+};
+
+/* ══════ Auth ══════ */
+const Auth = {
+  users: () => LS.get('aem_users'),
+  save: u => LS.set('aem_users', u),
+  session: () => { try { return JSON.parse(sessionStorage.getItem('aem_session')); } catch { return null; } },
+  set: u => sessionStorage.setItem('aem_session', JSON.stringify(u)),
+  register(name, email, pass) {
+    email = email.toLowerCase().trim();
+    if (name.length < 2) return { error: 'Ingresa tu nombre completo' };
+    if (!email) return { error: 'Ingresa un correo o teléfono' };
+    if (email === 'admin@demo.com') return { error: 'Ese correo ya está en uso' };
+    const users = this.users();
+    if (users.find(u => u.email === email)) return { error: 'Ese correo ya está registrado' };
+    const u = { id: Date.now(), name, email, password: hash(pass), role: 'user', createdAt: new Date().toISOString() };
+    users.push(u); this.save(users);
+    return { ok: true, user: u };
+  },
+  login(email, pass) {
+    email = email.toLowerCase().trim();
+    if (email === 'admin@demo.com' && pass === 'admin123') {
+      return { ok: true, user: { name: 'Admin', email, role: 'admin', createdAt: new Date().toISOString() } };
+    }
+    const u = this.users().find(x => x.email === email);
+    if (!u) return { error: 'No existe una cuenta con ese correo' };
+    if (u.password !== hash(pass)) return { error: 'Contraseña incorrecta' };
+    return { ok: true, user: u };
+  }
+};
+
+function updateUserUI() {
+  const s = Auth.session();
+  const btn = $('openLoginBtn'); if (!btn) return;
+  btn.innerHTML = s
+    ? `<i class="fas fa-user-check"></i> ${s.name.split(' ')[0]}`
+    : `<i class="fas fa-user"></i> Iniciar sesión`;
+}
+
+function switchAuthTab(tab) {
+  $$('.auth-form').forEach(f => f.classList.toggle('active', f.dataset.form === tab));
+  $('authTitle').textContent = tab === 'login' ? 'Iniciar sesión' : 'Crear cuenta';
+  $('loginError').classList.remove('on');
+  $('regError').classList.remove('on');
+}
+
+$$('[data-goto]').forEach(b => b.addEventListener('click', () => switchAuthTab(b.dataset.goto)));
+
+$('loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const r = Auth.login($('loginEmail').value, $('loginPassword').value);
+  if (r.ok) {
+    Auth.set(r.user); UI.mo(D.loginM, 0); updateUserUI();
+    UI.toast(`¡Bienvenido, ${r.user.name.split(' ')[0]}!`);
+  } else {
+    $('loginError').textContent = r.error;
+    $('loginError').classList.add('on');
+  }
+});
+
+$('registerForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('regName').value.trim();
+  const email = $('regEmail').value.trim();
+  const pass = $('regPassword').value;
+  const pass2 = $('regPassword2').value;
+  if (pass !== pass2) {
+    $('regError').textContent = 'Las contraseñas no coinciden';
+    $('regError').classList.add('on'); return;
+  }
+  const r = Auth.register(name, email, pass);
+  if (r.ok) {
+    Auth.set(r.user); UI.mo(D.loginM, 0); updateUserUI();
+    $('registerForm').reset();
+    UI.toast(`¡Cuenta creada! Bienvenido, ${r.user.name.split(' ')[0]}`);
+  } else {
+    $('regError').textContent = r.error;
+    $('regError').classList.add('on');
+  }
+});
+
+$('openLoginBtn').addEventListener('click', () => {
+  closeMenu();
+  const s = Auth.session();
+  if (s) Profile.open();
+  else { switchAuthTab('login'); UI.mo(D.loginM, 1); }
+});
+$('closeLoginBtn').addEventListener('click', () => UI.mo(D.loginM, 0));
+D.loginM.addEventListener('click', e => { if (e.target === D.loginM) UI.mo(D.loginM, 0); });
+
+/* ══════ Recuperar ══════ */
+const Recover = {
+  data: { email: '', code: '', exp: 0 },
+  gen() { return String(Math.floor(100000 + Math.random() * 900000)); },
+  step(n) {
+    $$('.rec').forEach(f => f.classList.toggle('active', f.id === 'recStep' + n));
+    $('recTitle').textContent = ['Recuperar contraseña', 'Verificar código', 'Nueva contraseña'][n - 1];
+    [1, 2, 3].forEach(i => $('recErr' + i)?.classList.remove('on'));
+  },
+  err(n, msg) { $('recErr' + n).textContent = msg; $('recErr' + n).classList.add('on'); },
+  send(email) {
+    email = email.toLowerCase().trim();
+    if (!email) return this.err(1, 'Ingresa tu correo o teléfono');
+    if (email === 'admin@demo.com') return this.err(1, 'Contacta al admin');
+    const user = Auth.users().find(u => u.email === email);
+    if (!user) return this.err(1, 'No existe una cuenta con ese correo');
+    const code = this.gen();
+    this.data = { email, code, exp: Date.now() + 600000 };
+    const txt = `🔐 Recuperar contraseña\n\nUsuario: ${user.name}\nCorreo: ${email}\nCódigo: *${code}*\n\nVálido 10 min.`;
+    WA.open(CFG.WA, txt);
+    this.step(2);
+    $('recCode').value = '';
+    setTimeout(() => $('recCode').focus(), 200);
+  },
+  verify(input) {
+    if (!this.data.code) return this.err(2, 'Solicita un código primero');
+    if (Date.now() > this.data.exp) return this.err(2, 'El código expiró');
+    if (input.trim() !== this.data.code) return this.err(2, 'Código incorrecto');
+    this.step(3);
+    $('recNewPass').value = ''; $('recNewPass2').value = '';
+    setTimeout(() => $('recNewPass').focus(), 200);
+  },
+  save(pass, pass2) {
+    if (pass.length < 6) return this.err(3, 'Mínimo 6 caracteres');
+    if (pass !== pass2) return this.err(3, 'Las contraseñas no coinciden');
+    const users = Auth.users();
+    const u = users.find(x => x.email === this.data.email);
+    if (!u) return this.err(3, 'Usuario no encontrado');
+    u.password = hash(pass); Auth.save(users);
+    this.data = { email: '', code: '', exp: 0 };
+    UI.mo(D.recoverM, 0);
+    UI.toast('✅ Contraseña actualizada');
+    this.step(1);
+    $('recStep1').reset();
+  }
+};
+
+$('forgotBtn').addEventListener('click', () => {
+  UI.mo(D.loginM, 0);
+  Recover.step(1);
+  UI.mo(D.recoverM, 1);
+  setTimeout(() => $('recEmail').focus(), 300);
+});
+$('closeRecoverBtn').addEventListener('click', () => UI.mo(D.recoverM, 0));
+D.recoverM.addEventListener('click', e => { if (e.target === D.recoverM) UI.mo(D.recoverM, 0); });
+$('recStep1').addEventListener('submit', e => { e.preventDefault(); Recover.send($('recEmail').value); });
+$('recStep2').addEventListener('submit', e => { e.preventDefault(); Recover.verify($('recCode').value); });
+$('recStep3').addEventListener('submit', e => { e.preventDefault(); Recover.save($('recNewPass').value, $('recNewPass2').value); });
+$('recResend').addEventListener('click', () => Recover.data.email ? Recover.send(Recover.data.email) : Recover.step(1));
+
+/* ══════ Perfil ══════ */
+const Profile = {
+  open() {
+    const s = Auth.session();
+    if (!s) { switchAuthTab('login'); UI.mo(D.loginM, 1); return; }
+
+    $('profileAvatar').textContent = (s.name || '?').charAt(0).toUpperCase();
+    $('profileName').textContent = s.name || 'Usuario';
+    $('profileEmail').textContent = s.email || '—';
+
+    const orders = LS.get('aem_orders');
+    $('statOrders').textContent = orders.length;
+    $('statCart').textContent = St.cart.reduce((sum, i) => sum + i.quantity, 0);
+
+    if (s.createdAt) {
+      const d = new Date(s.createdAt);
+      $('statSince').textContent = d.toLocaleDateString('es-VE', { month: 'short', year: '2-digit' });
+    } else {
+      $('statSince').textContent = '—';
+    }
+
+    UI.mo($('profileModal'), 1);
+  },
+  close() { UI.mo($('profileModal'), 0); },
+
+  edit() {
+    const s = Auth.session(); if (!s) return;
+    $('editName').value = s.name || '';
+    UI.mo($('profileModal'), 0);
+    setTimeout(() => UI.mo($('editProfileModal'), 1), 200);
+  },
+
+  save(name) {
+    name = name.trim();
+    if (name.length < 2) { UI.toast('Nombre muy corto', 'err'); return; }
+
+    const s = Auth.session(); if (!s) return;
+    s.name = name;
+    Auth.set(s);
+
+    if (s.email !== 'admin@demo.com') {
+      const users = Auth.users();
+      const u = users.find(x => x.email === s.email);
+      if (u) { u.name = name; Auth.save(users); }
+    }
+
+    UI.mo($('editProfileModal'), 0);
+    updateUserUI();
+    UI.toast('✅ Nombre actualizado');
+  },
+
+  orders() {
+    UI.mo($('profileModal'), 0);
+    const s = Auth.session();
+    let orders = LS.get('aem_orders').slice().reverse();
+
+    if (s && s.email !== 'admin@demo.com') {
+      orders = orders.filter(o => !o.userEmail || o.userEmail === s.email);
+    }
+
+    const body = $('ordersBody');
+
+    if (!orders.length) {
+      body.innerHTML = `
+        <div class="orders-empty">
+          <i class="fas fa-receipt"></i>
+          <h3>Aún no tienes pedidos</h3>
+          <p style="margin:0;font-size:.85rem">Cuando hagas uno, aparecerá aquí</p>
+        </div>`;
+    } else {
+      body.innerHTML = orders.map(o => {
+        const date = new Date(o.date);
+        const fecha = date.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' });
+        const items = (o.items || []).map(i =>
+          `<div class="order-item"><span>${esc(cap(i.title))} × ${i.quantity}</span><span>${fp(i.price * i.quantity)}</span></div>`
+        ).join('');
+        const tot = (o.items || []).reduce((s, i) => s + i.price * i.quantity, 0);
+        return `<div class="order-card">
+          <div class="order-card-header">
+            <b>Pedido #${String(o.id).slice(-6)}</b>
+            <small>${fecha}</small>
+          </div>
+          ${items}
+          <div class="order-total"><span>Total</span><strong>${fp(tot)}</strong></div>
+        </div>`;
+      }).join('');
+    }
+
+    setTimeout(() => UI.mo($('ordersModal'), 1), 200);
+  },
+
+  logout() {
+    UI.ask('¿Cerrar sesión?', () => {
+      sessionStorage.removeItem('aem_session');
+      UI.mo($('profileModal'), 0);
+      updateUserUI();
+      UI.toast('Sesión cerrada');
+    });
+  }
+};
+
+$('closeProfileBtn').addEventListener('click', () => Profile.close());
+$('profileModal').addEventListener('click', e => { if (e.target === $('profileModal')) Profile.close(); });
+$('editProfileBtn').addEventListener('click', () => Profile.edit());
+$('logoutBtn').addEventListener('click', () => Profile.logout());
+$('viewOrdersBtn').addEventListener('click', () => Profile.orders());
+
+$('closeEditProfileBtn').addEventListener('click', () => UI.mo($('editProfileModal'), 0));
+$('cancelEditProfileBtn').addEventListener('click', () => UI.mo($('editProfileModal'), 0));
+$('editProfileModal').addEventListener('click', e => { if (e.target === $('editProfileModal')) UI.mo($('editProfileModal'), 0); });
+$('editProfileForm').addEventListener('submit', e => {
+  e.preventDefault();
+  Profile.save($('editName').value);
+});
+
+$('closeOrdersBtn').addEventListener('click', () => UI.mo($('ordersModal'), 0));
+$('ordersModal').addEventListener('click', e => { if (e.target === $('ordersModal')) UI.mo($('ordersModal'), 0); });
+
+/* ══════ Menú ══════ */
+const openMenu  = () => { D.nav.classList.add('open'); D.navOv.classList.add('on'); D.nav.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; };
+const closeMenu = () => { D.nav.classList.remove('open'); D.navOv.classList.remove('on'); D.nav.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; };
+
+D.menu.addEventListener('click', openMenu);
+$('closeMenu').addEventListener('click', closeMenu);
+D.navOv.addEventListener('click', closeMenu);
+
+$$('.hs > .st').forEach(t => t.addEventListener('click', () => t.closest('.hs').classList.toggle('open')));
+
+$$('#nav .sub a').forEach(a => {
+  a.addEventListener('click', () => {
+    const tag = a.dataset.tag; if (!tag) return;
+    St.cat = 'all'; St.tag = tag;
+    $$('.f').forEach(b => b.classList.remove('on'));
+    const btn = document.querySelector(`.f[data-tag="${tag}"]`);
+    if (btn) btn.classList.add('on');
+    render();
+    closeMenu();
+  });
+});
+
+$('cartBtnM').addEventListener('click', () => { closeMenu(); setTimeout(openCart, 200); });
+$$('#nav .dr-menu a[href^="#"]').forEach(a => a.addEventListener('click', () => setTimeout(closeMenu, 150)));
+
+/* ══════ ESC ══════ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeCart(); closeMenu();
+    [D.modal, D.confirm, D.cropM, D.loginM, D.recoverM, D.detailM,
+     $('waModal'), $('profileModal'), $('editProfileModal'), $('ordersModal')]
+      .forEach(m => UI.mo(m, 0));
+  }
+});
+
+$('closeDetailModal').addEventListener('click', () => Detail.close());
+D.detailM.addEventListener('click', e => { if (e.target === D.detailM) Detail.close(); });
+
+/* ══════ Arrancar ══════ */
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+
+})();
