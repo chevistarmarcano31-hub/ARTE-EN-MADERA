@@ -7,7 +7,7 @@
   /* ══════ ⚙️ CONFIGURACIÓN ══════ */
   const CFG = {
     BIN_ID:  '6abe8e4aac6210605a09b465',
-    API_KEY: '$2a$10$AlLj3z3zOwSWHpB2Z2w5sOFNphO62QiI98H.8pH92O0R3Wuy3kG4K',
+    API_KEY: '$2a$10$xheDicVorpqd54XcMc9BjeDYT5LVjcJ3acGhe34XyfqRrhM8YsXiq',
     WA:      '584269899285',
     SYNC_MS: 30000
   };
@@ -137,48 +137,48 @@
   };
 
   const Cloud = {
-    on: !CFG.BIN_ID.includes('TU_') && !CFG.API_KEY.includes('TU_'),
-    busy: false,
-    _lastKey: '',
-    async pull() {
-      if (!this.on || this.busy) return;
-      this.busy = true;
-      try {
-        const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}/latest`, {
-          headers: { 'X-Master-Key': CFG.API_KEY }
-        });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const remote = (await r.json()).record?.products || [];
+  on: !CFG.BIN_ID.includes('TU_') && !CFG.API_KEY.includes('TU_'),
+  busy: false,
+  _lastKey: '',
+  async pull() {
+    if (!this.on || this.busy) return;
+    this.busy = true;
+    try {
+      const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}/latest`, {
+        headers: { 'X-Master-Key': CFG.API_KEY }
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const remote = (await r.json()).record?.products || [];
 
-        if (!remote.length && St.prod.length) {
-          await this.push(St.prod);
-          this._lastKey = St.prod.map(p => p.id).join(',');
-          return;
-        }
+      if (!remote.length && St.prod.length) {
+        await this.push(St.prod);
+        this._lastKey = St.prod.map(p => p.id).join(',');
+        return;
+      }
 
-        const key = remote.map(p => p.id).join(',');
-        if (key !== this._lastKey && remote.length) {
-          this._lastKey = key;
-          normalizeProducts(remote);
-          St.prod = remote;
-          LS.set('aem_products', St.prod);
-          St._lastRenderKey = '';
-          render();
-        }
-      } catch (e) { console.warn('☁️ pull:', e); }
-      finally { this.busy = false; }
-    },
-    async push(products) {
-      if (!this.on) return;
-      try {
-        await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', 'X-Master-Key': CFG.API_KEY },
-          body: JSON.stringify({ products })
-        });
-      } catch (e) { console.warn('☁️ push:', e); }
-    }
-  };
+      const key = remote.map(p => p.id).join(',');
+      if (key !== this._lastKey && remote.length) {
+        this._lastKey = key;
+        normalizeProducts(remote);
+        St.prod = remote;
+        LS.set('aem_products', St.prod);
+        St._lastRenderKey = '';
+        render();
+      }
+    } catch (e) { console.warn('☁️ pull:', e); }
+    finally { this.busy = false; }
+  },
+  async push(products) {
+    if (!this.on) return;
+    try {
+      await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Master-Key': CFG.API_KEY },
+        body: JSON.stringify({ products })
+      });
+    } catch (e) { console.warn('☁️ push:', e); }
+  }
+};
 
   const Save = {
     products() { LS.set('aem_products', St.prod); Cloud.push(St.prod); St._lastRenderKey = ''; },
