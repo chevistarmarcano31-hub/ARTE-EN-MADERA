@@ -7,11 +7,13 @@
 <meta name="description" content="Muebles artesanales en madera por Enrique Marcano. El Manglillo, Península de Macanao.">
 <title>Arte en Madera · Muebles artesanales</title>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://api.jsonbin.io" crossorigin>
 <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 
@@ -30,10 +32,7 @@
 
 <a href="#productos" class="skip">Saltar al contenido</a>
 
-<!-- ═══════ TOPBAR (header + nav juntos, sticky) ═══════ -->
 <div class="topbar">
-
-  <!-- HEADER -->
   <header>
     <div class="wrap hd">
       <a href="#" class="logo">
@@ -50,7 +49,6 @@
     </div>
   </header>
 
-  <!-- MENÚ LATERAL / BARRA HORIZONTAL -->
   <div id="navOverlay" class="ov"></div>
   <nav id="nav" class="drawer" aria-hidden="true">
     <div class="dr-head">
@@ -85,11 +83,8 @@
       </li>
     </ul>
   </nav>
-
 </div>
-<!-- ═══════ FIN TOPBAR ═══════ -->
 
-<!-- HERO -->
 <section class="hero" id="inicio">
   <div class="wrap hg">
     <div class="htxt">
@@ -105,7 +100,6 @@
   </div>
 </section>
 
-<!-- PRODUCTOS -->
 <section class="sec wrap" id="productos">
   <div class="hds"><span>Colección</span><h2>Productos destacados</h2></div>
   <div class="tools">
@@ -125,11 +119,11 @@
     <button class="f" data-tag="nuevo" type="button">Nuevo</button>
     <button class="f" data-tag="oferta" type="button">Oferta</button>
     <button class="f" data-tag="destacado" type="button">Destacado</button>
+    <button class="f" data-tag="agotado" type="button">Agotados</button>
   </div>
   <div id="productsGrid" class="grid"></div>
 </section>
 
-<!-- NOSOTROS -->
 <section class="sec wrap" id="nosotros">
   <div class="hds"><span>Historia</span><h2>Pasión por la carpintería</h2></div>
 </section>
@@ -151,13 +145,16 @@
       <label>Precio *<input id="pPrice" type="number" step="0.01" min="0" required></label>
     </div>
     <div class="rw">
-      <label>Precio anterior<input id="pOld" type="number" step="0.01" min="0"></label>
+      <label>Precio anterior <small class="hnt">si es mayor al precio, activa la oferta</small>
+        <input id="pOld" type="number" step="0.01" min="0">
+      </label>
       <label>Imagen URL<input id="pUrl" type="url" placeholder="https://..."></label>
     </div>
     <div class="tg">
       <label class="tc"><input type="checkbox" id="tN" value="nuevo"><span>Nuevo</span></label>
       <label class="tc"><input type="checkbox" id="tO" value="oferta"><span>Oferta</span></label>
       <label class="tc"><input type="checkbox" id="tD" value="destacado"><span>Destacado</span></label>
+      <label class="tc avail-tc"><input type="checkbox" id="tA" checked><span><i class="fas fa-check-circle"></i> Disponible</span></label>
     </div>
     <label>Imágenes <small class="hnt">máx. 5 · la primera es principal</small>
       <label for="pImages" class="dz"><i class="fas fa-cloud-upload-alt"></i><span>Arrastra o haz clic</span></label>
@@ -264,6 +261,57 @@
   </form>
 </div></div>
 
+<!-- MODAL PERFIL -->
+<div class="mo" id="profileModal" aria-hidden="true"><div class="mb sm">
+  <div class="hdle"></div>
+  <div class="mh">
+    <h2>Mi perfil</h2>
+    <button class="x" id="closeProfileBtn" type="button"><i class="fas fa-times"></i></button>
+  </div>
+
+  <div class="profile-body">
+    <div class="profile-head">
+      <div class="profile-avatar" id="profileAvatar">E</div>
+      <div class="profile-info">
+        <b id="profileName">Enrique Marcano</b>
+        <small id="profileEmail">correo@ejemplo.com</small>
+      </div>
+    </div>
+
+    <div class="profile-stats">
+      <div class="ps-item"><i class="fas fa-box"></i><span>Pedidos</span><b id="statOrders">0</b></div>
+      <div class="ps-item"><i class="fas fa-shopping-cart"></i><span>Carrito</span><b id="statCart">0</b></div>
+      <div class="ps-item"><i class="fas fa-calendar"></i><span>Miembro</span><b id="statSince">—</b></div>
+    </div>
+
+    <div class="profile-actions">
+      <button class="btn c full" id="viewOrdersBtn" type="button"><i class="fas fa-receipt"></i> Ver mis pedidos</button>
+      <button class="btn c full" id="editProfileBtn" type="button"><i class="fas fa-pen"></i> Editar nombre</button>
+      <button class="btn d full" id="logoutBtn" type="button"><i class="fas fa-sign-out-alt"></i> Cerrar sesión</button>
+    </div>
+  </div>
+</div></div>
+
+<!-- MODAL EDITAR NOMBRE -->
+<div class="mo" id="editProfileModal" aria-hidden="true"><div class="mb sm">
+  <div class="hdle"></div>
+  <div class="mh"><h2>Editar nombre</h2><button class="x" id="closeEditProfileBtn" type="button"><i class="fas fa-times"></i></button></div>
+  <form id="editProfileForm" class="fm">
+    <label>Nombre completo<input type="text" id="editName" required maxlength="60" autocomplete="name"></label>
+    <div class="a2">
+      <button type="button" id="cancelEditProfileBtn" class="btn c">Cancelar</button>
+      <button type="submit" class="btn p">Guardar</button>
+    </div>
+  </form>
+</div></div>
+
+<!-- MODAL MIS PEDIDOS -->
+<div class="mo" id="ordersModal" aria-hidden="true"><div class="mb">
+  <div class="hdle"></div>
+  <div class="mh"><h2>Mis pedidos</h2><button class="x" id="closeOrdersBtn" type="button"><i class="fas fa-times"></i></button></div>
+  <div class="orders-body" id="ordersBody"></div>
+</div></div>
+
 <!-- MODAL ELEGIR WHATSAPP -->
 <div class="mo" id="waModal" aria-hidden="true">
   <div class="mb sm wa-mb">
@@ -284,14 +332,11 @@
         <div><b>Abrir en WhatsApp Web</b><small>Para computadora</small></div>
         <i class="fas fa-chevron-right wa-arrow"></i>
       </a>
-      <button class="wa-copy" id="waCopyBtn" type="button">
-        <i class="fas fa-copy"></i> <span id="waCopyTxt">Copiar mensaje</span>
-      </button>
+      <button class="wa-copy" id="waCopyBtn" type="button"><i class="fas fa-copy"></i> <span id="waCopyTxt">Copiar mensaje</span></button>
     </div>
   </div>
 </div>
 
-<!-- CARRITO -->
 <aside id="cartPanel" class="ct" aria-hidden="true">
   <div class="ch">
     <button class="x" id="closeCartBtn" type="button"><i class="fas fa-arrow-left"></i></button>
@@ -300,16 +345,14 @@
   </div>
   <div id="cartItems" class="cb"></div>
   <div class="cf">
-    <div class="cf-tot"><span>Total</span><strong id="cartTotal">$0.00</strong></div>
+    <div class="cf-tot"><span>Total</span><strong id="cartTotal">$0</strong></div>
     <button id="checkoutBtn" class="btn w" type="button"><i class="fab fa-whatsapp"></i> Solicitar pedido</button>
   </div>
 </aside>
 <div id="cartBackdrop" class="bk"></div>
 
-<!-- TOAST -->
 <div id="toast" class="ts"><i class="fas fa-check-circle"></i><span id="toastMsg"></span></div>
 
-<!-- FOOTER -->
 <footer>
   <div class="wrap ft">
     <div class="ft-brand">
