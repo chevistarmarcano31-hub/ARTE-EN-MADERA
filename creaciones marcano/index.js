@@ -413,23 +413,6 @@ async function processImg() {
   r.readAsDataURL(f);
 }
 
-/* ══════ Fallback: usar DEMO solo si la nube y el localStorage están vacíos ══════ */
-function useDemoIfEmpty() {
-  if (St.prod.length > 0) {
-    console.log('✅ Hay productos reales, no se carga demo');
-    return;
-  }
-  St.prod = DEMO.slice();
-  LS.set('aem_products', St.prod);
-  St._lastRenderKey = '';
-  render();
-  console.log('🌱 Cargados 4 productos demo (nube vacía)');
-
-  /* Mostrar badge si existe */
-  const badge = $('cloudBadge');
-  if (badge) badge.style.display = 'inline-block';
-}
-
 /* ══════ Init ══════ */
 function init() {
   try {
@@ -465,23 +448,7 @@ function init() {
 
     if (Cloud.on) {
       console.log('☁️ Sincronización activa');
-
-      /* Trae de la nube; si vuelve vacío, usa demo */
-      Cloud.pull().then(() => {
-        if (St.prod.length === 0) useDemoIfEmpty();
-      });
-
-      setInterval(() => {
-        if (document.visibilityState === 'visible') Cloud.pull();
-      }, CFG.SYNC_MS);
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) Cloud.pull();
-      }, { passive: true });
-    } else {
-      /* Sin nube configurada → usa demo directo */
-      useDemoIfEmpty();
-    }
-
+      Cloud.pull();
     console.log('✅ App lista · Productos cargados:', St.prod.length);
   } catch (err) {
     console.error('❌ Error en init:', err);
@@ -521,22 +488,6 @@ D.form.addEventListener('submit', e => {
     shipping: $('pShip').value.trim(),
     description: $('pDesc').value.trim()
   };
-
-  /* Si estamos editando el demo (por error) o es nuevo, agregar/actualizar */
-  if (wasEdit) {
-    const i = St.prod.findIndex(x => String(x.id) === String(St.editId));
-    if (i > -1) St.prod[i] = data;
-  } else {
-    /* Si los únicos productos son demo, los reemplazamos con el primero real */
-    const onlyDemo = St.prod.every(x => String(x.id).startsWith('demo-'));
-    if (onlyDemo) {
-      St.prod = [];
-      console.log('🧹 Reemplazando productos demo con reales');
-      const badge = $('cloudBadge');
-      if (badge) badge.style.display = 'none';
-    }
-    St.prod.push(data);
-  }
 
   Save.products();
   render();
