@@ -51,7 +51,7 @@ function normalizeProducts(arr) {
   return changed;
 }
 
-const hasDiscount = p => p.oldPrice && +p.oldPrice > +p.price;
+const hasDiscount =  p => p.oldPrice && +p.oldPrice > +p.price;
 const calcDiscount = p => hasDiscount(p)
   ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
 
