@@ -440,3 +440,5 @@ footer{padding:2.5rem 5% 1.5rem;background:var(--md);color:var(--c);margin-top:2
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+/* Añadir al final para evitar saltos al cargar fuentes */
+.logo b, h1, h2, h3, h4 { font-display: swap; }

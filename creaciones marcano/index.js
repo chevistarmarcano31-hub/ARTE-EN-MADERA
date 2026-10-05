@@ -1,13 +1,18 @@
 /* ═══════════════════════════════════════════════════════════
-   ARTE EN MADERA · Lógica principal (versión final)
+   ARTE EN MADERA · Lógica principal (versión corregida)
    ═══════════════════════════════════════════════════════════ */
 (() => {
 'use strict';
 
-/* ══════ ⚙️ CONFIGURACIÓN ══════ */
+/* ══════ ⚙️ CONFIGURACIÓN ══════
+   ⚠️ SEGURIDAD: la API_KEY queda expuesta en el cliente.
+   Recomendaciones:
+     1) Usá una key restringida solo a este bin (JSONBin lo permite).
+     2) O mové los PUT a un proxy serverless (Vercel/Cloudflare Worker).
+*/
 const CFG = {
   BIN_ID:  '6abe8e4aac6210605a09b465',
-  API_KEY: '$2a$10$AlLj3z3zOwSWHpB2Z2w5sOFNphO62QiI98H.8pH92O0R3Wuy3kG4K',
+  API_KEY: '$2a$10$xheDicVorpqd54XcMc9BjeDYT5LVjcJ3acGhe34XyfqRrhM8YsXiq',
   WA:      '584269899285',
   SYNC_MS: 30000
 };
@@ -33,14 +38,18 @@ const PRICE_NF = new Intl.NumberFormat('en-US', {
 });
 const fp = p => '$' + PRICE_NF.format(Number(p) || 0);
 
-const hash = s => { let h = 0; for (let i = 0; i < s.length; i++){ h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; } return Math.abs(h).toString(36); };
+const hash = s => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++){ h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; }
+  return Math.abs(h).toString(36);
+};
 
 const PH = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect fill="#e9e1d7" width="400" height="400"/><text x="50%" y="50%" fill="#8b7d6b" font-size="20" text-anchor="middle" dy=".3em">Sin imagen</text></svg>'
 );
 
 function normalizeProducts(arr) {
-  if (!Array.isArray(arr)) return [];
+  if (!Array.isArray(arr)) return false;
   let changed = false;
   arr.forEach(p => {
     if (p && p.title) {
@@ -51,7 +60,7 @@ function normalizeProducts(arr) {
   return changed;
 }
 
-const hasDiscount =  p => p.oldPrice && +p.oldPrice > +p.price;
+const hasDiscount  = p => p.oldPrice && +p.oldPrice > +p.price;
 const calcDiscount = p => hasDiscount(p)
   ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
 
@@ -100,8 +109,11 @@ const Cloud = {
   on: !CFG.BIN_ID.includes('TU_') && !CFG.API_KEY.includes('TU_'),
   busy: false,
   _lastKey: '',
+  _pushT: null,
+
   async pull() {
     if (!this.on || this.busy) return;
+    if (!navigator.onLine) return;
     this.busy = true;
     try {
       const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}/latest`, {
@@ -130,20 +142,27 @@ const Cloud = {
         render();
         console.log('☁️ Productos actualizados desde la nube:', remote.length);
 
-        /* Ocultar badge DEMO si lo hubiera */
         const badge = $('cloudBadge');
         if (badge) badge.style.display = 'none';
       }
     } catch (e) {
       console.error('☁️ PULL error:', e.message);
+    } finally {
+      this.busy = false;
     }
-    finally { this.busy = false; }
   },
-  async push(products) {
+
+  /* push con debounce — evita spam al servidor en ediciones rápidas */
+  push(products) {
     if (!this.on) {
       console.warn('☁️ push cancelado: nube desactivada');
       return;
     }
+    clearTimeout(this._pushT);
+    this._pushT = setTimeout(() => this._pushNow(products), 800);
+  },
+
+  async _pushNow(products) {
     try {
       console.log('☁️ Subiendo', products.length, 'productos…');
       const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}`, {
@@ -203,7 +222,7 @@ const UI = {
   }
 };
 
-const imgs = p => Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : []);
+const imgs  = p => Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : []);
 const isOut = p => p.available === false;
 
 const WA = {
@@ -236,8 +255,7 @@ const WA = {
 function render() {
   const list = St.prod.filter(p => {
     const c = St.cat === 'all' || p.category === St.cat;
-    const t = !St.tag
-      || (St.tag === 'agotado' ? isOut(p) : effectiveTags(p).includes(St.tag));
+    const t = !St.tag || (St.tag === 'agotado' ? isOut(p) : effectiveTags(p).includes(St.tag));
     const x = !St.q || [p.title, p.category, p.material, p.measures, p.description]
       .join(' ').toLowerCase().includes(St.q);
     return c && t && x;
@@ -418,15 +436,13 @@ function init() {
   try {
     Theme.init();
 
-    /* Cargar productos locales (o array vacío si nunca se usó) */
     if (!LS.has('aem_products')) {
       St.prod = [];
       LS.set('aem_products', St.prod);
       console.log('🌱 Primera visita: sin productos locales');
     } else {
       St.prod = LS.get('aem_products');
-      const changed = normalizeProducts(St.prod);
-      if (changed) {
+      if (normalizeProducts(St.prod)) {
         LS.set('aem_products', St.prod);
         console.log('🔤 Títulos capitalizados en localStorage');
       }
@@ -440,7 +456,7 @@ function init() {
 
     const syncOferta = () => {
       const price = +$('pPrice').value || 0;
-      const old = +$('pOld').value || 0;
+      const old   = +$('pOld').value   || 0;
       $('tO').checked = old > 0 && old > price;
     };
     $('pPrice').addEventListener('input', syncOferta);
@@ -448,7 +464,10 @@ function init() {
 
     if (Cloud.on) {
       console.log('☁️ Sincronización activa');
-      Cloud.pull();
+      /* Pull inicial con pequeño delay para no competir con el primer render */
+      setTimeout(() => Cloud.pull(), 1200);
+    }
+
     console.log('✅ App lista · Productos cargados:', St.prod.length);
   } catch (err) {
     console.error('❌ Error en init:', err);
@@ -488,6 +507,14 @@ D.form.addEventListener('submit', e => {
     shipping: $('pShip').value.trim(),
     description: $('pDesc').value.trim()
   };
+
+  /* Aplicar cambio en el state ANTES de guardar (faltaba en el original) */
+  if (wasEdit) {
+    const idx = St.prod.findIndex(x => String(x.id) === String(St.editId));
+    if (idx > -1) St.prod[idx] = data;
+  } else {
+    St.prod.push(data);
+  }
 
   Save.products();
   render();
@@ -1054,6 +1081,11 @@ document.addEventListener('keydown', e => {
 
 $('closeDetailModal').addEventListener('click', () => Detail.close());
 D.detailM.addEventListener('click', e => { if (e.target === D.detailM) Detail.close(); });
+
+/* ══════ Sync al volver a la pestaña ══════ */
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Cloud.on) Cloud.pull();
+});
 
 /* ══════ Arrancar ══════ */
 if (document.readyState === 'loading') {
