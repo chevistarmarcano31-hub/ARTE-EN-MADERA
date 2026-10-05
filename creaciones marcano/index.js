@@ -12,10 +12,14 @@
 */
 const CFG = {
   BIN_ID:  '6abe8e4aac6210605a09b465',
-  API_KEY: '$2a$10$xheDicVorpqd54XcMc9BjeDYT5LVjcJ3acGhe34XyfqRrhM8YsXiq',
   WA:      '584269899285',
   SYNC_MS: 30000
 };
+
+const SB_CONFIG = window.SUPABASE_CONFIG;
+const SB = window.supabase && SB_CONFIG?.url && !SB_CONFIG.url.includes('TU-PROYECTO')
+  ? window.supabase.createClient(SB_CONFIG.url, SB_CONFIG.anonKey)
+  : null;
 
 /* ══════ Utilidades ══════ */
 const $   = id  => document.getElementById(id);
@@ -106,7 +110,7 @@ const LS = {
 
 /* ══════ Cloud sync ══════ */
 const Cloud = {
-  on: !CFG.BIN_ID.includes('TU_') && !CFG.API_KEY.includes('TU_'),
+  on: Boolean(SB),
   busy: false,
   _lastKey: '',
   _pushT: null,
@@ -116,17 +120,11 @@ const Cloud = {
     if (!navigator.onLine) return;
     this.busy = true;
     try {
-      const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}/latest`, {
-        headers: { 'X-Master-Key': CFG.API_KEY }
-      });
-      if (!r.ok) {
-        const txt = await r.text();
-        console.error('☁️ PULL falló:', r.status, txt);
-        throw new Error('HTTP ' + r.status);
-      }
-      const remote = (await r.json()).record?.products || [];
+      const { data, error } = await SB.from('products').select('id,data').order('created_at');
+      if (error) throw error;
+      const remote = (data || []).map(row => ({ ...row.data, id: row.id }));
 
-      if (!remote.length && St.prod.length) {
+      if (!remote.length && St.prod.length && Auth.isRoot()) {
         console.log('☁️ Nube vacía → subiendo', St.prod.length, 'productos…');
         await this.push(St.prod);
         return;
@@ -165,27 +163,36 @@ const Cloud = {
   async _pushNow(products) {
     try {
       console.log('☁️ Subiendo', products.length, 'productos…');
-      const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Master-Key': CFG.API_KEY },
-        body: JSON.stringify({ products })
-      });
-      if (!r.ok) {
-        const txt = await r.text();
-        console.error('☁️ PUSH falló:', r.status, txt);
-        UI.toast('Error al guardar en la nube: ' + r.status, 'err');
-        return;
-      }
+      const rows = products.map(p => ({ id: String(p.id), data: p }));
+      const { error } = await SB.from('products').upsert(rows, { onConflict: 'id' });
+      if (error) throw error;
       console.log('✅ Productos subidos a la nube:', products.length);
     } catch (e) {
       console.error('☁️ PUSH error de red:', e.message);
-      UI.toast('Sin conexión a la nube', 'err');
+      UI.toast('No se pudieron guardar los productos', 'err');
+    }
+  },
+
+  async remove(id) {
+    if (!this.on) return;
+    const { error } = await SB.from('products').delete().eq('id', String(id));
+    if (error) {
+      console.error('☁️ DELETE error:', error.message);
+      UI.toast('No se pudo eliminar el producto', 'err');
     }
   }
 };
 
 const Save = {
-  products() { LS.set('aem_products', St.prod); Cloud.push(St.prod); St._lastRenderKey = ''; },
+  products() {
+    if (!Auth.isRoot()) {
+      UI.toast('Solo root puede modificar productos', 'err');
+      return;
+    }
+    LS.set('aem_products', St.prod);
+    Cloud.push(St.prod);
+    St._lastRenderKey = '';
+  },
   cart()     { LS.set('aem_cart', St.cart); }
 };
 
@@ -198,6 +205,19 @@ const D = {
   loginM: $('loginModal'), recoverM: $('recoverModal'), detailM: $('detailModal'),
   themeBtn: $('themeBtn'), toast: $('toast'), toastMsg: $('toastMsg')
 };
+
+function canManageProducts() {
+  return Auth.isRoot();
+}
+
+function updateProductControls() {
+  const root = canManageProducts();
+  $$('[data-root-only]').forEach(el => {
+    el.hidden = !root;
+  });
+  St._lastRenderKey = '';
+  render();
+}
 
 const UI = {
   toast(m, t) {
@@ -296,11 +316,11 @@ function render() {
         ${!out && tg.length ? `<div class="tt">${tg.map(t => `<span class="tg2 ${t}">${t}</span>`).join('')}</div>` : ''}
         ${!out && dsc > 0 ? `<span class="bds">-${dsc}%</span>` : ''}
         ${multi ? `<span class="imn"><i class="fas fa-images"></i> ${im.length}</span>` : ''}
-        <div class="cac">
+        ${canManageProducts() ? `<div class="cac">
           <button type="button" data-a="toggle" class="${out ? 'toggle-out' : 'toggle-in'}" aria-label="${out ? 'Marcar disponible' : 'Marcar agotado'}"><i class="fas ${out ? 'fa-eye' : 'fa-eye-slash'}"></i></button>
           <button type="button" data-a="edit" aria-label="Editar"><i class="fas fa-pen"></i></button>
           <button type="button" data-a="del" aria-label="Eliminar"><i class="fas fa-trash"></i></button>
-        </div>
+        </div>` : ''}
       </div>
       <div class="cb2">
         <h3>${esc(title)}</h3>
@@ -432,9 +452,15 @@ async function processImg() {
 }
 
 /* ══════ Init ══════ */
-function init() {
+async function init() {
   try {
     Theme.init();
+    if (!SB) {
+      console.error('Supabase no está configurado. Copia supabase-config.example.js como supabase-config.js.');
+      UI.toast('Falta configurar el backend', 'err');
+    } else {
+      await Auth.init();
+    }
 
     if (!LS.has('aem_products')) {
       St.prod = [];
@@ -616,6 +642,7 @@ D.grid.addEventListener('click', e => {
       UI.ask(`¿Eliminar "${cap(p.title)}"?`, () => {
         St.prod = St.prod.filter(x => String(x.id) !== String(id));
         Save.products();
+        Cloud.remove(id);
         render();
         UI.toast('Eliminado', 'err');
       });
@@ -780,30 +807,53 @@ const Theme = {
 
 /* ══════ Auth ══════ */
 const Auth = {
-  users: () => LS.get('aem_users'),
-  save: u => LS.set('aem_users', u),
-  session: () => { try { return JSON.parse(sessionStorage.getItem('aem_session')); } catch { return null; } },
-  set: u => sessionStorage.setItem('aem_session', JSON.stringify(u)),
-  register(name, email, pass) {
+  current: null,
+  profile: null,
+  session: () => Auth.current,
+  isRoot: () => Auth.profile?.role === 'root',
+  async init() {
+    if (!SB) return;
+    const { data, error } = await SB.auth.getSession();
+    if (error) throw error;
+    await this.applySession(data.session);
+    SB.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => this.applySession(session), 0);
+    });
+  },
+  async applySession(session) {
+    this.current = session?.user
+      ? { id: session.user.id, email: session.user.email, name: session.user.user_metadata?.display_name || session.user.email, createdAt: session.user.created_at }
+      : null;
+    this.profile = null;
+    if (session?.user) {
+      const { data, error } = await SB.from('profiles').select('display_name,role,created_at').eq('id', session.user.id).single();
+      if (error) console.error('Perfil no disponible:', error.message);
+      this.profile = data;
+      if (data?.display_name) this.current.name = data.display_name;
+    }
+    updateUserUI();
+    updateProductControls();
+  },
+  async register(name, email, pass) {
     email = email.toLowerCase().trim();
     if (name.length < 2) return { error: 'Ingresa tu nombre completo' };
-    if (!email) return { error: 'Ingresa un correo o teléfono' };
-    if (email === 'admin@demo.com') return { error: 'Ese correo ya está en uso' };
-    const users = this.users();
-    if (users.find(u => u.email === email)) return { error: 'Ese correo ya está registrado' };
-    const u = { id: Date.now(), name, email, password: hash(pass), role: 'user', createdAt: new Date().toISOString() };
-    users.push(u); this.save(users);
-    return { ok: true, user: u };
+    if (!email || !email.includes('@')) return { error: 'Ingresa un correo válido' };
+    const { data, error } = await SB.auth.signUp({ email, password: pass, options: { data: { display_name: name } } });
+    if (error) return { error: error.message };
+    await this.applySession(data.session);
+    return { ok: true, user: this.current };
   },
-  login(email, pass) {
+  async login(email, pass) {
     email = email.toLowerCase().trim();
-    if (email === 'admin@demo.com' && pass === 'admin123') {
-      return { ok: true, user: { name: 'Admin', email, role: 'admin', createdAt: new Date().toISOString() } };
-    }
-    const u = this.users().find(x => x.email === email);
-    if (!u) return { error: 'No existe una cuenta con ese correo' };
-    if (u.password !== hash(pass)) return { error: 'Contraseña incorrecta' };
-    return { ok: true, user: u };
+    const { data, error } = await SB.auth.signInWithPassword({ email, password: pass });
+    if (error) return { error: 'Correo o contraseña incorrectos' };
+    await this.applySession(data.session);
+    return { ok: true, user: this.current };
+  },
+  async logout() {
+    const { error } = await SB.auth.signOut();
+    if (error) throw error;
+    await this.applySession(null);
   }
 };
 
@@ -811,7 +861,7 @@ function updateUserUI() {
   const s = Auth.session();
   const btn = $('openLoginBtn'); if (!btn) return;
   btn.innerHTML = s
-    ? `<i class="fas fa-user-check"></i> ${s.name.split(' ')[0]}`
+    ? `<i class="fas fa-user-check"></i> ${s.name.split(' ')[0]}${Auth.isRoot() ? ' · Root' : ''}`
     : `<i class="fas fa-user"></i> Iniciar sesión`;
 }
 
@@ -826,14 +876,18 @@ $$('[data-goto]').forEach(b => b.addEventListener('click', () => switchAuthTab(b
 
 $('loginForm').addEventListener('submit', e => {
   e.preventDefault();
-  const r = Auth.login($('loginEmail').value, $('loginPassword').value);
+  Auth.login($('loginEmail').value, $('loginPassword').value).then(r => {
   if (r.ok) {
-    Auth.set(r.user); UI.mo(D.loginM, 0); updateUserUI();
+    UI.mo(D.loginM, 0);
     UI.toast(`¡Bienvenido, ${r.user.name.split(' ')[0]}!`);
   } else {
     $('loginError').textContent = r.error;
     $('loginError').classList.add('on');
   }
+  }).catch(() => {
+    $('loginError').textContent = 'No se pudo iniciar sesión';
+    $('loginError').classList.add('on');
+  });
 });
 
 $('registerForm').addEventListener('submit', e => {
@@ -846,15 +900,19 @@ $('registerForm').addEventListener('submit', e => {
     $('regError').textContent = 'Las contraseñas no coinciden';
     $('regError').classList.add('on'); return;
   }
-  const r = Auth.register(name, email, pass);
+  Auth.register(name, email, pass).then(r => {
   if (r.ok) {
-    Auth.set(r.user); UI.mo(D.loginM, 0); updateUserUI();
+    UI.mo(D.loginM, 0);
     $('registerForm').reset();
     UI.toast(`¡Cuenta creada! Bienvenido, ${r.user.name.split(' ')[0]}`);
   } else {
     $('regError').textContent = r.error;
     $('regError').classList.add('on');
   }
+  }).catch(() => {
+    $('regError').textContent = 'No se pudo crear la cuenta';
+    $('regError').classList.add('on');
+  });
 });
 
 $('openLoginBtn').addEventListener('click', () => {
@@ -876,12 +934,17 @@ const Recover = {
     [1, 2, 3].forEach(i => $('recErr' + i)?.classList.remove('on'));
   },
   err(n, msg) { $('recErr' + n).textContent = msg; $('recErr' + n).classList.add('on'); },
-  send(email) {
+  async send(email) {
     email = email.toLowerCase().trim();
     if (!email) return this.err(1, 'Ingresa tu correo o teléfono');
-    if (email === 'admin@demo.com') return this.err(1, 'Contacta al admin');
-    const user = Auth.users().find(u => u.email === email);
-    if (!user) return this.err(1, 'No existe una cuenta con ese correo');
+    if (!email.includes('@')) return this.err(1, 'Ingresa un correo válido');
+    const { error } = await SB.auth.resetPasswordForEmail(email, {
+      redirectTo: `${location.origin}${location.pathname}`
+    });
+    if (error) return this.err(1, 'No se pudo enviar el correo de recuperación');
+    UI.mo(D.recoverM, 0);
+    UI.toast('Revisa tu correo para cambiar la contraseña');
+    return;
     const code = this.gen();
     this.data = { email, code, exp: Date.now() + 600000 };
     const txt = `🔐 Recuperar contraseña\n\nUsuario: ${user.name}\nCorreo: ${email}\nCódigo: *${code}*\n\nVálido 10 min.`;
@@ -898,13 +961,11 @@ const Recover = {
     $('recNewPass').value = ''; $('recNewPass2').value = '';
     setTimeout(() => $('recNewPass').focus(), 200);
   },
-  save(pass, pass2) {
+  async save(pass, pass2) {
     if (pass.length < 6) return this.err(3, 'Mínimo 6 caracteres');
     if (pass !== pass2) return this.err(3, 'Las contraseñas no coinciden');
-    const users = Auth.users();
-    const u = users.find(x => x.email === this.data.email);
-    if (!u) return this.err(3, 'Usuario no encontrado');
-    u.password = hash(pass); Auth.save(users);
+    const { error } = await SB.auth.updateUser({ password: pass });
+    if (error) return this.err(3, 'No se pudo actualizar la contraseña');
     this.data = { email: '', code: '', exp: 0 };
     UI.mo(D.recoverM, 0);
     UI.toast('✅ Contraseña actualizada');
@@ -963,18 +1024,16 @@ const Profile = {
     if (name.length < 2) { UI.toast('Nombre muy corto', 'err'); return; }
 
     const s = Auth.session(); if (!s) return;
-    s.name = name;
-    Auth.set(s);
-
-    if (s.email !== 'admin@demo.com') {
-      const users = Auth.users();
-      const u = users.find(x => x.email === s.email);
-      if (u) { u.name = name; Auth.save(users); }
-    }
-
-    UI.mo($('editProfileModal'), 0);
-    updateUserUI();
-    UI.toast('✅ Nombre actualizado');
+    SB.from('profiles').update({ display_name: name }).eq('id', s.id).then(({ error }) => {
+      if (error) {
+        UI.toast('No se pudo actualizar el nombre', 'err');
+        return;
+      }
+      Auth.current.name = name;
+      updateUserUI();
+      UI.mo($('editProfileModal'), 0);
+      UI.toast('✅ Nombre actualizado');
+    });
   },
 
   orders() {
@@ -982,9 +1041,7 @@ const Profile = {
     const s = Auth.session();
     let orders = LS.get('aem_orders').slice().reverse();
 
-    if (s && s.email !== 'admin@demo.com') {
-      orders = orders.filter(o => !o.userEmail || o.userEmail === s.email);
-    }
+    if (s && !Auth.isRoot()) orders = orders.filter(o => !o.userEmail || o.userEmail === s.email);
 
     const body = $('ordersBody');
 
@@ -1019,10 +1076,10 @@ const Profile = {
 
   logout() {
     UI.ask('¿Cerrar sesión?', () => {
-      sessionStorage.removeItem('aem_session');
-      UI.mo($('profileModal'), 0);
-      updateUserUI();
-      UI.toast('Sesión cerrada');
+      Auth.logout().then(() => {
+        UI.mo($('profileModal'), 0);
+        UI.toast('Sesión cerrada');
+      }).catch(() => UI.toast('No se pudo cerrar sesión', 'err'));
     });
   }
 };

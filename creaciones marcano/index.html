@@ -104,7 +104,7 @@
 <section class="sec wrap" id="productos">
   <div class="hds"><span>Colección</span><h2>Productos destacados</h2></div>
   <div class="tools">
-    <button id="openAddProductBtn" class="btn p" type="button"><i class="fas fa-plus"></i> Agregar</button>
+    <button id="openAddProductBtn" class="btn p" type="button" data-root-only hidden><i class="fas fa-plus"></i> Agregar</button>
     <div class="srh">
       <i class="fas fa-search"></i>
       <input type="search" id="searchInput" placeholder="Buscar..." autocomplete="off">
@@ -120,7 +120,7 @@
     <button class="f" data-tag="nuevo" type="button">Nuevo</button>
     <button class="f" data-tag="oferta" type="button">Oferta</button>
     <button class="f" data-tag="destacado" type="button">Destacado</button>
-    <button class="f" data-tag="agotado" type="button">Agotados</button>
+    <button class="f" data-tag="agotado" type="button" data-root-only hidden>Agotados</button>
   </div>
   <div id="productsGrid" class="grid"></div>
 </section>
@@ -379,6 +379,8 @@
   <div class="cp">© 2017 Arte en Madera</div>
 </footer>
 
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="index.js" defer></script>
 </body>
 </html>
