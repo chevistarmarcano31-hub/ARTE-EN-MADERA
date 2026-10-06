@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#352217">
+  <title>Administración · Arte en Madera</title>
+  <link rel="stylesheet" href="style/admin.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section id="loadingView" class="state-card">
+      <p>Comprobando acceso...</p>
+    </section>
+
+    <section id="loginView" class="state-card hidden">
+      <div class="brand">Arte <em>en</em> Madera</div>
+      <h1>Panel administrativo</h1>
+      <p>Inicia sesión con una cuenta autorizada.</p>
+      <form id="loginForm" class="stack">
+        <label>Correo
+          <input id="email" type="email" autocomplete="email" required>
+        </label>
+        <label>Contraseña
+          <input id="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="button primary" type="submit">Iniciar sesión</button>
+        <p id="loginError" class="message error hidden" role="alert"></p>
+      </form>
+      <a class="back-link" href="index.html">Volver a la página</a>
+    </section>
+
+    <section id="deniedView" class="state-card hidden">
+      <h1>Acceso no autorizado</h1>
+      <p>Esta cuenta no tiene permisos de administración.</p>
+      <button id="deniedLogout" class="button secondary" type="button">Cerrar sesión</button>
+      <a class="back-link" href="index.html">Volver a la página</a>
+    </section>
+
+    <section id="adminView" class="hidden">
+      <header class="topbar">
+        <div>
+          <div class="brand">Arte <em>en</em> Madera</div>
+          <p class="muted">Administración de productos</p>
+        </div>
+        <div class="top-actions">
+          <a class="button secondary" href="index.html">Ver página</a>
+          <button id="logout" class="button secondary" type="button">Cerrar sesión</button>
+        </div>
+      </header>
+
+      <div id="notice" class="message hidden" role="status"></div>
+      <section class="stats">
+        <article><span>Total</span><strong id="totalCount">0</strong></article>
+        <article><span>Disponibles</span><strong id="availableCount">0</strong></article>
+        <article><span>Agotados</span><strong id="unavailableCount">0</strong></article>
+      </section>
+
+      <section class="content-card">
+        <div class="section-head">
+          <div>
+            <h2>Productos</h2>
+            <p class="muted">Administra el catálogo que aparece en la página.</p>
+          </div>
+          <button id="newProduct" class="button primary" type="button">+ Nuevo producto</button>
+        </div>
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Buscar por nombre o categoría...">
+          <select id="availabilityFilter">
+            <option value="all">Todos</option>
+            <option value="available">Disponibles</option>
+            <option value="unavailable">Agotados</option>
+          </select>
+        </div>
+        <div id="products" class="product-list"></div>
+        <p id="emptyState" class="empty hidden">No hay productos que coincidan con la búsqueda.</p>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="productDialog">
+    <form id="productForm" class="dialog-card">
+      <div class="section-head">
+        <h2 id="dialogTitle">Nuevo producto</h2>
+        <button id="closeDialog" class="icon-button" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <input id="productId" type="hidden">
+      <div class="form-grid">
+        <label class="wide">Nombre *
+          <input id="title" maxlength="100" required>
+        </label>
+        <label>Categoría *
+          <select id="category" required>
+            <option value="">Seleccionar</option>
+            <option value="mesa">Mesa</option>
+            <option value="silla">Silla</option>
+            <option value="decoracion">Decoración</option>
+            <option value="cocina">Cocina</option>
+          </select>
+        </label>
+        <label>Precio *
+          <input id="price" type="number" min="0" step="0.01" required>
+        </label>
+        <label>Precio anterior
+          <input id="oldPrice" type="number" min="0" step="0.01">
+        </label>
+        <label>Imagen principal (URL)
+          <input id="image" type="url" placeholder="https://...">
+        </label>
+        <label class="wide">Descripción
+          <textarea id="description" rows="3" maxlength="1000"></textarea>
+        </label>
+        <label>Material
+          <input id="material" maxlength="80">
+        </label>
+        <label>Medidas
+          <input id="measures" maxlength="120">
+        </label>
+        <label>Envío
+          <input id="shipping" maxlength="120">
+        </label>
+      </div>
+      <div class="checks">
+        <label><input id="available" type="checkbox" checked> Disponible</label>
+        <label><input id="tagNew" type="checkbox"> Nuevo</label>
+        <label><input id="tagFeatured" type="checkbox"> Destacado</label>
+      </div>
+      <p id="formError" class="message error hidden" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="cancelDialog" class="button secondary" type="button">Cancelar</button>
+        <button class="button primary" type="submit">Guardar producto</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
