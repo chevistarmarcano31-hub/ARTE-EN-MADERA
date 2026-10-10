@@ -19,7 +19,6 @@
 
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="logo.png">
-<link rel="preload" as="image" href="hero.jpg" fetchpriority="high">
 
 <script>
 (function(){
@@ -33,6 +32,7 @@
 
 <a href="#productos" class="skip">Saltar al contenido</a>
 
+<!-- ═══════ TOPBAR ═══════ -->
 <div class="topbar">
   <header>
     <div class="wrap hd">
@@ -41,6 +41,9 @@
         <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
       </a>
       <div class="hda">
+        <button id="favBtn" class="ic" aria-label="Favoritos">
+          <i class="fas fa-heart"></i><span id="favCount" class="cnt">0</span>
+        </button>
         <button id="themeBtn" class="ic" aria-label="Cambiar tema"><i class="fas fa-moon"></i></button>
         <button id="cartBtn" class="ic" aria-label="Carrito">
           <i class="fas fa-shopping-cart"></i><span id="cartCount" class="cnt">0</span>
@@ -86,6 +89,7 @@
   </nav>
 </div>
 
+<!-- HERO -->
 <section class="hero" id="inicio">
   <div class="wrap hg">
     <div class="htxt">
@@ -93,24 +97,33 @@
       <h1>Arte en <em>madera</em> para tu hogar</h1>
       <p>Piezas únicas elaboradas por Enrique Marcano con maderas nobles.</p>
       <div class="ac">
-        <a href="#productos" class="btn p">Explorar <i class="fas fa-arrow-right"></i></a>
-        <a href="#productos" class="btn o">Ver productos</a>
+        <a href="#productos" class="btn hero-btn-primary">
+          <i class="fas fa-shopping-bag"></i>
+          <span>Ver catálogo</span>
+        </a>
+        <a href="#" id="heroRecentBtn" class="btn hero-btn-recent">
+          <i class="fas fa-history"></i>
+          <span>Vistos recientemente</span>
+        </a>
       </div>
     </div>
     <img src="hero.jpg" alt="Muebles artesanales" fetchpriority="high" width="800" height="600">
   </div>
 </section>
 
+<!-- PRODUCTOS -->
 <section class="sec wrap" id="productos">
   <div class="hds"><span>Colección</span><h2>Productos destacados</h2></div>
+
   <div class="tools">
-    <button id="openAddProductBtn" class="btn p" type="button" data-root-only hidden><i class="fas fa-plus"></i> Agregar</button>
+    <button id="openAddProductBtn" class="btn p admin-only" type="button" style="display:none"><i class="fas fa-plus"></i> Agregar</button>
     <div class="srh">
       <i class="fas fa-search"></i>
       <input type="search" id="searchInput" placeholder="Buscar..." autocomplete="off">
       <button id="searchClear" aria-label="Limpiar" type="button"><i class="fas fa-times"></i></button>
     </div>
   </div>
+
   <div class="fl" id="filters">
     <button class="f on" data-cat="all" type="button">Todos</button>
     <button class="f" data-cat="mesa" type="button">Mesas</button>
@@ -120,11 +133,24 @@
     <button class="f" data-tag="nuevo" type="button">Nuevo</button>
     <button class="f" data-tag="oferta" type="button">Oferta</button>
     <button class="f" data-tag="destacado" type="button">Destacado</button>
-    <button class="f" data-tag="agotado" type="button" data-root-only hidden>Agotados</button>
+    <button class="f" data-tag="agotado" type="button">Agotados</button>
   </div>
   <div id="productsGrid" class="grid"></div>
 </section>
 
+<!-- VISTOS RECIENTEMENTE -->
+<section class="sec wrap" id="recientes" style="display:none">
+  <div class="hds">
+    <span>Tu historial</span>
+    <h2>Vistos recientemente</h2>
+    <button id="clearRecentBtn" class="btn c" type="button" style="margin-top:.6rem">
+      <i class="fas fa-trash"></i> Limpiar historial
+    </button>
+  </div>
+  <div id="recentGrid" class="grid"></div>
+</section>
+
+<!-- NOSOTROS -->
 <section class="sec wrap" id="nosotros">
   <div class="hds"><span>Historia</span><h2>Pasión por la carpintería</h2></div>
 </section>
@@ -202,6 +228,23 @@
   <div class="mb detail-mb">
     <button class="x detail-x" id="closeDetailModal" type="button"><i class="fas fa-times"></i></button>
     <div class="detail-wrap" id="detailContent"></div>
+  </div>
+</div>
+
+<!-- MODAL FAVORITOS -->
+<div class="mo" id="favModal" aria-hidden="true">
+  <div class="mb">
+    <div class="hdle"></div>
+    <div class="mh">
+      <h2><i class="fas fa-heart" style="color:#e74c3c"></i> Mis favoritos</h2>
+      <button class="x" id="closeFavModal" type="button"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="fav-body">
+      <div id="favGrid" class="grid"></div>
+      <button id="clearFavBtn" class="btn c full" type="button" style="margin-top:1rem">
+        <i class="fas fa-trash"></i> Vaciar favoritos
+      </button>
+    </div>
   </div>
 </div>
 
@@ -338,6 +381,7 @@
   </div>
 </div>
 
+<!-- CARRITO -->
 <aside id="cartPanel" class="ct" aria-hidden="true">
   <div class="ch">
     <button class="x" id="closeCartBtn" type="button"><i class="fas fa-arrow-left"></i></button>
@@ -352,8 +396,10 @@
 </aside>
 <div id="cartBackdrop" class="bk"></div>
 
+<!-- TOAST -->
 <div id="toast" class="ts"><i class="fas fa-check-circle"></i><span id="toastMsg"></span></div>
 
+<!-- FOOTER -->
 <footer>
   <div class="wrap ft">
     <div class="ft-brand">
@@ -371,7 +417,7 @@
     <div class="ft-contact">
       <h4>Contacto</h4>
       <p><i class="fas fa-user"></i> Enrique Marcano</p>
-      <p><i class="fas fa-phone"></i> <a href="tel:+584164961565">0416-4961565</a></p>
+      <p><i class="fas fa-phone"></i> <a href="tel:+584269899285">0426-9899285</a></p>
       <p><i class="fas fa-envelope"></i> <a href="mailto:chevistarmarcano31@gmail.com">chevistarmarcano31@gmail.com</a></p>
       <p><i class="fas fa-map-marker-alt"></i> El Manglillo, Península de Macanao</p>
     </div>
@@ -379,8 +425,6 @@
   <div class="cp">© 2017 Arte en Madera</div>
 </footer>
 
-<script src="supabase-config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="index.js" defer></script>
 </body>
 </html>
