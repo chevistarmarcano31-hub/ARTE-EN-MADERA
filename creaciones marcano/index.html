@@ -95,7 +95,7 @@
     <div class="htxt">
       <span class="bdg"><i class="fas fa-leaf"></i> Hecho a mano</span>
       <h1>Arte en <em>madera</em> para tu hogar</h1>
-      <p>Piezas únicas elaboradas por Enrique Marcano con maderas nobles.</p>
+      <p>Piezas únicas elaboradas por Enrique Marcano con maderas de alta calidad.</p>
       <div class="ac">
         <a href="#productos" class="btn hero-btn-primary">
           <i class="fas fa-shopping-bag"></i>
@@ -381,6 +381,44 @@
   </div>
 </div>
 
+<!-- MODAL RESEÑAS -->
+<div class="mo" id="reviewModal" aria-hidden="true">
+  <div class="mb">
+    <div class="hdle"></div>
+    <div class="mh">
+      <h2 id="revTitle"><i class="fas fa-star" style="color:#f5b301"></i> Reseñas</h2>
+      <button class="x" id="closeReviewModal" type="button"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="review-body">
+      <div class="rev-summary" id="revSummary"></div>
+
+      <form id="reviewForm" class="rev-form">
+        <h3>Deja tu reseña</h3>
+        <label>Tu nombre
+          <input type="text" id="revName" required maxlength="40" placeholder="Ej: María G.">
+        </label>
+        <label>Calificación
+          <div class="rev-stars-input" id="revStarsInput">
+            <button type="button" data-v="1" aria-label="1 estrella">★</button>
+            <button type="button" data-v="2" aria-label="2 estrellas">★</button>
+            <button type="button" data-v="3" aria-label="3 estrellas">★</button>
+            <button type="button" data-v="4" aria-label="4 estrellas">★</button>
+            <button type="button" data-v="5" aria-label="5 estrellas">★</button>
+          </div>
+        </label>
+        <label>Comentario
+          <textarea id="revText" required maxlength="300" rows="3" placeholder="¿Qué te pareció el producto?"></textarea>
+        </label>
+        <button type="submit" class="btn p full">
+          <i class="fas fa-paper-plane"></i> Publicar reseña
+        </button>
+      </form>
+
+      <div class="rev-list" id="revList"></div>
+    </div>
+  </div>
+</div>
+
 <!-- CARRITO -->
 <aside id="cartPanel" class="ct" aria-hidden="true">
   <div class="ch">
@@ -410,7 +448,7 @@
       <p>Muebles y decoración en madera natural.</p>
       <div class="social-icons">
         <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-        <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a href="https://www.facebook.com/enriquejavier.marcanomarin?locale=es_LA" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
         <a href="#" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
       </div>
     </div>
@@ -422,7 +460,7 @@
       <p><i class="fas fa-map-marker-alt"></i> El Manglillo, Península de Macanao</p>
     </div>
   </div>
-  <div class="cp">© 2017 Arte en Madera</div>
+  <div class="cp">© 2018 Arte en Madera</div>
 </footer>
 
 <script src="index.js" defer></script>

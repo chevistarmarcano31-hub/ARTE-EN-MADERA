@@ -1,13 +1,13 @@
 /* ═══════════════════════════════════════════════════════════
-   ARTE EN MADERA · Lógica principal (versión final)
+   ARTE EN MADERA · Lógica principal (versión final con reseñas)
    ═══════════════════════════════════════════════════════════ */
 (() => {
 'use strict';
 
 /* ══════ ⚙️ CONFIGURACIÓN ══════ */
 const CFG = {
-  BIN_ID:  'TU_BIN_ID',
-  API_KEY: 'TU_API_KEY',
+  BIN_ID:  '6abe8e4aac6210605a09b465',
+  API_KEY: '$2a$10$AlLj3z3zOwSWHpB2Z2w5sOFNphO62QiI98H.8pH92O0R3Wuy3kG4K',
   WA:      '584269899285',
   SYNC_MS: 30000
 };
@@ -100,8 +100,8 @@ const DEMO = [
     measures: '40 × 25 × 2 cm', shipping: 'Envío nacional',
     description: 'Tabla de cortar con acabado alimentario y grabado a mano.',
     tags: ['oferta', 'destacado'], available: true,
-    image: 'https://images.unsplash.com/photo-1556912173-46c336c7fd55?w=800&q=80',
-    images: ['https://images.unsplash.com/photo-1556912173-46c336c7fd55?w=800&q=80']
+    image: 'https://images.unsplash.com/photo-1594224457860-23ea0db00aaf?w=800&q=80',
+    images: ['https://images.unsplash.com/photo-1594224457860-23ea0db00aaf?w=800&q=80']
   },
   {
     id: 'demo-4', title: 'Espejo con Marco de Madera', category: 'decoracion',
@@ -136,7 +136,8 @@ const St = {
   cat: 'all', tag: null, q: '',
   _cb: null, _lastRenderKey: '',
   recent: [],
-  favs: []
+  favs: [],
+  reviews: {}
 };
 
 const LS = {
@@ -145,12 +146,11 @@ const LS = {
   has: k => localStorage.getItem(k) !== null
 };
 
-/* ══════ 🔐 Sistema de permisos admin ══════ */
+/* ══════ 🔐 Admin ══════ */
 const Admin = {
   isAdmin() {
-    try {
-      return sessionStorage.getItem('aem_admin') === '1';
-    } catch { return false; }
+    try { return sessionStorage.getItem('aem_admin') === '1'; }
+    catch { return false; }
   },
   login(user, pass) {
     const u = ADMIN_USERS.find(x =>
@@ -177,11 +177,6 @@ const Cloud = {
   on: !CFG.BIN_ID.includes('TU_') && !CFG.API_KEY.includes('TU_'),
   busy: false,
   _lastKey: '',
-  disabledReason: '',
-  disable(reason) {
-    this.on = false;
-    this.disabledReason = reason;
-  },
   async pull() {
     if (!this.on || this.busy) return;
     this.busy = true;
@@ -191,11 +186,6 @@ const Cloud = {
       });
       if (!r.ok) {
         const txt = await r.text();
-        if ([401, 403, 404].includes(r.status)) {
-          this.disable(`HTTP ${r.status}`);
-          console.warn(`☁️ Nube no disponible (${r.status}). Se usarán los datos locales.`);
-          return;
-        }
         console.error('☁️ PULL falló:', r.status, txt);
         throw new Error('HTTP ' + r.status);
       }
@@ -216,19 +206,15 @@ const Cloud = {
         St._lastRenderKey = '';
         render();
         renderRecent();
-        console.log('☁️ Productos actualizados desde la nube:', remote.length);
+        console.log('☁️ Productos actualizados:', remote.length);
       }
     } catch (e) {
-      this.disable('network');
-      console.warn('☁️ Sin conexión con la nube. Se usarán los datos locales.');
+      console.error('☁️ PULL error:', e.message);
     }
     finally { this.busy = false; }
   },
   async push(products) {
-    if (!this.on) {
-      console.warn('☁️ push cancelado: nube desactivada');
-      return;
-    }
+    if (!this.on) return;
     try {
       console.log('☁️ Subiendo', products.length, 'productos…');
       const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}`, {
@@ -238,19 +224,14 @@ const Cloud = {
       });
       if (!r.ok) {
         const txt = await r.text();
-        if ([401, 403, 404].includes(r.status)) {
-          this.disable(`HTTP ${r.status}`);
-          console.warn(`☁️ No se pudo guardar en la nube (${r.status}). Los datos quedan guardados localmente.`);
-          return;
-        }
         console.error('☁️ PUSH falló:', r.status, txt);
         UI.toast('Error al guardar en la nube: ' + r.status, 'err');
         return;
       }
-      console.log('✅ Productos subidos a la nube:', products.length);
+      console.log('✅ Subidos a la nube:', products.length);
     } catch (e) {
-      this.disable('network');
-      console.warn('☁️ No se pudo guardar en la nube. Los datos quedan guardados localmente.');
+      console.error('☁️ PUSH error de red:', e.message);
+      UI.toast('Sin conexión a la nube', 'err');
     }
   }
 };
@@ -307,9 +288,7 @@ const Recent = {
       return Array.isArray(arr) ? arr : [];
     } catch { return []; }
   },
-  save() {
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify(St.recent)); } catch {}
-  },
+  save() { try { localStorage.setItem(RECENT_KEY, JSON.stringify(St.recent)); } catch {} },
   add(id) {
     St.recent = St.recent.filter(x => String(x) !== String(id));
     St.recent.unshift(String(id));
@@ -324,9 +303,7 @@ const Recent = {
     renderRecent();
     render();
   },
-  has(id) {
-    return St.recent.some(x => String(x) === String(id));
-  }
+  has(id) { return St.recent.some(x => String(x) === String(id)); }
 };
 
 /* ══════ Favoritos ══════ */
@@ -344,9 +321,7 @@ const Favs = {
     const c = $('favCount');
     if (c) c.textContent = St.favs.length;
   },
-  has(id) {
-    return St.favs.some(x => String(x) === String(id));
-  },
+  has(id) { return St.favs.some(x => String(x) === String(id)); },
   toggle(id) {
     const sid = String(id);
     if (this.has(sid)) {
@@ -365,17 +340,72 @@ const Favs = {
   }
 };
 
+/* ══════ Reseñas ══════ */
+const REVIEW_KEY = 'aem_reviews';
+
+const Reviews = {
+  load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(REVIEW_KEY) || '{}');
+      return (typeof d === 'object' && d) ? d : {};
+    } catch { return {}; }
+  },
+  save() {
+    try { localStorage.setItem(REVIEW_KEY, JSON.stringify(St.reviews)); } catch {}
+  },
+  forProduct(id) {
+    return St.reviews[String(id)] || [];
+  },
+  add(id, name, stars, text) {
+    const sid = String(id);
+    if (!St.reviews[sid]) St.reviews[sid] = [];
+    St.reviews[sid].unshift({
+      id: 'r-' + Date.now(),
+      name: String(name).trim().slice(0, 40),
+      stars: Math.min(5, Math.max(1, +stars || 5)),
+      text: String(text).trim().slice(0, 300),
+      date: new Date().toISOString()
+    });
+    this.save();
+  },
+  remove(productId, reviewId) {
+    const sid = String(productId);
+    if (!St.reviews[sid]) return;
+    St.reviews[sid] = St.reviews[sid].filter(r => r.id !== reviewId);
+    if (!St.reviews[sid].length) delete St.reviews[sid];
+    this.save();
+  },
+  avg(id) {
+    const list = this.forProduct(id);
+    if (!list.length) return 0;
+    const sum = list.reduce((s, r) => s + (+r.stars || 0), 0);
+    return Math.round((sum / list.length) * 10) / 10;
+  },
+  count(id) {
+    return this.forProduct(id).length;
+  },
+  starsHTML(avg) {
+    const full = Math.floor(avg);
+    const half = (avg - full) >= 0.5;
+    let html = '';
+    for (let i = 1; i <= 5; i++) {
+      if (i <= full) html += '★';
+      else if (i === full + 1 && half) html += '★';
+      else html += '<span class="empty">★</span>';
+    }
+    return html;
+  }
+};
+
 const WA = {
   pending: { phone: '', msg: '' },
   open(phone, message) {
     this.pending.phone = phone;
     this.pending.msg = message;
-
     const enc = encodeURIComponent(message);
     const ua = navigator.userAgent;
     const isAndroid = /Android/i.test(ua);
     const isIOS = /iPhone|iPad|iPod/i.test(ua);
-
     let appHref;
     if (isAndroid) {
       appHref = `intent://send?phone=${phone}&text=${enc}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
@@ -384,23 +414,20 @@ const WA = {
     } else {
       appHref = `https://web.whatsapp.com/send?phone=${phone}&text=${enc}`;
     }
-
     $('waAppBtn').href = appHref;
     $('waWebBtn').href = `https://web.whatsapp.com/send?phone=${phone}&text=${enc}`;
     UI.mo($('waModal'), 1);
   }
 };
 
-/* ══════ Actualiza la UI según si el usuario es admin o no ══════ */
+/* ══════ UI según admin ══════ */
 function updateAdminUI() {
   const isAdmin = Admin.isAdmin();
   document.body.classList.toggle('admin-mode', isAdmin);
 
-  /* Botones admin */
   const addBtn = $('openAddProductBtn');
   if (addBtn) addBtn.style.display = isAdmin ? 'inline-flex' : 'none';
 
-  /* Actualizar el botón de login */
   const btn = $('openLoginBtn');
   if (btn) {
     if (isAdmin) {
@@ -413,15 +440,13 @@ function updateAdminUI() {
     }
   }
 
-  /* Re-render para mostrar/ocultar botones admin */
   render();
   renderRecent();
 }
 
-/* ══════ Render grid principal ══════ */
+/* ══════ Render ══════ */
 function render() {
   const isAdmin = Admin.isAdmin();
-
   const list = St.prod.filter(p => {
     const c = St.cat === 'all' || p.category === St.cat;
     const t = !St.tag
@@ -455,7 +480,6 @@ function render() {
   D.grid.replaceChildren(frag);
 }
 
-/* ══════ Construye una card ══════ */
 function buildCard(p, isRecent) {
   const isAdmin = Admin.isAdmin();
   const im = imgs(p), main = im[0] || PH, multi = im.length > 1;
@@ -465,6 +489,8 @@ function buildCard(p, isRecent) {
   const out = isOut(p);
   const faved = Favs.has(p.id);
   const seen = Recent.has(p.id);
+  const revCount = Reviews.count(p.id);
+  const revAvg = Reviews.avg(p.id);
 
   const c = document.createElement('article');
   c.className = 'card' + (out ? ' unavailable' : '');
@@ -496,6 +522,14 @@ function buildCard(p, isRecent) {
     </div>
     <div class="cb2">
       <h3>${esc(title)}</h3>
+      <div class="card-rating" data-a="openReviews" data-id="${esc(p.id)}">
+        <span class="stars">${Reviews.starsHTML(revAvg)}</span>
+        <span class="rating-count">
+          ${revCount > 0
+            ? revAvg.toFixed(1) + ' · ' + revCount + ' reseña' + (revCount !== 1 ? 's' : '')
+            : 'Sin reseñas'}
+        </span>
+      </div>
       <p>${esc(p.description || '')}</p>
       ${dsc > 0 && !out
         ? `<div class="pr"><span class="prc">${fp(p.price)}</span><span class="old">${fp(p.oldPrice)}</span></div>`
@@ -510,7 +544,6 @@ function buildCard(p, isRecent) {
   return c;
 }
 
-/* ══════ Render "Vistos recientemente" ══════ */
 function renderRecent() {
   const sec = $('recientes');
   const grid = $('recentGrid');
@@ -524,18 +557,15 @@ function renderRecent() {
     sec.style.display = 'none';
     return;
   }
-
   sec.style.display = 'block';
   const frag = document.createDocumentFragment();
   items.forEach(p => frag.appendChild(buildCard(p, true)));
   grid.replaceChildren(frag);
 }
 
-/* ══════ Render Favoritos ══════ */
 function renderFavs() {
   const grid = $('favGrid');
   if (!grid) return;
-
   const items = St.favs
     .map(id => St.prod.find(p => String(p.id) === String(id)))
     .filter(Boolean);
@@ -549,7 +579,6 @@ function renderFavs() {
       </div>`;
     return;
   }
-
   const frag = document.createDocumentFragment();
   items.forEach(p => frag.appendChild(buildCard(p, true)));
   grid.replaceChildren(frag);
@@ -575,6 +604,8 @@ const Detail = {
     const title = cap(p.title);
     const out = isOut(p);
     const faved = Favs.has(p.id);
+    const revCount = Reviews.count(p.id);
+    const revAvg = Reviews.avg(p.id);
     const ICONS = { nuevo: 'fa-certificate', oferta: 'fa-tag', destacado: 'fa-star' };
     const tagsHTML = tg.map(t => `<span class="tg2 ${t}"><i class="fas ${ICONS[t] || 'fa-tag'}"></i> ${t}</span>`).join('');
     const thumbsHTML = im.length > 1
@@ -590,6 +621,14 @@ const Detail = {
         <div class="detail-meta"><span>${esc(p.category)}</span></div>
         <h2 class="detail-title">${esc(title)}</h2>
         ${tagsHTML && !out ? `<div class="detail-tags">${tagsHTML}</div>` : ''}
+        <div class="card-rating" data-a="openReviews" data-id="${esc(p.id)}" style="padding:.4rem 0">
+          <span class="stars" style="font-size:1rem">${Reviews.starsHTML(revAvg)}</span>
+          <span class="rating-count" style="font-size:.85rem">
+            ${revCount > 0
+              ? revAvg.toFixed(1) + ' · ' + revCount + ' reseña' + (revCount !== 1 ? 's' : '')
+              : 'Sin reseñas · ¡Sé el primero!'}
+          </span>
+        </div>
         <div class="detail-price-box">
           <span class="detail-price">${fp(p.price)}</span>
           ${p.oldPrice && dsc > 0 && !out ? `<span class="detail-old">${fp(p.oldPrice)}</span>` : ''}
@@ -611,6 +650,7 @@ const Detail = {
             <button id="detailFavBtn" class="detail-fav ${faved ? 'on' : ''}">
               <i class="fas fa-heart"></i> <span>${faved ? 'En favoritos' : 'Favorito'}</span>
             </button>
+            <button id="detailRevBtn"><i class="fas fa-star"></i> Reseñas (${revCount})</button>
             <button id="detailWaBtn"><i class="fab fa-whatsapp"></i> Consultar</button>
             ${isAdmin ? `<button id="detailEditBtn"><i class="fas fa-pen"></i> Editar</button>` : ''}
           </div>
@@ -629,20 +669,23 @@ const Detail = {
     $('detailFavBtn').addEventListener('click', () => {
       const now = Favs.toggle(p.id);
       UI.toast(now ? '❤️ Agregado a favoritos' : '💔 Quitado de favoritos');
-      renderFavs();
-      render();
-      renderRecent();
-      this.render();
+      renderFavs(); render(); renderRecent(); this.render();
+    });
+    $('detailRevBtn').addEventListener('click', () => {
+      this.close();
+      openReviewModal(p.id);
+    });
+    const ratingBox = $('detailContent').querySelector('[data-a="openReviews"]');
+    if (ratingBox) ratingBox.addEventListener('click', () => {
+      this.close();
+      openReviewModal(p.id);
     });
   }
 };
 
-/* ══════ Modal producto (solo admin) ══════ */
+/* ══════ Modal producto ══════ */
 function openModal(p = null) {
-  if (!Admin.isAdmin()) {
-    UI.toast('Solo administradores', 'err');
-    return;
-  }
+  if (!Admin.isAdmin()) { UI.toast('Solo administradores', 'err'); return; }
   St.editId = p?.id ?? null;
   D.form.reset();
   St.imgs = p ? imgs(p) : [];
@@ -690,11 +733,101 @@ async function processImg() {
   r.readAsDataURL(f);
 }
 
-function useDemoIfEmpty() {
-  if (St.prod.length > 0) {
-    console.log('✅ Hay productos reales, no se carga demo');
+/* ══════ Modal reseñas ══════ */
+let _reviewProductId = null;
+let _reviewStars = 5;
+
+function openReviewModal(id) {
+  const p = St.prod.find(x => String(x.id) === String(id));
+  if (!p) return;
+  _reviewProductId = String(id);
+  _reviewStars = 5;
+
+  $('revTitle').innerHTML = `<i class="fas fa-star" style="color:#f5b301"></i> ${esc(cap(p.title))}`;
+
+  renderReviewSummary();
+  renderReviewList();
+  updateStarInput();
+
+  $('revName').value = '';
+  $('revText').value = '';
+  $('revStarsInput').querySelectorAll('button').forEach(b => b.classList.remove('on'));
+
+  UI.mo($('reviewModal'), 1);
+}
+
+function renderReviewSummary() {
+  const id = _reviewProductId;
+  const avg = Reviews.avg(id);
+  const count = Reviews.count(id);
+  const el = $('revSummary');
+
+  if (count === 0) {
+    el.innerHTML = `
+      <div class="big-num">—</div>
+      <div class="info">
+        <span class="stars">${Reviews.starsHTML(0)}</span>
+        <small>Aún sin reseñas</small>
+      </div>`;
     return;
   }
+
+  el.innerHTML = `
+    <div class="big-num">${avg.toFixed(1)}</div>
+    <div class="info">
+      <span class="stars">${Reviews.starsHTML(avg)}</span>
+      <small>${count} reseña${count !== 1 ? 's' : ''}</small>
+    </div>`;
+}
+
+function renderReviewList() {
+  const list = Reviews.forProduct(_reviewProductId);
+  const el = $('revList');
+  const isAdmin = Admin.isAdmin();
+
+  if (!list.length) {
+    el.innerHTML = `
+      <div class="rev-empty">
+        <i class="fas fa-comments"></i>
+        <p style="margin:0;font-size:.85rem">Sé el primero en opinar</p>
+      </div>`;
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  list.forEach(r => {
+    const d = new Date(r.date);
+    const fecha = d.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' });
+    const item = document.createElement('div');
+    item.className = 'rev-item';
+    item.innerHTML = `
+      <div class="rev-item-header">
+        <div>
+          <b>${esc(r.name)}</b>
+          <div class="rev-item-stars">${Reviews.starsHTML(r.stars)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:.5rem">
+          <small>${fecha}</small>
+          ${isAdmin ? `<button type="button" class="rev-item-del" data-rev-del="${esc(r.id)}" aria-label="Eliminar"><i class="fas fa-trash"></i></button>` : ''}
+        </div>
+      </div>
+      <p class="rev-item-text">${esc(r.text)}</p>`;
+    frag.appendChild(item);
+  });
+  el.replaceChildren(frag);
+}
+
+function updateStarInput() {
+  const btns = $('revStarsInput').querySelectorAll('button');
+  btns.forEach(b => {
+    const v = +b.dataset.v;
+    b.classList.toggle('on', v <= _reviewStars);
+  });
+}
+
+/* ══════ Fallback DEMO ══════ */
+function useDemoIfEmpty() {
+  if (St.prod.length > 0) return;
   St.prod = DEMO.slice();
   LS.set('aem_products', St.prod);
   St._lastRenderKey = '';
@@ -702,6 +835,7 @@ function useDemoIfEmpty() {
   console.log('🌱 Cargados 4 productos demo');
 }
 
+/* ══════ Init ══════ */
 function init() {
   try {
     Theme.init();
@@ -709,19 +843,15 @@ function init() {
     if (!LS.has('aem_products')) {
       St.prod = [];
       LS.set('aem_products', St.prod);
-      console.log('🌱 Primera visita: sin productos locales');
     } else {
       St.prod = LS.get('aem_products');
-      const changed = normalizeProducts(St.prod);
-      if (changed) {
-        LS.set('aem_products', St.prod);
-        console.log('🔤 Títulos capitalizados');
-      }
+      normalizeProducts(St.prod);
     }
 
     St.cart = LS.get('aem_cart');
     St.recent = Recent.load();
     St.favs = Favs.load();
+    St.reviews = Reviews.load();
     Favs.save();
 
     render();
@@ -738,16 +868,6 @@ function init() {
     $('pPrice').addEventListener('input', syncOferta);
     $('pOld').addEventListener('input', syncOferta);
 
-    /* WhatsApp del hero */
-    const heroWaBtn = $('heroWaBtn');
-    if (heroWaBtn) {
-      heroWaBtn.addEventListener('click', e => {
-        e.preventDefault();
-        WA.open(CFG.WA, 'Hola Enrique, quiero consultarte sobre tus muebles en madera 🪵');
-      });
-    }
-
-    /* Vistos recientemente del hero */
     const heroRecentBtn = $('heroRecentBtn');
     if (heroRecentBtn) {
       heroRecentBtn.addEventListener('click', e => {
@@ -762,7 +882,6 @@ function init() {
     }
 
     if (Cloud.on) {
-      console.log('☁️ Sincronización activa');
       Cloud.pull().then(() => {
         if (St.prod.length === 0) useDemoIfEmpty();
       });
@@ -775,14 +894,12 @@ function init() {
     } else {
       useDemoIfEmpty();
     }
-
-    console.log('✅ App lista · Productos:', St.prod.length, '· Admin:', Admin.isAdmin());
   } catch (err) {
     console.error('❌ Error en init:', err);
   }
 }
 
-/* ══════ Guardar producto (solo admin) ══════ */
+/* ══════ Guardar producto ══════ */
 D.form.addEventListener('submit', e => {
   e.preventDefault();
   if (!Admin.isAdmin()) { UI.toast('Solo administradores', 'err'); return; }
@@ -823,10 +940,7 @@ D.form.addEventListener('submit', e => {
     if (i > -1) St.prod[i] = data;
   } else {
     const onlyDemo = St.prod.every(x => String(x.id).startsWith('demo-'));
-    if (onlyDemo) {
-      St.prod = [];
-      console.log('🧹 Reemplazando demo con reales');
-    }
+    if (onlyDemo) St.prod = [];
     St.prod.push(data);
   }
 
@@ -865,22 +979,18 @@ function renderCart() {
     D.cartTotal.textContent = '$0';
     return;
   }
-
   const hasOut = St.cart.some(i => {
     const p = St.prod.find(x => String(x.id) === String(i.id));
     return p && isOut(p);
   });
-
   let tot = 0;
   const frag = document.createDocumentFragment();
-
   if (hasOut) {
     const warn = document.createElement('div');
     warn.className = 'cart-warn';
     warn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Algunos productos están agotados.';
     frag.appendChild(warn);
   }
-
   St.cart.forEach(i => {
     const s = i.price * i.quantity; tot += s;
     const prod = St.prod.find(x => String(x.id) === String(i.id));
@@ -890,7 +1000,7 @@ function renderCart() {
     el.dataset.id = i.id;
     el.innerHTML = `
       <img src="${esc(i.image)}" loading="lazy" decoding="async" onerror="this.src='${PH}'" alt="" style="${out ? 'filter:grayscale(.85)' : ''}">
-      <div><b>${esc(cap(i.title))}</b><small>${fp(i.price)}</small>${out ? '<span style="display:block;color:#c0392b;font-size:.72rem;font-weight:700;margin-top:2px"><i class="fas fa-ban"></i> Agotado</span>' : ''}
+      <div><b>${esc(cap(i.title))}</b><small>${fp(i.price)}</small>
         <div class="a3">
           <button class="qb" data-a="dec" aria-label="Menos">−</button><span>${i.quantity}</span>
           <button class="qb" data-a="inc" aria-label="Más">+</button>
@@ -907,7 +1017,7 @@ function renderCart() {
 const openCart  = () => { D.cart.classList.add('open'); $('cartBackdrop').classList.add('on'); document.body.style.overflow = 'hidden'; };
 const closeCart = () => { D.cart.classList.remove('open'); $('cartBackdrop').classList.remove('on'); document.body.style.overflow = ''; };
 
-/* ══════ Delegación grid principal ══════ */
+/* ══════ Delegación grid ══════ */
 D.grid.addEventListener('click', e => {
   const card = e.target.closest('.card'); if (!card) return;
   const id = card.dataset.id;
@@ -915,41 +1025,38 @@ D.grid.addEventListener('click', e => {
   if (b) {
     const a = b.dataset.a;
 
+    if (a === 'openReviews') {
+      e.stopPropagation();
+      openReviewModal(b.dataset.id || id);
+      return;
+    }
+
     if (a === 'fav') {
       const now = Favs.toggle(id);
       b.classList.toggle('on', now);
-      UI.toast(now ? '❤️ Añadido a favoritos' : '💔 Quitado de favoritos');
-      renderFavs();
-      renderRecent();
+      UI.toast(now ? '❤️ Añadido' : '💔 Quitado');
+      renderFavs(); renderRecent();
       return;
     }
     if (a === 'hist') {
       if (Recent.has(id)) {
         St.recent = St.recent.filter(x => String(x) !== String(id));
         Recent.save();
-        UI.toast('🕐 Quitado del historial');
+        UI.toast('🕐 Quitado');
       } else {
         Recent.add(id);
-        UI.toast('🕐 Añadido al historial');
+        UI.toast('🕐 Añadido');
       }
-      render();
-      renderRecent();
+      render(); renderRecent();
       return;
     }
-
-    /* Acciones SOLO admin */
-    if (!Admin.isAdmin()) {
-      UI.toast('Solo administradores', 'err');
-      return;
-    }
-
+    if (!Admin.isAdmin()) { UI.toast('Solo administradores', 'err'); return; }
     if (a === 'toggle') {
       const p = St.prod.find(x => String(x.id) === String(id));
       if (!p) return;
       p.available = isOut(p);
-      Save.products();
-      render();
-      UI.toast(p.available === false ? '🚫 Marcado como agotado' : '✅ Marcado como disponible');
+      Save.products(); render();
+      UI.toast(p.available === false ? '🚫 Agotado' : '✅ Disponible');
       return;
     }
     if (a === 'edit') { const p = St.prod.find(x => String(x.id) === String(id)); if (p) openModal(p); return; }
@@ -960,12 +1067,10 @@ D.grid.addEventListener('click', e => {
         St.prod = St.prod.filter(x => String(x.id) !== String(id));
         St.favs = St.favs.filter(x => String(x) !== String(id));
         St.recent = St.recent.filter(x => String(x) !== String(id));
-        Favs.save();
-        Recent.save();
-        Save.products();
-        render();
-        renderRecent();
-        renderFavs();
+        delete St.reviews[String(id)];
+        Reviews.save();
+        Favs.save(); Recent.save(); Save.products();
+        render(); renderRecent(); renderFavs();
         UI.toast('Eliminado', 'err');
       });
       return;
@@ -975,7 +1080,7 @@ D.grid.addEventListener('click', e => {
   if (e.target.closest('.ci') || e.target.closest('.cb2 h3')) Detail.open(id);
 });
 
-/* ══════ Delegación "Vistos recientemente" ══════ */
+/* ══════ Delegación recientes ══════ */
 const recentGrid = $('recentGrid');
 if (recentGrid) {
   recentGrid.addEventListener('click', e => {
@@ -984,20 +1089,21 @@ if (recentGrid) {
     const b = e.target.closest('[data-a]');
     if (b) {
       const a = b.dataset.a;
+      if (a === 'openReviews') {
+        e.stopPropagation();
+        openReviewModal(b.dataset.id || id);
+        return;
+      }
       if (a === 'fav') {
         const now = Favs.toggle(id);
         b.classList.toggle('on', now);
-        UI.toast(now ? '❤️ Añadido a favoritos' : '💔 Quitado de favoritos');
-        renderFavs();
-        render();
+        UI.toast(now ? '❤️ Añadido' : '💔 Quitado');
+        renderFavs(); render();
         return;
       }
       if (a === 'hist') {
         St.recent = St.recent.filter(x => String(x) !== String(id));
-        Recent.save();
-        renderRecent();
-        render();
-        UI.toast('🕐 Quitado del historial');
+        Recent.save(); renderRecent(); render();
         return;
       }
     }
@@ -1005,7 +1111,7 @@ if (recentGrid) {
   });
 }
 
-/* ══════ Delegación "Favoritos" ══════ */
+/* ══════ Delegación favoritos ══════ */
 const favGrid = $('favGrid');
 if (favGrid) {
   favGrid.addEventListener('click', e => {
@@ -1014,13 +1120,16 @@ if (favGrid) {
     const b = e.target.closest('[data-a]');
     if (b) {
       const a = b.dataset.a;
+      if (a === 'openReviews') {
+        e.stopPropagation();
+        openReviewModal(b.dataset.id || id);
+        return;
+      }
       if (a === 'fav') {
         const now = Favs.toggle(id);
         b.classList.toggle('on', now);
-        UI.toast(now ? '❤️ Añadido a favoritos' : '💔 Quitado de favoritos');
-        renderFavs();
-        render();
-        renderRecent();
+        UI.toast(now ? '❤️ Añadido' : '💔 Quitado');
+        renderFavs(); render(); renderRecent();
         return;
       }
       if (a === 'hist') {
@@ -1030,8 +1139,7 @@ if (favGrid) {
         } else {
           Recent.add(id);
         }
-        render();
-        renderRecent();
+        render(); renderRecent();
         return;
       }
       if (a === 'cart') { addCart(id); return; }
@@ -1100,23 +1208,78 @@ $('confirmActionBtn').addEventListener('click', () => {
 D.confirm.addEventListener('click', e => { if (e.target === D.confirm) UI.mo(D.confirm, 0); });
 
 /* ══════ Favoritos modal ══════ */
-const favBtn = $('favBtn');
-if (favBtn) {
-  favBtn.addEventListener('click', () => {
-    renderFavs();
-    UI.mo($('favModal'), 1);
-  });
-}
+$('favBtn')?.addEventListener('click', () => {
+  renderFavs();
+  UI.mo($('favModal'), 1);
+});
 $('closeFavModal')?.addEventListener('click', () => UI.mo($('favModal'), 0));
 $('favModal')?.addEventListener('click', e => { if (e.target === $('favModal')) UI.mo($('favModal'), 0); });
 $('clearFavBtn')?.addEventListener('click', () => {
   if (!St.favs.length) { UI.toast('No hay favoritos', 'err'); return; }
   UI.ask('¿Vaciar todos los favoritos?', () => {
-    Favs.clear();
-    renderFavs();
+    Favs.clear(); renderFavs(); render(); renderRecent();
+    UI.toast('Favoritos vaciados');
+  });
+});
+
+/* ══════ Modal reseñas ══════ */
+$('closeReviewModal')?.addEventListener('click', () => UI.mo($('reviewModal'), 0));
+$('reviewModal')?.addEventListener('click', e => {
+  if (e.target === $('reviewModal')) UI.mo($('reviewModal'), 0);
+});
+
+$('revStarsInput')?.addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if (!b) return;
+  _reviewStars = +b.dataset.v;
+  updateStarInput();
+});
+
+$('revStarsInput')?.addEventListener('mouseover', e => {
+  const b = e.target.closest('button[data-v]');
+  if (!b) return;
+  const v = +b.dataset.v;
+  $('revStarsInput').querySelectorAll('button').forEach(x => {
+    x.classList.toggle('on', +x.dataset.v <= v);
+  });
+});
+
+$('revStarsInput')?.addEventListener('mouseleave', () => {
+  updateStarInput();
+});
+
+$('reviewForm')?.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!_reviewProductId) return;
+  const name = $('revName').value.trim();
+  const text = $('revText').value.trim();
+  if (!name || !text) { UI.toast('Completa nombre y comentario', 'err'); return; }
+
+  Reviews.add(_reviewProductId, name, _reviewStars, text);
+  $('revName').value = '';
+  $('revText').value = '';
+  _reviewStars = 5;
+  updateStarInput();
+
+  renderReviewSummary();
+  renderReviewList();
+  render();
+  renderRecent();
+  UI.toast('⭐ ¡Gracias por tu reseña!');
+});
+
+$('revList')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-rev-del]');
+  if (!b) return;
+  if (!Admin.isAdmin()) { UI.toast('Solo administradores', 'err'); return; }
+  const revId = b.dataset.revDel;
+  UI.ask('¿Eliminar esta reseña?', () => {
+    Reviews.remove(_reviewProductId, revId);
+    renderReviewSummary();
+    renderReviewList();
     render();
     renderRecent();
-    UI.toast('Favoritos vaciados');
+    UI.toast('Reseña eliminada', 'err');
   });
 });
 
@@ -1217,7 +1380,7 @@ const Theme = {
   }
 };
 
-/* ══════ Auth (usuarios normales) ══════ */
+/* ══════ Auth ══════ */
 const Auth = {
   users: () => LS.get('aem_users'),
   save: u => LS.set('aem_users', u),
@@ -1236,7 +1399,6 @@ const Auth = {
   },
   login(email, pass) {
     email = email.toLowerCase().trim();
-    /* Buscar primero en admin */
     const adm = ADMIN_USERS.find(x => x.user.toLowerCase() === email && x.pass === pass);
     if (adm) {
       Admin.login(adm.user, pass);
@@ -1296,7 +1458,6 @@ $('registerForm').addEventListener('submit', e => {
 $('openLoginBtn').addEventListener('click', () => {
   closeMenu();
   if (Admin.isAdmin()) {
-    /* Es admin → mostrar perfil admin */
     Profile.open();
   } else {
     switchAuthTab('login');
@@ -1504,7 +1665,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeCart(); closeMenu();
     [D.modal, D.confirm, D.cropM, D.loginM, D.recoverM, D.detailM,
-     $('waModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'), $('favModal')]
+     $('waModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'),
+     $('favModal'), $('reviewModal')]
       .forEach(m => UI.mo(m, 0));
   }
 });
