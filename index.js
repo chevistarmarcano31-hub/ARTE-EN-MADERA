@@ -7,8 +7,6 @@
 
 /* ══════ ⚙️ CONFIGURACIÓN ══════ */
 const CFG = {
-  BIN_ID:  'TU_BIN_ID',
-  API_KEY: 'TU_API_KEY',
   WA:      '584269899285',
   SYNC_MS: 30000
 };
@@ -154,26 +152,32 @@ const Admin = {
 
 /* ══════ Cloud sync ══════ */
 const Cloud = {
-  on: !CFG.BIN_ID.includes('TU_') && !CFG.API_KEY.includes('TU_'),
+  config: window.SUPABASE_CONFIG,
+  on: Boolean(window.SUPABASE_CONFIG?.url && window.SUPABASE_CONFIG?.anonKey),
   busy: false,
   _lastKey: '',
   async pull() {
-    if (!this.on || this.busy) return;
+    if (!this.on || this.busy || !navigator.onLine) return;
     this.busy = true;
     try {
-      const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}/latest`, {
-        headers: { 'X-Master-Key': CFG.API_KEY }
+      const r = await fetch(`${this.config.url}/rest/v1/products?select=id,data&order=created_at.asc`, {
+        headers: {
+          apikey: this.config.anonKey,
+          Authorization: `Bearer ${this.config.anonKey}`
+        }
       });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const remote = (await r.json()).record?.products || [];
-
-      if (!remote.length && St.prod.length) {
-        await this.push(St.prod);
-        return;
+      if (!r.ok) {
+        const txt = await r.text();
+        console.error('☁️ PULL falló:', r.status, txt);
+        throw new Error('HTTP ' + r.status);
       }
+      const rows = await r.json();
+      const remote = Array.isArray(rows)
+        ? rows.map(row => ({ ...(row.data || {}), id: row.id }))
+        : [];
 
-      const key = remote.map(p => p.id).join(',');
-      if (key !== this._lastKey && remote.length) {
+      const key = JSON.stringify(remote);
+      if (key !== this._lastKey) {
         this._lastKey = key;
         normalizeProducts(remote);
         St.prod = remote;
@@ -181,19 +185,13 @@ const Cloud = {
         St._lastRenderKey = '';
         render();
         renderRecent();
+        console.log('☁️ Productos actualizados desde la nube:', remote.length);
       }
     } catch (e) { console.warn('☁️ pull:', e.message); }
     finally { this.busy = false; }
   },
-  async push(products) {
-    if (!this.on) return;
-    try {
-      await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Master-Key': CFG.API_KEY },
-        body: JSON.stringify({ products })
-      });
-    } catch (e) { console.warn('☁️ push:', e.message); }
+  push(products) {
+    console.warn('☁️ Los productos se administran desde el panel de Supabase.', products.length);
   }
 };
 
