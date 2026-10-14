@@ -1,6 +1,5 @@
-/*javascript/*
 /* ═══════════════════════════════════════════════════════════
-   ARTE EN MADERA · Lógica principal (versión final)
+   ARTE EN MADERA · Lógica principal (Supabase edition)
    ═══════════════════════════════════════════════════════════ */
 (() => {
 'use strict';
@@ -11,12 +10,9 @@ const CFG = {
   SYNC_MS: 30000
 };
 
-/* ══════ 👑 USUARIOS ADMIN ══════ */
-const ADMIN_USERS = [
-  { user: 'ROOT',            pass: 'root2024',   name: 'ROOT' },
-  { user: 'ADMIN',           pass: 'admin2024',  name: 'admin' },
-  { user: 'JOSE_MARCANO_48', pass: 'jose2024',   name: 'José Marcano' }
-];
+const SB_CFG = window.SUPABASE_CONFIG || {};
+const HAS_SB = Boolean(SB_CFG.url && SB_CFG.anonKey);
+const SB = HAS_SB ? window.supabase.createClient(SB_CFG.url, SB_CFG.anonKey) : null;
 
 /* ══════ Utilidades ══════ */
 const $   = id  => document.getElementById(id);
@@ -38,8 +34,6 @@ const PRICE_NF = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2
 });
 const fp = p => '$' + PRICE_NF.format(Number(p) || 0);
-
-const hash = s => { let h = 0; for (let i = 0; i < s.length; i++){ h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; } return Math.abs(h).toString(36); };
 
 const PH = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect fill="#e9e1d7" width="400" height="400"/><text x="50%" y="50%" fill="#8b7d6b" font-size="20" text-anchor="middle" dy=".3em">Sin imagen</text></svg>'
@@ -72,23 +66,35 @@ const effectiveTags = p => {
   return t;
 };
 
+/* ══════ Productos DEMO (fallback offline) ══════ */
 const DEMO = [
-    {
-    id: 'demo-1',
-    title: 'Mesa de Playa Plegable',
-    category: 'decoracion',
-    price: 45,
-    oldPrice: 60,
-    material: 'Pino tratado',
-    measures: '60 × 40 × 25 cm',
-    shipping: 'Envío a todo el país',
-    description: 'Mesa plegable ideal para la playa, camping o el hogar. Con porta-vasos integrado para 2 bebidas. Fácil de transportar.',
-    tags: ['nuevo', 'oferta', 'destacado'],
-    available: true,
+  {
+    id: 'demo-1', title: 'Mesa de Playa Plegable', category: 'decoracion',
+    price: 45, oldPrice: 60, material: 'Pino tratado',
+    measures: '60 × 40 × 25 cm', shipping: 'Envío a todo el país',
+    description: 'Mesa plegable ideal para la playa, camping o el hogar. Con porta-vasos integrado para 2 bebidas.',
+    tags: ['nuevo', 'oferta', 'destacado'], available: true,
     image: 'mesa-playa.jpg',
     images: ['mesa-playa.jpg']
   },
-
+  {
+    id: 'demo-2', title: 'Juego de 4 Sillas Rústicas', category: 'silla',
+    price: 180, material: 'Pino tratado',
+    measures: '45 × 45 × 90 cm (c/u)', shipping: 'Envío local',
+    description: 'Set de 4 sillas individuales con asiento de madera pulida y respaldo alto.',
+    tags: ['nuevo'], available: true,
+    image: 'https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80',
+    images: ['https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80']
+  },
+  {
+    id: 'demo-4', title: 'Espejo con Marco de Madera', category: 'decoracion',
+    price: 95, material: 'Samán', measures: '60 × 90 cm',
+    shipping: 'Envío gratis',
+    description: 'Espejo decorativo con marco tallado a mano, ideal para recibidores.',
+    tags: ['nuevo'], available: true,
+    image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80',
+    images: ['https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80']
+  }
 ];
 
 const loadCropper = () => new Promise((resolve, reject) => {
@@ -115,7 +121,10 @@ const St = {
   _lastRecentKey: '', _lastFavKey: '',
   recent: [],
   favs: [],
-  reviews: {}
+  reviews: {},
+  user: null,       // usuario Supabase (auth.users)
+  profile: null,    // perfil de public.profiles
+  isRoot: false
 };
 
 const LS = {
@@ -124,57 +133,33 @@ const LS = {
   has: k => localStorage.getItem(k) !== null
 };
 
-/* ══════ 🔐 Admin ══════ */
-const Admin = {
-  isAdmin() {
-    try { return sessionStorage.getItem('aem_admin') === '1'; }
-    catch { return false; }
-  },
-  login(user, pass) {
-    const u = ADMIN_USERS.find(x =>
-      x.user.toLowerCase() === String(user).toLowerCase().trim()
-      && x.pass === String(pass)
-    );
-    if (!u) return { ok: false };
-    sessionStorage.setItem('aem_admin', '1');
-    sessionStorage.setItem('aem_admin_name', u.name);
-    return { ok: true, user: u };
-  },
-  logout() {
-    sessionStorage.removeItem('aem_admin');
-    sessionStorage.removeItem('aem_admin_name');
-  },
-  name() {
-    try { return sessionStorage.getItem('aem_admin_name') || 'Admin'; }
-    catch { return 'Admin'; }
-  }
-};
-
-/* ══════ Cloud sync ══════ */
+/* ══════ ☁️ CLOUD · Supabase ══════ */
 const Cloud = {
-  config: window.SUPABASE_CONFIG,
-  on: Boolean(window.SUPABASE_CONFIG?.url && window.SUPABASE_CONFIG?.anonKey),
+  on: HAS_SB,
   busy: false,
   _lastKey: '',
+
+  /* Trae todos los productos (lectura pública) */
   async pull() {
     if (!this.on || this.busy || !navigator.onLine) return;
     this.busy = true;
     try {
-      const r = await fetch(`${this.config.url}/rest/v1/products?select=id,data&order=created_at.asc`, {
-        headers: {
-          apikey: this.config.anonKey,
-          Authorization: `Bearer ${this.config.anonKey}`
-        }
-      });
-      if (!r.ok) {
-        const txt = await r.text();
-        console.error('☁️ PULL falló:', r.status, txt);
-        throw new Error('HTTP ' + r.status);
+      const { data: rows, error } = await SB
+        .from('products')
+        .select('id, data, created_at')
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+
+      const remote = (rows || []).map(row => ({
+        ...(row.data || {}),
+        id: row.id
+      }));
+
+      if (!remote.length) {
+        this.busy = false;
+        return;
       }
-      const rows = await r.json();
-      const remote = Array.isArray(rows)
-        ? rows.map(row => ({ ...(row.data || {}), id: row.id }))
-        : [];
 
       const key = JSON.stringify(remote);
       if (key !== this._lastKey) {
@@ -185,18 +170,49 @@ const Cloud = {
         St._lastRenderKey = '';
         render();
         renderRecent();
-        console.log('☁️ Productos actualizados desde la nube:', remote.length);
+        console.log('☁️ Productos desde Supabase:', remote.length);
       }
-    } catch (e) { console.warn('☁️ pull:', e.message); }
-    finally { this.busy = false; }
+    } catch (e) {
+      console.warn('☁️ pull:', e.message);
+    } finally {
+      this.busy = false;
+    }
   },
-  push(products) {
-    console.warn('☁️ Los productos se administran desde el panel de Supabase.', products.length);
+
+  /* Guarda un producto (solo root, RLS lo valida) */
+  async upsert(product) {
+    if (!this.on) return { ok: false, error: 'Sin Supabase' };
+    if (!St.isRoot) return { ok: false, error: 'Solo ROOT' };
+    try {
+      const { id, ...rest } = product;
+      const { error } = await SB
+        .from('products')
+        .upsert({ id, data: rest }, { onConflict: 'id' });
+      if (error) throw error;
+      return { ok: true };
+    } catch (e) {
+      console.warn('☁️ upsert:', e.message);
+      return { ok: false, error: e.message };
+    }
+  },
+
+  /* Elimina un producto */
+  async remove(id) {
+    if (!this.on) return { ok: false, error: 'Sin Supabase' };
+    if (!St.isRoot) return { ok: false, error: 'Solo ROOT' };
+    try {
+      const { error } = await SB.from('products').delete().eq('id', id);
+      if (error) throw error;
+      return { ok: true };
+    } catch (e) {
+      console.warn('☁️ remove:', e.message);
+      return { ok: false, error: e.message };
+    }
   }
 };
 
 const Save = {
-  products() { LS.set('aem_products', St.prod); Cloud.push(St.prod); St._lastRenderKey = ''; },
+  products() { LS.set('aem_products', St.prod); St._lastRenderKey = ''; },
   cart()     { LS.set('aem_cart', St.cart); }
 };
 
@@ -387,6 +403,105 @@ const WA = {
   }
 };
 
+/* ══════ 🔐 Auth con Supabase ══════ */
+const Auth = {
+  async init() {
+    if (!HAS_SB) {
+      console.warn('⚠️ Supabase no configurado');
+      return;
+    }
+    try {
+      const { data: { session } } = await SB.auth.getSession();
+      if (session) await this._applySession(session);
+    } catch (e) {
+      console.warn('Auth init:', e.message);
+    }
+    SB.auth.onAuthStateChange(async (event, session) => {
+      if (session) await this._applySession(session);
+      else this._clear();
+      updateAdminUI();
+    });
+  },
+
+  async _applySession(session) {
+    St.user = session.user;
+    try {
+      const { data, error } = await SB
+        .from('profiles')
+        .select('id, display_name, role')
+        .eq('id', session.user.id)
+        .single();
+      if (error) throw error;
+      St.profile = data;
+      St.isRoot = data?.role === 'root';
+    } catch (e) {
+      console.warn('profile load:', e.message);
+      St.profile = null;
+      St.isRoot = false;
+    }
+  },
+
+  _clear() {
+    St.user = null;
+    St.profile = null;
+    St.isRoot = false;
+  },
+
+  async login(email, pass) {
+    if (!HAS_SB) return { error: 'Supabase no configurado' };
+    const { data, error } = await SB.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password: pass
+    });
+    if (error) return { error: this._translate(error.message) };
+    await this._applySession(data.session);
+    return { ok: true, user: data.user, isRoot: St.isRoot };
+  },
+
+  async register(name, email, pass) {
+    if (!HAS_SB) return { error: 'Supabase no configurado' };
+    const { data, error } = await SB.auth.signUp({
+      email: email.trim().toLowerCase(),
+      password: pass,
+      options: { data: { display_name: name.trim() } }
+    });
+    if (error) return { error: this._translate(error.message) };
+    if (data.user && !data.session) {
+      return { error: 'Revisa tu email para confirmar la cuenta' };
+    }
+    if (data.session) {
+      await this._applySession(data.session);
+    }
+    return { ok: true, user: data.user };
+  },
+
+  async logout() {
+    if (!HAS_SB) return;
+    await SB.auth.signOut();
+    this._clear();
+  },
+
+  async resetPassword(email) {
+    if (!HAS_SB) return { error: 'Supabase no configurado' };
+    const { error } = await SB.auth.resetPasswordForEmail(email.trim().toLowerCase());
+    if (error) return { error: this._translate(error.message) };
+    return { ok: true };
+  },
+
+  _translate(msg) {
+    const m = String(msg).toLowerCase();
+    if (m.includes('invalid login')) return 'Correo o contraseña incorrectos';
+    if (m.includes('email not confirmed')) return 'Debes confirmar tu correo primero';
+    if (m.includes('user already registered')) return 'Ese correo ya está registrado';
+    if (m.includes('password should be at least')) return 'La contraseña es muy corta (mín. 6)';
+    if (m.includes('unable to validate email')) return 'Correo inválido';
+    if (m.includes('rate limit')) return 'Demasiados intentos, espera un momento';
+    return msg;
+  },
+
+  session() { return St.user; }
+};
+
 /* ══════ Botón de usuario + dropdown ══════ */
 function updateUserButton() {
   const btn = $('userBtn');
@@ -394,37 +509,35 @@ function updateUserButton() {
   const header = $('udHeader');
   if (!btn || !drop || !header) return;
 
-  const isAdmin = Admin.isAdmin();
-  const s = Auth.session();
-
-  if (isAdmin) {
+  if (St.isRoot) {
     btn.innerHTML = '<i class="fas fa-user-shield"></i>';
     btn.classList.add('has-session');
     btn.setAttribute('aria-label', 'Admin');
-  } else if (s) {
+  } else if (St.user) {
     btn.innerHTML = '<i class="fas fa-user-check"></i>';
     btn.classList.add('has-session');
-    btn.setAttribute('aria-label', s.name);
+    btn.setAttribute('aria-label', St.profile?.display_name || St.user.email);
   } else {
     btn.innerHTML = '<i class="fas fa-user"></i>';
     btn.classList.remove('has-session');
     btn.setAttribute('aria-label', 'Iniciar sesión');
   }
 
-  if (isAdmin) {
-    const adminName = Admin.name() || 'Admin';
+  if (St.isRoot) {
+    const name = St.profile?.display_name || 'ROOT';
     header.innerHTML = `
-      <div class="ud-avatar">${adminName.charAt(0).toUpperCase()}</div>
+      <div class="ud-avatar">${name.charAt(0).toUpperCase()}</div>
       <div class="ud-user-info">
-        <b>${esc(adminName)} <span class="admin-badge">ADMIN</span></b>
-        <small>Panel de administrador</small>
+        <b>${esc(name)} <span class="admin-badge">ROOT</span></b>
+        <small>${esc(St.user.email)}</small>
       </div>`;
-  } else if (s) {
+  } else if (St.user) {
+    const name = St.profile?.display_name || St.user.email.split('@')[0];
     header.innerHTML = `
-      <div class="ud-avatar">${(s.name || '?').charAt(0).toUpperCase()}</div>
+      <div class="ud-avatar">${name.charAt(0).toUpperCase()}</div>
       <div class="ud-user-info">
-        <b>${esc(s.name)}</b>
-        <small>${esc(s.email)}</small>
+        <b>${esc(name)}</b>
+        <small>${esc(St.user.email)}</small>
       </div>`;
   } else {
     header.innerHTML = `
@@ -458,23 +571,22 @@ function closeUserDrop() {
   btn.setAttribute('aria-expanded', 'false');
 }
 
-/* ══════ Actualizar toda la UI según admin ══════ */
+/* ══════ UI admin ══════ */
 function updateAdminUI() {
-  const isAdmin = Admin.isAdmin();
-  document.body.classList.toggle('admin-mode', isAdmin);
+  const isRoot = St.isRoot;
+  document.body.classList.toggle('admin-mode', isRoot);
 
   const addBtn = $('openAddProductBtn');
-  if (addBtn) addBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+  if (addBtn) addBtn.style.display = isRoot ? 'inline-flex' : 'none';
 
   const btn = $('openLoginBtn');
   if (btn) {
-    if (isAdmin) {
-      btn.innerHTML = `<i class="fas fa-user-shield"></i> ${Admin.name()} <span class="admin-badge">ADMIN</span>`;
+    if (isRoot) {
+      btn.innerHTML = `<i class="fas fa-user-shield"></i> ${St.profile?.display_name || 'ROOT'} <span class="admin-badge">ROOT</span>`;
+    } else if (St.user) {
+      btn.innerHTML = `<i class="fas fa-user-check"></i> ${(St.profile?.display_name || St.user.email).split(' ')[0]}`;
     } else {
-      const s = Auth.session();
-      btn.innerHTML = s
-        ? `<i class="fas fa-user-check"></i> ${s.name.split(' ')[0]}`
-        : `<i class="fas fa-user"></i> Iniciar sesión`;
+      btn.innerHTML = `<i class="fas fa-user"></i> Iniciar sesión`;
     }
   }
 
@@ -485,7 +597,7 @@ function updateAdminUI() {
 
 /* ══════ Render ══════ */
 function render() {
-  const isAdmin = Admin.isAdmin();
+  const isRoot = St.isRoot;
   const list = St.prod.filter(p => {
     const c = St.cat === 'all' || p.category === St.cat;
     const t = !St.tag
@@ -500,7 +612,7 @@ function render() {
            ((a.tags || []).includes('destacado') ? 1 : 0);
   });
 
-  const key = St.cat + '|' + St.tag + '|' + St.q + '|' + (isAdmin ? 'A' : 'U') + '|' +
+  const key = St.cat + '|' + St.tag + '|' + St.q + '|' + (isRoot ? 'A' : 'U') + '|' +
               list.map(p => [
                 p.id, p.title, p.category, p.price, p.oldPrice || '',
                 p.available !== false, (p.tags || []).join(',')
@@ -523,7 +635,7 @@ function render() {
 }
 
 function buildCard(p, isRecent) {
-  const isAdmin = Admin.isAdmin();
+  const isRoot = St.isRoot;
   const im = imgs(p), main = im[0] || PH, multi = im.length > 1;
   const tg = effectiveTags(p);
   const dsc = calcDiscount(p);
@@ -555,7 +667,7 @@ function buildCard(p, isRecent) {
         </button>
       </div>
 
-      ${isAdmin && !isRecent ? `
+      ${isRoot && !isRecent ? `
       <div class="cac">
         <button type="button" data-a="toggle" class="${out ? 'toggle-out' : 'toggle-in'}" aria-label="${out ? 'Marcar disponible' : 'Marcar agotado'}"><i class="fas ${out ? 'fa-eye' : 'fa-eye-slash'}"></i></button>
         <button type="button" data-a="edit" aria-label="Editar"><i class="fas fa-pen"></i></button>
@@ -594,8 +706,9 @@ function renderRecent() {
   const items = St.recent
     .map(id => St.prod.find(p => String(p.id) === String(id)))
     .filter(Boolean);
+
   const key = St.recent.join(',') + '|' + St.favs.join(',') + '|' +
-    (Admin.isAdmin() ? 'A' : 'U') + '|' +
+    (St.isRoot ? 'A' : 'U') + '|' +
     St.prod.map(p => `${p.id}:${p.available !== false}:${p.price}:${p.oldPrice || ''}`).join(',');
   if (key === St._lastRecentKey) return;
   St._lastRecentKey = key;
@@ -617,7 +730,7 @@ function renderFavs() {
     .map(id => St.prod.find(p => String(p.id) === String(id)))
     .filter(Boolean);
   const key = St.favs.join(',') + '|' + St.recent.join(',') + '|' +
-    (Admin.isAdmin() ? 'A' : 'U') + '|' +
+    (St.isRoot ? 'A' : 'U') + '|' +
     St.prod.map(p => `${p.id}:${p.available !== false}:${p.price}:${p.oldPrice || ''}`).join(',');
   if (key === St._lastFavKey) return;
   St._lastFavKey = key;
@@ -639,7 +752,7 @@ function renderFavs() {
 const Detail = {
   p: null, idx: 0,
   open(id) {
-    const p = St.prod.find(x => +x.id === +id || String(x.id) === String(id));
+    const p = St.prod.find(x => String(x.id) === String(id));
     if (!p) return;
     this.p = p; this.idx = 0;
     Recent.add(p.id);
@@ -649,7 +762,7 @@ const Detail = {
   close() { UI.mo(D.detailM, 0); this.p = null; },
   render() {
     const p = this.p; if (!p) return;
-    const isAdmin = Admin.isAdmin();
+    const isRoot = St.isRoot;
     const im = imgs(p), tg = effectiveTags(p);
     const dsc = calcDiscount(p);
     const title = cap(p.title);
@@ -703,7 +816,7 @@ const Detail = {
             </button>
             <button id="detailRevBtn"><i class="fas fa-star"></i> Reseñas (${revCount})</button>
             <button id="detailWaBtn"><i class="fab fa-whatsapp"></i> Consultar</button>
-            ${isAdmin ? `<button id="detailEditBtn"><i class="fas fa-pen"></i> Editar</button>` : ''}
+            ${isRoot ? `<button id="detailEditBtn"><i class="fas fa-pen"></i> Editar</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -735,7 +848,7 @@ const Detail = {
 };
 
 function openModal(p = null) {
-  if (!Admin.isAdmin()) { UI.toast('Solo administradores', 'err'); return; }
+  if (!St.isRoot) { UI.toast('Solo ROOT', 'err'); return; }
   St.editId = p?.id ?? null;
   D.form.reset();
   St.imgs = p ? imgs(p) : [];
@@ -832,7 +945,7 @@ function renderReviewSummary() {
 function renderReviewList() {
   const list = Reviews.forProduct(_reviewProductId);
   const el = $('revList');
-  const isAdmin = Admin.isAdmin();
+  const isRoot = St.isRoot;
 
   if (!list.length) {
     el.innerHTML = `
@@ -857,7 +970,7 @@ function renderReviewList() {
         </div>
         <div style="display:flex;align-items:center;gap:.5rem">
           <small>${fecha}</small>
-          ${isAdmin ? `<button type="button" class="rev-item-del" data-rev-del="${esc(r.id)}" aria-label="Eliminar"><i class="fas fa-trash"></i></button>` : ''}
+          ${isRoot ? `<button type="button" class="rev-item-del" data-rev-del="${esc(r.id)}" aria-label="Eliminar"><i class="fas fa-trash"></i></button>` : ''}
         </div>
       </div>
       <p class="rev-item-text">${esc(r.text)}</p>`;
@@ -882,7 +995,7 @@ function useDemoIfEmpty() {
   render();
 }
 
-function init() {
+async function init() {
   try {
     Theme.init();
 
@@ -905,6 +1018,9 @@ function init() {
     renderCart();
     renderRecent();
     renderFavs();
+
+    // Auth Supabase
+    await Auth.init();
     updateAdminUI();
     updateUserButton();
 
@@ -947,9 +1063,10 @@ function init() {
   }
 }
 
-D.form.addEventListener('submit', e => {
+/* ══════ Guardar producto ══════ */
+D.form.addEventListener('submit', async e => {
   e.preventDefault();
-  if (!Admin.isAdmin()) { UI.toast('Solo administradores', 'err'); return; }
+  if (!St.isRoot) { UI.toast('Solo ROOT', 'err'); return; }
 
   const wasEdit = St.editId !== null;
   const t  = $('pName').value.trim();
@@ -982,6 +1099,14 @@ D.form.addEventListener('submit', e => {
     description: $('pDesc').value.trim()
   };
 
+  /* Guardar en Supabase primero */
+  const res = await Cloud.upsert(data);
+  if (!res.ok) {
+    UI.toast('Error al guardar: ' + (res.error || 'desconocido'), 'err');
+    return;
+  }
+
+  /* Actualizar caché local */
   if (wasEdit) {
     const i = St.prod.findIndex(x => String(x.id) === String(St.editId));
     if (i > -1) St.prod[i] = data;
@@ -998,6 +1123,7 @@ D.form.addEventListener('submit', e => {
   UI.toast(wasEdit ? 'Actualizado' : 'Agregado');
 });
 
+/* ══════ Carrito ══════ */
 function addCart(id) {
   const p = St.prod.find(x => String(x.id) === String(id));
   if (!p) return;
@@ -1063,7 +1189,8 @@ function renderCart() {
 const openCart  = () => { D.cart.classList.add('open'); $('cartBackdrop').classList.add('on'); document.body.style.overflow = 'hidden'; };
 const closeCart = () => { D.cart.classList.remove('open'); $('cartBackdrop').classList.remove('on'); document.body.style.overflow = ''; };
 
-D.grid.addEventListener('click', e => {
+/* ══════ Delegación grid ══════ */
+D.grid.addEventListener('click', async e => {
   const card = e.target.closest('.card'); if (!card) return;
   const id = card.dataset.id;
   const b = e.target.closest('[data-a]');
@@ -1094,11 +1221,12 @@ D.grid.addEventListener('click', e => {
       render(); renderRecent();
       return;
     }
-    if (!Admin.isAdmin()) { UI.toast('Solo administradores', 'err'); return; }
+    if (!St.isRoot) { UI.toast('Solo ROOT', 'err'); return; }
     if (a === 'toggle') {
       const p = St.prod.find(x => String(x.id) === String(id));
       if (!p) return;
       p.available = isOut(p);
+      await Cloud.upsert(p);
       Save.products(); render();
       UI.toast(p.available === false ? '🚫 Agotado' : '✅ Disponible');
       return;
@@ -1107,7 +1235,12 @@ D.grid.addEventListener('click', e => {
     if (a === 'del') {
       const p = St.prod.find(x => String(x.id) === String(id));
       if (!p) return;
-      UI.ask(`¿Eliminar "${cap(p.title)}"?`, () => {
+      UI.ask(`¿Eliminar "${cap(p.title)}"?`, async () => {
+        const res = await Cloud.remove(String(id));
+        if (!res.ok) {
+          UI.toast('Error: ' + res.error, 'err');
+          return;
+        }
         St.prod = St.prod.filter(x => String(x.id) !== String(id));
         St.favs = St.favs.filter(x => String(x) !== String(id));
         St.recent = St.recent.filter(x => String(x) !== String(id));
@@ -1264,13 +1397,13 @@ document.addEventListener('keydown', e => {
 
 $('udProfileBtn')?.addEventListener('click', () => {
   closeUserDrop();
-  if (Admin.isAdmin() || Auth.session()) Profile.open();
+  if (St.user) Profile.open();
   else { switchAuthTab('login'); UI.mo(D.loginM, 1); }
 });
 
 $('udOrdersBtn')?.addEventListener('click', () => {
   closeUserDrop();
-  if (Admin.isAdmin() || Auth.session()) Profile.orders();
+  if (St.user) Profile.orders();
   else { switchAuthTab('login'); UI.mo(D.loginM, 1); }
 });
 
@@ -1292,22 +1425,18 @@ $('udHistBtn')?.addEventListener('click', () => {
 
 $('udLogoutBtn')?.addEventListener('click', () => {
   closeUserDrop();
-  const isAdmin = Admin.isAdmin();
-  const s = Auth.session();
-  if (!isAdmin && !s) {
+  if (!St.user) {
     UI.toast('No hay sesión activa', 'err');
     return;
   }
-  UI.ask('¿Cerrar sesión?', () => {
-    sessionStorage.removeItem('aem_session');
-    Admin.logout();
+  UI.ask('¿Cerrar sesión?', async () => {
+    await Auth.logout();
     updateUserButton();
     updateAdminUI();
     UI.toast('Sesión cerrada');
   });
 });
 
-/* ══════ Botones en header ══════ */
 $('histBtn')?.addEventListener('click', () => {
   const sec = $('recientes');
   if (sec && sec.style.display !== 'none') {
@@ -1331,7 +1460,6 @@ $('clearFavBtn')?.addEventListener('click', () => {
   });
 });
 
-/* ══════ Botón del menú móvil ══════ */
 $('histBtnM')?.addEventListener('click', () => {
   closeMenu();
   setTimeout(() => {
@@ -1400,7 +1528,7 @@ $('reviewForm')?.addEventListener('submit', e => {
 $('revList')?.addEventListener('click', e => {
   const b = e.target.closest('[data-rev-del]');
   if (!b) return;
-  if (!Admin.isAdmin()) { UI.toast('Solo administradores', 'err'); return; }
+  if (!St.isRoot) { UI.toast('Solo ROOT', 'err'); return; }
   const revId = b.dataset.revDel;
   UI.ask('¿Eliminar esta reseña?', () => {
     Reviews.remove(_reviewProductId, revId);
@@ -1448,19 +1576,19 @@ $('checkoutBtn').addEventListener('click', () => {
   if (hasOut) { UI.toast('Quita los productos agotados', 'err'); return; }
 
   const tot = St.cart.reduce((s, i) => s + i.price * i.quantity, 0);
-  const s = Auth.session();
   const orders = LS.get('aem_orders');
   orders.push({
     id: Date.now(),
     date: new Date().toISOString(),
-    userEmail: s ? s.email : null,
+    userEmail: St.user?.email || null,
     items: [...St.cart]
   });
   LS.set('aem_orders', orders);
 
   const txt = St.cart.map(i => `• ${cap(i.title)} x${i.quantity} = ${fp(i.price * i.quantity)}`).join('\n');
-  const cliente = s ? `\n\nCliente: ${s.name}` : '';
-  const msg = `¡Hola! Quiero hacer un pedido:\n\n${txt}\n\nTOTAL: ${fp(tot)}${cliente}\n\n📍 Entrega en El Manglillo, Península de Macanao`;
+  const cliente = St.profile?.display_name || St.user?.email || '';
+  const clienteTxt = cliente ? `\n\nCliente: ${cliente}` : '';
+  const msg = `¡Hola! Quiero hacer un pedido:\n\n${txt}\n\nTOTAL: ${fp(tot)}${clienteTxt}\n\n📍 Entrega en El Manglillo, Península de Macanao`;
 
   WA.open(CFG.WA, msg);
   St.cart = [];
@@ -1503,36 +1631,6 @@ const Theme = {
   }
 };
 
-const Auth = {
-  users: () => LS.get('aem_users'),
-  save: u => LS.set('aem_users', u),
-  session: () => { try { return JSON.parse(sessionStorage.getItem('aem_session')); } catch { return null; } },
-  set: u => sessionStorage.setItem('aem_session', JSON.stringify(u)),
-  register(name, email, pass) {
-    email = email.toLowerCase().trim();
-    if (name.length < 2) return { error: 'Ingresa tu nombre completo' };
-    if (!email) return { error: 'Ingresa un correo o teléfono' };
-    if (ADMIN_USERS.find(x => x.user.toLowerCase() === email)) return { error: 'Ese correo ya está en uso' };
-    const users = this.users();
-    if (users.find(u => u.email === email)) return { error: 'Ese correo ya está registrado' };
-    const u = { id: Date.now(), name, email, password: hash(pass), role: 'user', createdAt: new Date().toISOString() };
-    users.push(u); this.save(users);
-    return { ok: true, user: u };
-  },
-  login(email, pass) {
-    email = email.toLowerCase().trim();
-    const adm = ADMIN_USERS.find(x => x.user.toLowerCase() === email && x.pass === pass);
-    if (adm) {
-      Admin.login(adm.user, pass);
-      return { ok: true, user: { name: adm.name, email: adm.user, role: 'admin', createdAt: new Date().toISOString() }, isAdmin: true };
-    }
-    const u = this.users().find(x => x.email === email);
-    if (!u) return { error: 'No existe una cuenta con ese correo' };
-    if (u.password !== hash(pass)) return { error: 'Contraseña incorrecta' };
-    return { ok: true, user: u };
-  }
-};
-
 function switchAuthTab(tab) {
   $$('.auth-form').forEach(f => f.classList.toggle('active', f.dataset.form === tab));
   $('authTitle').textContent = tab === 'login' ? 'Iniciar sesión' : 'Crear cuenta';
@@ -1542,21 +1640,25 @@ function switchAuthTab(tab) {
 
 $$('[data-goto]').forEach(b => b.addEventListener('click', () => switchAuthTab(b.dataset.goto)));
 
-$('loginForm').addEventListener('submit', e => {
+$('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const r = Auth.login($('loginEmail').value, $('loginPassword').value);
+  const email = $('loginEmail').value;
+  const pass = $('loginPassword').value;
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  const r = await Auth.login(email, pass);
+  btn.disabled = false;
   if (r.ok) {
-    Auth.set(r.user); UI.mo(D.loginM, 0);
+    UI.mo(D.loginM, 0);
     updateAdminUI();
-    if (r.isAdmin) UI.toast(`👑 Bienvenido ${r.user.name}`);
-    else UI.toast(`¡Bienvenido, ${r.user.name.split(' ')[0]}!`);
+    UI.toast(`¡Bienvenido, ${(St.profile?.display_name || 'usuario').split(' ')[0]}!`);
   } else {
     $('loginError').textContent = r.error;
     $('loginError').classList.add('on');
   }
 });
 
-$('registerForm').addEventListener('submit', e => {
+$('registerForm').addEventListener('submit', async e => {
   e.preventDefault();
   const name = $('regName').value.trim();
   const email = $('regEmail').value.trim();
@@ -1566,11 +1668,14 @@ $('registerForm').addEventListener('submit', e => {
     $('regError').textContent = 'Las contraseñas no coinciden';
     $('regError').classList.add('on'); return;
   }
-  const r = Auth.register(name, email, pass);
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  const r = await Auth.register(name, email, pass);
+  btn.disabled = false;
   if (r.ok) {
-    Auth.set(r.user); UI.mo(D.loginM, 0); updateAdminUI();
+    UI.mo(D.loginM, 0); updateAdminUI();
     $('registerForm').reset();
-    UI.toast(`¡Cuenta creada! ${r.user.name.split(' ')[0]}`);
+    UI.toast(`¡Cuenta creada! ${name.split(' ')[0]}`);
   } else {
     $('regError').textContent = r.error;
     $('regError').classList.add('on');
@@ -1579,12 +1684,8 @@ $('registerForm').addEventListener('submit', e => {
 
 $('openLoginBtn').addEventListener('click', () => {
   closeMenu();
-  if (Admin.isAdmin()) {
-    Profile.open();
-  } else {
-    switchAuthTab('login');
-    UI.mo(D.loginM, 1);
-  }
+  if (St.user) Profile.open();
+  else { switchAuthTab('login'); UI.mo(D.loginM, 1); }
 });
 $('closeLoginBtn').addEventListener('click', () => UI.mo(D.loginM, 0));
 D.loginM.addEventListener('click', e => { if (e.target === D.loginM) UI.mo(D.loginM, 0); });
@@ -1598,39 +1699,13 @@ const Recover = {
     [1, 2, 3].forEach(i => $('recErr' + i)?.classList.remove('on'));
   },
   err(n, msg) { $('recErr' + n).textContent = msg; $('recErr' + n).classList.add('on'); },
-  send(email) {
+  async send(email) {
     email = email.toLowerCase().trim();
-    if (!email) return this.err(1, 'Ingresa tu correo o teléfono');
-    const user = Auth.users().find(u => u.email === email);
-    if (!user) return this.err(1, 'No existe una cuenta con ese correo');
-    const code = this.gen();
-    this.data = { email, code, exp: Date.now() + 600000 };
-    const txt = `🔐 Recuperar contraseña\n\nUsuario: ${user.name}\nCorreo: ${email}\nCódigo: *${code}*\n\nVálido 10 min.`;
-    WA.open(CFG.WA, txt);
-    this.step(2);
-    $('recCode').value = '';
-    setTimeout(() => $('recCode').focus(), 200);
-  },
-  verify(input) {
-    if (!this.data.code) return this.err(2, 'Solicita un código primero');
-    if (Date.now() > this.data.exp) return this.err(2, 'El código expiró');
-    if (input.trim() !== this.data.code) return this.err(2, 'Código incorrecto');
-    this.step(3);
-    $('recNewPass').value = ''; $('recNewPass2').value = '';
-    setTimeout(() => $('recNewPass').focus(), 200);
-  },
-  save(pass, pass2) {
-    if (pass.length < 6) return this.err(3, 'Mínimo 6 caracteres');
-    if (pass !== pass2) return this.err(3, 'Las contraseñas no coinciden');
-    const users = Auth.users();
-    const u = users.find(x => x.email === this.data.email);
-    if (!u) return this.err(3, 'Usuario no encontrado');
-    u.password = hash(pass); Auth.save(users);
-    this.data = { email: '', code: '', exp: 0 };
+    if (!email) return this.err(1, 'Ingresa tu correo');
+    const r = await Auth.resetPassword(email);
+    if (r.error) return this.err(1, r.error);
     UI.mo(D.recoverM, 0);
-    UI.toast('✅ Contraseña actualizada');
-    this.step(1);
-    $('recStep1').reset();
+    UI.toast('📧 Revisa tu correo para restablecer');
   }
 };
 
@@ -1643,60 +1718,62 @@ $('forgotBtn').addEventListener('click', () => {
 $('closeRecoverBtn').addEventListener('click', () => UI.mo(D.recoverM, 0));
 D.recoverM.addEventListener('click', e => { if (e.target === D.recoverM) UI.mo(D.recoverM, 0); });
 $('recStep1').addEventListener('submit', e => { e.preventDefault(); Recover.send($('recEmail').value); });
-$('recStep2').addEventListener('submit', e => { e.preventDefault(); Recover.verify($('recCode').value); });
-$('recStep3').addEventListener('submit', e => { e.preventDefault(); Recover.save($('recNewPass').value, $('recNewPass2').value); });
-$('recResend').addEventListener('click', () => Recover.data.email ? Recover.send(Recover.data.email) : Recover.step(1));
 
 const Profile = {
   open() {
-    const isAdmin = Admin.isAdmin();
-    const s = Auth.session();
-    if (!isAdmin && !s) { switchAuthTab('login'); UI.mo(D.loginM, 1); return; }
+    if (!St.user) { switchAuthTab('login'); UI.mo(D.loginM, 1); return; }
 
-    const name = isAdmin ? Admin.name() : s.name;
-    const email = isAdmin ? '(admin)' : s.email;
+    const name = St.profile?.display_name || St.user.email.split('@')[0];
+    const email = St.user.email;
 
     $('profileAvatar').textContent = (name || '?').charAt(0).toUpperCase();
-    $('profileName').textContent = name || 'Usuario';
-    $('profileEmail').textContent = email || '—';
+    $('profileName').textContent = name;
+    $('profileEmail').textContent = email;
 
     const orders = LS.get('aem_orders');
-    $('statOrders').textContent = orders.length;
+    const myOrders = orders.filter(o => !o.userEmail || o.userEmail === email);
+    $('statOrders').textContent = myOrders.length;
     $('statCart').textContent = St.cart.reduce((sum, i) => sum + i.quantity, 0);
-    $('statSince').textContent = isAdmin ? 'ADMIN' : (s.createdAt ? new Date(s.createdAt).toLocaleDateString('es-VE', { month: 'short', year: '2-digit' }) : '—');
+    $('statSince').textContent = St.user.created_at
+      ? new Date(St.user.created_at).toLocaleDateString('es-VE', { month: 'short', year: '2-digit' })
+      : '—';
 
     UI.mo($('profileModal'), 1);
   },
   close() { UI.mo($('profileModal'), 0); },
 
   edit() {
-    if (Admin.isAdmin()) { UI.toast('Admin no editable aquí', 'err'); return; }
-    const s = Auth.session(); if (!s) return;
-    $('editName').value = s.name || '';
+    if (!St.user) return;
+    $('editName').value = St.profile?.display_name || '';
     UI.mo($('profileModal'), 0);
     setTimeout(() => UI.mo($('editProfileModal'), 1), 200);
   },
 
-  save(name) {
+  async save(name) {
     name = name.trim();
     if (name.length < 2) { UI.toast('Nombre muy corto', 'err'); return; }
-    const s = Auth.session(); if (!s) return;
-    s.name = name;
-    Auth.set(s);
-    const users = Auth.users();
-    const u = users.find(x => x.email === s.email);
-    if (u) { u.name = name; Auth.save(users); }
-    UI.mo($('editProfileModal'), 0);
-    updateAdminUI();
-    UI.toast('✅ Nombre actualizado');
+    if (!St.user) return;
+    try {
+      const { error } = await SB
+        .from('profiles')
+        .update({ display_name: name })
+        .eq('id', St.user.id);
+      if (error) throw error;
+      St.profile.display_name = name;
+      UI.mo($('editProfileModal'), 0);
+      updateAdminUI();
+      UI.toast('✅ Nombre actualizado');
+    } catch (e) {
+      UI.toast('Error: ' + e.message, 'err');
+    }
   },
 
   orders() {
     UI.mo($('profileModal'), 0);
-    const s = Auth.session();
+    const email = St.user?.email;
     let orders = LS.get('aem_orders').slice().reverse();
-    if (s && !Admin.isAdmin()) {
-      orders = orders.filter(o => !o.userEmail || o.userEmail === s.email);
+    if (email) {
+      orders = orders.filter(o => !o.userEmail || o.userEmail === email);
     }
     const body = $('ordersBody');
     if (!orders.length) {
@@ -1728,9 +1805,8 @@ const Profile = {
   },
 
   logout() {
-    UI.ask('¿Cerrar sesión?', () => {
-      sessionStorage.removeItem('aem_session');
-      Admin.logout();
+    UI.ask('¿Cerrar sesión?', async () => {
+      await Auth.logout();
       UI.mo($('profileModal'), 0);
       updateAdminUI();
       updateUserButton();
