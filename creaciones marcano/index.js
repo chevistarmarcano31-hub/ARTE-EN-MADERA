@@ -1,13 +1,12 @@
+/*javascript/*
 /* ═══════════════════════════════════════════════════════════
-   ARTE EN MADERA · Lógica principal (versión final con reseñas)
+   ARTE EN MADERA · Lógica principal (versión final)
    ═══════════════════════════════════════════════════════════ */
 (() => {
 'use strict';
 
 /* ══════ ⚙️ CONFIGURACIÓN ══════ */
 const CFG = {
-  BIN_ID:  '6abe8e4aac6210605a09b465',
-  API_KEY: '$2a$10$AlLj3z3zOwSWHpB2Z2w5sOFNphO62QiI98H.8pH92O0R3Wuy3kG4K',
   WA:      '584269899285',
   SYNC_MS: 30000
 };
@@ -15,7 +14,7 @@ const CFG = {
 /* ══════ 👑 USUARIOS ADMIN ══════ */
 const ADMIN_USERS = [
   { user: 'ROOT',            pass: 'root2024',   name: 'ROOT' },
-  { user: 'ADMIN',           pass: 'admin2024',  name: 'Admin' },
+  { user: 'ADMIN',           pass: 'admin2024',  name: 'admin' },
   { user: 'JOSE_MARCANO_48', pass: 'jose2024',   name: 'José Marcano' }
 ];
 
@@ -74,44 +73,22 @@ const effectiveTags = p => {
 };
 
 const DEMO = [
-  {
-    id: 'demo-1', title: 'Mesa de Comedor en Roble', category: 'mesa',
-    price: 320, oldPrice: 400, material: 'Roble macizo',
-    measures: '180 × 90 × 75 cm',
-    shipping: 'Envío gratis en Península de Macanao',
-    description: 'Mesa de comedor tallada a mano, acabado natural con barniz protector. Pieza única.',
-    tags: ['destacado', 'oferta'], available: true,
-    image: 'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&q=80',
-    images: ['https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&q=80']
+    {
+    id: 'demo-1',
+    title: 'Mesa de Playa Plegable',
+    category: 'decoracion',
+    price: 45,
+    oldPrice: 60,
+    material: 'Pino tratado',
+    measures: '60 × 40 × 25 cm',
+    shipping: 'Envío a todo el país',
+    description: 'Mesa plegable ideal para la playa, camping o el hogar. Con porta-vasos integrado para 2 bebidas. Fácil de transportar.',
+    tags: ['nuevo', 'oferta', 'destacado'],
+    available: true,
+    image: 'mesa-playa.jpg',
+    images: ['mesa-playa.jpg']
   },
-  {
-    id: 'demo-2', title: 'Juego de 4 Sillas Rústicas', category: 'silla',
-    price: 180, material: 'Pino tratado',
-    measures: '45 × 45 × 90 cm (c/u)',
-    shipping: 'Envío local',
-    description: 'Set de 4 sillas individuales con asiento de madera pulida y respaldo alto.',
-    tags: ['nuevo'], available: true,
-    image: 'https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80',
-    images: ['https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80']
-  },
-  {
-    id: 'demo-3', title: 'Tabla de Cocina Artesanal', category: 'cocina',
-    price: 28, oldPrice: 40, material: 'Cedro',
-    measures: '40 × 25 × 2 cm', shipping: 'Envío nacional',
-    description: 'Tabla de cortar con acabado alimentario y grabado a mano.',
-    tags: ['oferta', 'destacado'], available: true,
-    image: 'https://images.unsplash.com/photo-1594224457860-23ea0db00aaf?w=800&q=80',
-    images: ['https://images.unsplash.com/photo-1594224457860-23ea0db00aaf?w=800&q=80']
-  },
-  {
-    id: 'demo-4', title: 'Espejo con Marco de Madera', category: 'decoracion',
-    price: 95, material: 'Samán', measures: '60 × 90 cm',
-    shipping: 'Envío gratis',
-    description: 'Espejo decorativo con marco tallado a mano, ideal para recibidores.',
-    tags: ['nuevo'], available: true,
-    image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80',
-    images: ['https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80']
-  }
+
 ];
 
 const loadCropper = () => new Promise((resolve, reject) => {
@@ -135,6 +112,7 @@ const St = {
   cropper: null, files: [], editId: null,
   cat: 'all', tag: null, q: '',
   _cb: null, _lastRenderKey: '',
+  _lastRecentKey: '', _lastFavKey: '',
   recent: [],
   favs: [],
   reviews: {}
@@ -174,31 +152,32 @@ const Admin = {
 
 /* ══════ Cloud sync ══════ */
 const Cloud = {
-  on: !CFG.BIN_ID.includes('TU_') && !CFG.API_KEY.includes('TU_'),
+  config: window.SUPABASE_CONFIG,
+  on: Boolean(window.SUPABASE_CONFIG?.url && window.SUPABASE_CONFIG?.anonKey),
   busy: false,
   _lastKey: '',
   async pull() {
-    if (!this.on || this.busy) return;
+    if (!this.on || this.busy || !navigator.onLine) return;
     this.busy = true;
     try {
-      const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}/latest`, {
-        headers: { 'X-Master-Key': CFG.API_KEY }
+      const r = await fetch(`${this.config.url}/rest/v1/products?select=id,data&order=created_at.asc`, {
+        headers: {
+          apikey: this.config.anonKey,
+          Authorization: `Bearer ${this.config.anonKey}`
+        }
       });
       if (!r.ok) {
         const txt = await r.text();
         console.error('☁️ PULL falló:', r.status, txt);
         throw new Error('HTTP ' + r.status);
       }
-      const remote = (await r.json()).record?.products || [];
+      const rows = await r.json();
+      const remote = Array.isArray(rows)
+        ? rows.map(row => ({ ...(row.data || {}), id: row.id }))
+        : [];
 
-      if (!remote.length && St.prod.length) {
-        console.log('☁️ Nube vacía → subiendo', St.prod.length, 'productos…');
-        await this.push(St.prod);
-        return;
-      }
-
-      const key = remote.map(p => p.id).join(',');
-      if (key !== this._lastKey && remote.length) {
+      const key = JSON.stringify(remote);
+      if (key !== this._lastKey) {
         this._lastKey = key;
         normalizeProducts(remote);
         St.prod = remote;
@@ -206,33 +185,13 @@ const Cloud = {
         St._lastRenderKey = '';
         render();
         renderRecent();
-        console.log('☁️ Productos actualizados:', remote.length);
+        console.log('☁️ Productos actualizados desde la nube:', remote.length);
       }
-    } catch (e) {
-      console.error('☁️ PULL error:', e.message);
-    }
+    } catch (e) { console.warn('☁️ pull:', e.message); }
     finally { this.busy = false; }
   },
-  async push(products) {
-    if (!this.on) return;
-    try {
-      console.log('☁️ Subiendo', products.length, 'productos…');
-      const r = await fetch(`https://api.jsonbin.io/v3/b/${CFG.BIN_ID}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-Master-Key': CFG.API_KEY },
-        body: JSON.stringify({ products })
-      });
-      if (!r.ok) {
-        const txt = await r.text();
-        console.error('☁️ PUSH falló:', r.status, txt);
-        UI.toast('Error al guardar en la nube: ' + r.status, 'err');
-        return;
-      }
-      console.log('✅ Subidos a la nube:', products.length);
-    } catch (e) {
-      console.error('☁️ PUSH error de red:', e.message);
-      UI.toast('Sin conexión a la nube', 'err');
-    }
+  push(products) {
+    console.warn('☁️ Los productos se administran desde el panel de Supabase.', products.length);
   }
 };
 
@@ -288,7 +247,15 @@ const Recent = {
       return Array.isArray(arr) ? arr : [];
     } catch { return []; }
   },
-  save() { try { localStorage.setItem(RECENT_KEY, JSON.stringify(St.recent)); } catch {} },
+  save() {
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(St.recent)); } catch {}
+    const c1 = $('histCount');
+    if (c1) c1.textContent = St.recent.length;
+    const c2 = $('histCountM');
+    if (c2) c2.textContent = St.recent.length;
+    const c3 = $('udHistCount');
+    if (c3) c3.textContent = St.recent.length;
+  },
   add(id) {
     St.recent = St.recent.filter(x => String(x) !== String(id));
     St.recent.unshift(String(id));
@@ -318,8 +285,12 @@ const Favs = {
   },
   save() {
     try { localStorage.setItem(FAV_KEY, JSON.stringify(St.favs)); } catch {}
-    const c = $('favCount');
-    if (c) c.textContent = St.favs.length;
+    const c1 = $('favCount');
+    const c2 = $('favCountM');
+    const c3 = $('udFavCount');
+    if (c1) c1.textContent = St.favs.length;
+    if (c2) c2.textContent = St.favs.length;
+    if (c3) c3.textContent = St.favs.length;
   },
   has(id) { return St.favs.some(x => String(x) === String(id)); },
   toggle(id) {
@@ -353,9 +324,7 @@ const Reviews = {
   save() {
     try { localStorage.setItem(REVIEW_KEY, JSON.stringify(St.reviews)); } catch {}
   },
-  forProduct(id) {
-    return St.reviews[String(id)] || [];
-  },
+  forProduct(id) { return St.reviews[String(id)] || []; },
   add(id, name, stars, text) {
     const sid = String(id);
     if (!St.reviews[sid]) St.reviews[sid] = [];
@@ -381,9 +350,7 @@ const Reviews = {
     const sum = list.reduce((s, r) => s + (+r.stars || 0), 0);
     return Math.round((sum / list.length) * 10) / 10;
   },
-  count(id) {
-    return this.forProduct(id).length;
-  },
+  count(id) { return this.forProduct(id).length; },
   starsHTML(avg) {
     const full = Math.floor(avg);
     const half = (avg - full) >= 0.5;
@@ -420,7 +387,78 @@ const WA = {
   }
 };
 
-/* ══════ UI según admin ══════ */
+/* ══════ Botón de usuario + dropdown ══════ */
+function updateUserButton() {
+  const btn = $('userBtn');
+  const drop = $('userDrop');
+  const header = $('udHeader');
+  if (!btn || !drop || !header) return;
+
+  const isAdmin = Admin.isAdmin();
+  const s = Auth.session();
+
+  if (isAdmin) {
+    btn.innerHTML = '<i class="fas fa-user-shield"></i>';
+    btn.classList.add('has-session');
+    btn.setAttribute('aria-label', 'Admin');
+  } else if (s) {
+    btn.innerHTML = '<i class="fas fa-user-check"></i>';
+    btn.classList.add('has-session');
+    btn.setAttribute('aria-label', s.name);
+  } else {
+    btn.innerHTML = '<i class="fas fa-user"></i>';
+    btn.classList.remove('has-session');
+    btn.setAttribute('aria-label', 'Iniciar sesión');
+  }
+
+  if (isAdmin) {
+    const adminName = Admin.name() || 'Admin';
+    header.innerHTML = `
+      <div class="ud-avatar">${adminName.charAt(0).toUpperCase()}</div>
+      <div class="ud-user-info">
+        <b>${esc(adminName)} <span class="admin-badge">ADMIN</span></b>
+        <small>Panel de administrador</small>
+      </div>`;
+  } else if (s) {
+    header.innerHTML = `
+      <div class="ud-avatar">${(s.name || '?').charAt(0).toUpperCase()}</div>
+      <div class="ud-user-info">
+        <b>${esc(s.name)}</b>
+        <small>${esc(s.email)}</small>
+      </div>`;
+  } else {
+    header.innerHTML = `
+      <div class="ud-avatar">?</div>
+      <div class="ud-user-info">
+        <b>Invitado</b>
+        <small>Inicia sesión para más opciones</small>
+      </div>`;
+  }
+
+  const favC = $('udFavCount');
+  const histC = $('udHistCount');
+  if (favC) favC.textContent = St.favs.length;
+  if (histC) histC.textContent = St.recent.length;
+}
+
+function openUserDrop() {
+  const drop = $('userDrop');
+  const btn = $('userBtn');
+  if (!drop || !btn) return;
+  updateUserButton();
+  drop.classList.add('open');
+  btn.setAttribute('aria-expanded', 'true');
+}
+
+function closeUserDrop() {
+  const drop = $('userDrop');
+  const btn = $('userBtn');
+  if (!drop || !btn) return;
+  drop.classList.remove('open');
+  btn.setAttribute('aria-expanded', 'false');
+}
+
+/* ══════ Actualizar toda la UI según admin ══════ */
 function updateAdminUI() {
   const isAdmin = Admin.isAdmin();
   document.body.classList.toggle('admin-mode', isAdmin);
@@ -442,6 +480,7 @@ function updateAdminUI() {
 
   render();
   renderRecent();
+  updateUserButton();
 }
 
 /* ══════ Render ══════ */
@@ -462,7 +501,10 @@ function render() {
   });
 
   const key = St.cat + '|' + St.tag + '|' + St.q + '|' + (isAdmin ? 'A' : 'U') + '|' +
-              list.map(p => p.id + (isOut(p) ? '0' : '1')).join(',');
+              list.map(p => [
+                p.id, p.title, p.category, p.price, p.oldPrice || '',
+                p.available !== false, (p.tags || []).join(',')
+              ].join(':')).join(',');
   if (key === St._lastRenderKey) return;
   St._lastRenderKey = key;
 
@@ -552,6 +594,11 @@ function renderRecent() {
   const items = St.recent
     .map(id => St.prod.find(p => String(p.id) === String(id)))
     .filter(Boolean);
+  const key = St.recent.join(',') + '|' + St.favs.join(',') + '|' +
+    (Admin.isAdmin() ? 'A' : 'U') + '|' +
+    St.prod.map(p => `${p.id}:${p.available !== false}:${p.price}:${p.oldPrice || ''}`).join(',');
+  if (key === St._lastRecentKey) return;
+  St._lastRecentKey = key;
 
   if (!items.length) {
     sec.style.display = 'none';
@@ -569,6 +616,11 @@ function renderFavs() {
   const items = St.favs
     .map(id => St.prod.find(p => String(p.id) === String(id)))
     .filter(Boolean);
+  const key = St.favs.join(',') + '|' + St.recent.join(',') + '|' +
+    (Admin.isAdmin() ? 'A' : 'U') + '|' +
+    St.prod.map(p => `${p.id}:${p.available !== false}:${p.price}:${p.oldPrice || ''}`).join(',');
+  if (key === St._lastFavKey) return;
+  St._lastFavKey = key;
 
   if (!items.length) {
     grid.innerHTML = `
@@ -584,7 +636,6 @@ function renderFavs() {
   grid.replaceChildren(frag);
 }
 
-/* ══════ Detalle ══════ */
 const Detail = {
   p: null, idx: 0,
   open(id) {
@@ -683,7 +734,6 @@ const Detail = {
   }
 };
 
-/* ══════ Modal producto ══════ */
 function openModal(p = null) {
   if (!Admin.isAdmin()) { UI.toast('Solo administradores', 'err'); return; }
   St.editId = p?.id ?? null;
@@ -733,7 +783,6 @@ async function processImg() {
   r.readAsDataURL(f);
 }
 
-/* ══════ Modal reseñas ══════ */
 let _reviewProductId = null;
 let _reviewStars = 5;
 
@@ -825,17 +874,14 @@ function updateStarInput() {
   });
 }
 
-/* ══════ Fallback DEMO ══════ */
 function useDemoIfEmpty() {
   if (St.prod.length > 0) return;
   St.prod = DEMO.slice();
   LS.set('aem_products', St.prod);
   St._lastRenderKey = '';
   render();
-  console.log('🌱 Cargados 4 productos demo');
 }
 
-/* ══════ Init ══════ */
 function init() {
   try {
     Theme.init();
@@ -853,12 +899,14 @@ function init() {
     St.favs = Favs.load();
     St.reviews = Reviews.load();
     Favs.save();
+    Recent.save();
 
     render();
     renderCart();
     renderRecent();
     renderFavs();
     updateAdminUI();
+    updateUserButton();
 
     const syncOferta = () => {
       const price = +$('pPrice').value || 0;
@@ -899,7 +947,6 @@ function init() {
   }
 }
 
-/* ══════ Guardar producto ══════ */
 D.form.addEventListener('submit', e => {
   e.preventDefault();
   if (!Admin.isAdmin()) { UI.toast('Solo administradores', 'err'); return; }
@@ -951,7 +998,6 @@ D.form.addEventListener('submit', e => {
   UI.toast(wasEdit ? 'Actualizado' : 'Agregado');
 });
 
-/* ══════ Carrito ══════ */
 function addCart(id) {
   const p = St.prod.find(x => String(x.id) === String(id));
   if (!p) return;
@@ -1017,7 +1063,6 @@ function renderCart() {
 const openCart  = () => { D.cart.classList.add('open'); $('cartBackdrop').classList.add('on'); document.body.style.overflow = 'hidden'; };
 const closeCart = () => { D.cart.classList.remove('open'); $('cartBackdrop').classList.remove('on'); document.body.style.overflow = ''; };
 
-/* ══════ Delegación grid ══════ */
 D.grid.addEventListener('click', e => {
   const card = e.target.closest('.card'); if (!card) return;
   const id = card.dataset.id;
@@ -1030,7 +1075,6 @@ D.grid.addEventListener('click', e => {
       openReviewModal(b.dataset.id || id);
       return;
     }
-
     if (a === 'fav') {
       const now = Favs.toggle(id);
       b.classList.toggle('on', now);
@@ -1068,8 +1112,7 @@ D.grid.addEventListener('click', e => {
         St.favs = St.favs.filter(x => String(x) !== String(id));
         St.recent = St.recent.filter(x => String(x) !== String(id));
         delete St.reviews[String(id)];
-        Reviews.save();
-        Favs.save(); Recent.save(); Save.products();
+        Reviews.save(); Favs.save(); Recent.save(); Save.products();
         render(); renderRecent(); renderFavs();
         UI.toast('Eliminado', 'err');
       });
@@ -1080,7 +1123,6 @@ D.grid.addEventListener('click', e => {
   if (e.target.closest('.ci') || e.target.closest('.cb2 h3')) Detail.open(id);
 });
 
-/* ══════ Delegación recientes ══════ */
 const recentGrid = $('recentGrid');
 if (recentGrid) {
   recentGrid.addEventListener('click', e => {
@@ -1111,7 +1153,6 @@ if (recentGrid) {
   });
 }
 
-/* ══════ Delegación favoritos ══════ */
 const favGrid = $('favGrid');
 if (favGrid) {
   favGrid.addEventListener('click', e => {
@@ -1148,7 +1189,6 @@ if (favGrid) {
   });
 }
 
-/* ══════ Delegación carrito ══════ */
 D.cartItems.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const id = b.closest('.cit').dataset.id, a = b.dataset.a;
@@ -1159,7 +1199,6 @@ D.cartItems.addEventListener('click', e => {
   Save.cart(); renderCart();
 });
 
-/* ══════ Imágenes ══════ */
 D.prev.addEventListener('click', e => {
   const b = e.target.closest('button[data-i]'); if (!b) return;
   St.imgs.splice(+b.dataset.i, 1); renderPrev();
@@ -1194,7 +1233,6 @@ $('applyCropBtn').addEventListener('click', () => {
   })
 );
 
-/* ══════ Modales ══════ */
 $('openAddProductBtn').addEventListener('click', () => openModal());
 ['closeProductModal', 'cancelProductBtn'].forEach(id => $(id).addEventListener('click', () => UI.mo(D.modal, 0)));
 D.modal.addEventListener('click', e => { if (e.target === D.modal) UI.mo(D.modal, 0); });
@@ -1207,7 +1245,78 @@ $('confirmActionBtn').addEventListener('click', () => {
 });
 D.confirm.addEventListener('click', e => { if (e.target === D.confirm) UI.mo(D.confirm, 0); });
 
-/* ══════ Favoritos modal ══════ */
+/* ══════ Dropdown de usuario ══════ */
+$('userBtn')?.addEventListener('click', e => {
+  e.stopPropagation();
+  const drop = $('userDrop');
+  if (drop?.classList.contains('open')) closeUserDrop();
+  else openUserDrop();
+});
+
+document.addEventListener('click', e => {
+  const wrap = $('userDropWrap');
+  if (wrap && !wrap.contains(e.target)) closeUserDrop();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeUserDrop();
+});
+
+$('udProfileBtn')?.addEventListener('click', () => {
+  closeUserDrop();
+  if (Admin.isAdmin() || Auth.session()) Profile.open();
+  else { switchAuthTab('login'); UI.mo(D.loginM, 1); }
+});
+
+$('udOrdersBtn')?.addEventListener('click', () => {
+  closeUserDrop();
+  if (Admin.isAdmin() || Auth.session()) Profile.orders();
+  else { switchAuthTab('login'); UI.mo(D.loginM, 1); }
+});
+
+$('udFavBtn')?.addEventListener('click', () => {
+  closeUserDrop();
+  renderFavs();
+  UI.mo($('favModal'), 1);
+});
+
+$('udHistBtn')?.addEventListener('click', () => {
+  closeUserDrop();
+  const sec = $('recientes');
+  if (sec && sec.style.display !== 'none') {
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else {
+    UI.toast('Aún no has visto ningún producto', 'err');
+  }
+});
+
+$('udLogoutBtn')?.addEventListener('click', () => {
+  closeUserDrop();
+  const isAdmin = Admin.isAdmin();
+  const s = Auth.session();
+  if (!isAdmin && !s) {
+    UI.toast('No hay sesión activa', 'err');
+    return;
+  }
+  UI.ask('¿Cerrar sesión?', () => {
+    sessionStorage.removeItem('aem_session');
+    Admin.logout();
+    updateUserButton();
+    updateAdminUI();
+    UI.toast('Sesión cerrada');
+  });
+});
+
+/* ══════ Botones en header ══════ */
+$('histBtn')?.addEventListener('click', () => {
+  const sec = $('recientes');
+  if (sec && sec.style.display !== 'none') {
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else {
+    UI.toast('Aún no has visto ningún producto', 'err');
+  }
+});
+
 $('favBtn')?.addEventListener('click', () => {
   renderFavs();
   UI.mo($('favModal'), 1);
@@ -1222,7 +1331,27 @@ $('clearFavBtn')?.addEventListener('click', () => {
   });
 });
 
-/* ══════ Modal reseñas ══════ */
+/* ══════ Botón del menú móvil ══════ */
+$('histBtnM')?.addEventListener('click', () => {
+  closeMenu();
+  setTimeout(() => {
+    const sec = $('recientes');
+    if (sec && sec.style.display !== 'none') {
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      UI.toast('Aún no has visto ningún producto', 'err');
+    }
+  }, 200);
+});
+
+$('favBtnM')?.addEventListener('click', () => {
+  closeMenu();
+  setTimeout(() => {
+    renderFavs();
+    UI.mo($('favModal'), 1);
+  }, 200);
+});
+
 $('closeReviewModal')?.addEventListener('click', () => UI.mo($('reviewModal'), 0));
 $('reviewModal')?.addEventListener('click', e => {
   if (e.target === $('reviewModal')) UI.mo($('reviewModal'), 0);
@@ -1283,7 +1412,6 @@ $('revList')?.addEventListener('click', e => {
   });
 });
 
-/* ══════ Filtros ══════ */
 $('filters').addEventListener('click', e => {
   const b = e.target.closest('.f'); if (!b) return;
   $$('.f').forEach(x => x.classList.remove('on'));
@@ -1307,12 +1435,10 @@ $('searchClear').addEventListener('click', () => {
   render();
 });
 
-/* ══════ Carrito botones ══════ */
 $('cartBtn').addEventListener('click', openCart);
 $('closeCartBtn').addEventListener('click', closeCart);
 $('cartBackdrop').addEventListener('click', closeCart);
 
-/* ══════ Checkout ══════ */
 $('checkoutBtn').addEventListener('click', () => {
   if (!St.cart.length) { UI.toast('Carrito vacío', 'err'); return; }
   const hasOut = St.cart.some(i => {
@@ -1341,7 +1467,6 @@ $('checkoutBtn').addEventListener('click', () => {
   Save.cart(); renderCart(); closeCart();
 });
 
-/* ══════ WhatsApp modal ══════ */
 $('closeWaModal').addEventListener('click', () => UI.mo($('waModal'), 0));
 $('waModal').addEventListener('click', e => { if (e.target === $('waModal')) UI.mo($('waModal'), 0); });
 $('waCopyBtn').addEventListener('click', async () => {
@@ -1356,13 +1481,11 @@ $('waCopyBtn').addEventListener('click', async () => {
 $('waAppBtn').addEventListener('click', () => setTimeout(() => UI.mo($('waModal'), 0), 300));
 $('waWebBtn').addEventListener('click', () => setTimeout(() => UI.mo($('waModal'), 0), 300));
 
-/* ══════ Limpiar historial ══════ */
 $('clearRecentBtn')?.addEventListener('click', () => {
   Recent.clear();
   UI.toast('Historial limpiado');
 });
 
-/* ══════ Tema ══════ */
 const Theme = {
   init() {
     this.apply(localStorage.getItem('aem_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
@@ -1380,7 +1503,6 @@ const Theme = {
   }
 };
 
-/* ══════ Auth ══════ */
 const Auth = {
   users: () => LS.get('aem_users'),
   save: u => LS.set('aem_users', u),
@@ -1467,7 +1589,6 @@ $('openLoginBtn').addEventListener('click', () => {
 $('closeLoginBtn').addEventListener('click', () => UI.mo(D.loginM, 0));
 D.loginM.addEventListener('click', e => { if (e.target === D.loginM) UI.mo(D.loginM, 0); });
 
-/* ══════ Recuperar ══════ */
 const Recover = {
   data: { email: '', code: '', exp: 0 },
   gen() { return String(Math.floor(100000 + Math.random() * 900000)); },
@@ -1526,7 +1647,6 @@ $('recStep2').addEventListener('submit', e => { e.preventDefault(); Recover.veri
 $('recStep3').addEventListener('submit', e => { e.preventDefault(); Recover.save($('recNewPass').value, $('recNewPass2').value); });
 $('recResend').addEventListener('click', () => Recover.data.email ? Recover.send(Recover.data.email) : Recover.step(1));
 
-/* ══════ Perfil ══════ */
 const Profile = {
   open() {
     const isAdmin = Admin.isAdmin();
@@ -1613,6 +1733,7 @@ const Profile = {
       Admin.logout();
       UI.mo($('profileModal'), 0);
       updateAdminUI();
+      updateUserButton();
       UI.toast('Sesión cerrada');
     });
   }
@@ -1635,7 +1756,6 @@ $('editProfileForm').addEventListener('submit', e => {
 $('closeOrdersBtn').addEventListener('click', () => UI.mo($('ordersModal'), 0));
 $('ordersModal').addEventListener('click', e => { if (e.target === $('ordersModal')) UI.mo($('ordersModal'), 0); });
 
-/* ══════ Menú ══════ */
 const openMenu  = () => { D.nav.classList.add('open'); D.navOv.classList.add('on'); D.nav.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; };
 const closeMenu = () => { D.nav.classList.remove('open'); D.navOv.classList.remove('on'); D.nav.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; };
 
@@ -1658,12 +1778,12 @@ $$('#nav .sub a').forEach(a => {
 });
 
 $('cartBtnM').addEventListener('click', () => { closeMenu(); setTimeout(openCart, 200); });
+
 $$('#nav .dr-menu a[href^="#"]').forEach(a => a.addEventListener('click', () => setTimeout(closeMenu, 150)));
 
-/* ══════ ESC ══════ */
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    closeCart(); closeMenu();
+    closeCart(); closeMenu(); closeUserDrop();
     [D.modal, D.confirm, D.cropM, D.loginM, D.recoverM, D.detailM,
      $('waModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'),
      $('favModal'), $('reviewModal')]
@@ -1674,7 +1794,6 @@ document.addEventListener('keydown', e => {
 $('closeDetailModal').addEventListener('click', () => Detail.close());
 D.detailM.addEventListener('click', e => { if (e.target === D.detailM) Detail.close(); });
 
-/* ══════ Arrancar ══════ */
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', init);
 } else {

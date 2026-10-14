@@ -40,14 +40,64 @@
         <img src="logo.png" alt="Arte en Madera" width="56" height="56">
         <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
       </a>
+
       <div class="hda">
+        <!-- Vistos recientemente -->
+        <button id="histBtn" class="ic" aria-label="Vistos recientemente">
+          <i class="fas fa-history"></i><span id="histCount" class="cnt">0</span>
+        </button>
+
+        <!-- Favoritos -->
         <button id="favBtn" class="ic" aria-label="Favoritos">
           <i class="fas fa-heart"></i><span id="favCount" class="cnt">0</span>
         </button>
+
+        <!-- Tema -->
         <button id="themeBtn" class="ic" aria-label="Cambiar tema"><i class="fas fa-moon"></i></button>
+
+        <!-- Carrito -->
         <button id="cartBtn" class="ic" aria-label="Carrito">
           <i class="fas fa-shopping-cart"></i><span id="cartCount" class="cnt">0</span>
         </button>
+
+        <!-- Usuario (dropdown) -->
+        <div class="user-dropdown-wrap" id="userDropWrap">
+          <button id="userBtn" class="ic" aria-label="Mi cuenta" aria-haspopup="true" aria-expanded="false">
+            <i class="fas fa-user"></i>
+          </button>
+
+          <div class="user-dropdown" id="userDrop" role="menu">
+            <div class="ud-header" id="udHeader"></div>
+
+            <div class="ud-menu">
+              <button type="button" class="ud-item" id="udProfileBtn">
+                <i class="fas fa-user-circle"></i> Mi perfil
+              </button>
+              <button type="button" class="ud-item" id="udOrdersBtn">
+                <i class="fas fa-receipt"></i> Mis pedidos
+              </button>
+
+              <div class="ud-sep"></div>
+
+              <button type="button" class="ud-item" id="udFavBtn">
+                <i class="fas fa-heart"></i> Favoritos
+                <span class="ud-badge" id="udFavCount">0</span>
+              </button>
+              <button type="button" class="ud-item" id="udHistBtn">
+                <i class="fas fa-history"></i> Vistos recientemente
+                <span class="ud-badge" id="udHistCount">0</span>
+              </button>
+
+              <div class="ud-sep"></div>
+
+              <button type="button" class="ud-item ud-danger" id="udLogoutBtn">
+                <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Menú móvil -->
         <button id="menuToggle" class="ic menu-ic" aria-label="Menú"><i class="fas fa-bars"></i></button>
       </div>
     </div>
@@ -76,6 +126,12 @@
         </ul>
       </li>
       <li><a href="#nosotros"><i class="fas fa-book-open"></i> Nosotros</a></li>
+
+      <li class="sp"></li>
+
+      <li><button id="favBtnM" class="st" type="button"><i class="fas fa-heart"></i> Favoritos <span class="cnt2" id="favCountM">0</span></button></li>
+      <li><button id="histBtnM" class="st" type="button"><i class="fas fa-history"></i> Vistos recientemente <span class="cnt2" id="histCountM">0</span></button></li>
+
       <li class="sp"></li>
       <li><button id="openLoginBtn" class="st" type="button"><i class="fas fa-user"></i> Iniciar sesión</button></li>
       <li><button id="cartBtnM" class="st" type="button"><i class="fas fa-shopping-cart"></i> Carrito <span class="cnt2" id="cartCountM">0</span></button></li>
@@ -95,7 +151,7 @@
     <div class="htxt">
       <span class="bdg"><i class="fas fa-leaf"></i> Hecho a mano</span>
       <h1>Arte en <em>madera</em> para tu hogar</h1>
-      <p>Piezas únicas elaboradas por Enrique Marcano con maderas de alta calidad.</p>
+      <p>Piezas únicas elaboradas por Enrique Marcano con maderas nobles.</p>
       <div class="ac">
         <a href="#productos" class="btn hero-btn-primary">
           <i class="fas fa-shopping-bag"></i>
@@ -172,7 +228,7 @@
       <label>Precio *<input id="pPrice" type="number" step="0.01" min="0" required></label>
     </div>
     <div class="rw">
-      <label>Precio anterior <small class="hnt">si es mayor al precio, activa la oferta</small>
+      <label>Precio anterior <small class="hnt"></small>
         <input id="pOld" type="number" step="0.01" min="0">
       </label>
       <label>Imagen URL<input id="pUrl" type="url" placeholder="https://..."></label>
@@ -447,22 +503,22 @@
       </div>
       <p>Muebles y decoración en madera natural.</p>
       <div class="social-icons">
-        <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-        <a href="https://www.facebook.com/enriquejavier.marcanomarin?locale=es_LA" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-        <a href="#" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+        <a href="https://www.instagram.com/arte_en_madera18/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+        <a href="https://www.facebook.com/enriquejavier.marcanomarin?locale=es_LA" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a href="https://www.tiktok.com/@arte.en.madera.18?lang=es-419" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
       </div>
     </div>
     <div class="ft-contact">
       <h4>Contacto</h4>
       <p><i class="fas fa-user"></i> Enrique Marcano</p>
-      <p><i class="fas fa-phone"></i> <a href="tel:+584269899285">0426-9899285</a></p>
-      <p><i class="fas fa-envelope"></i> <a href="mailto:chevistarmarcano31@gmail.com">chevistarmarcano31@gmail.com</a></p>
+      <p><i class="fas fa-phone"></i> <a href="tel:+584269899285">0416-4961565</a></p>
       <p><i class="fas fa-map-marker-alt"></i> El Manglillo, Península de Macanao</p>
     </div>
   </div>
   <div class="cp">© 2018 Arte en Madera</div>
 </footer>
 
+<script src="supabase-config.js" defer></script>
 <script src="index.js" defer></script>
 </body>
 </html>
