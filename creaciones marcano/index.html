@@ -126,6 +126,7 @@
         </ul>
       </li>
       <li><a href="#nosotros"><i class="fas fa-book-open"></i> Nosotros</a></li>
+      <li><button id="quoteMenuBtn" class="st" type="button"><i class="fas fa-file-invoice-dollar"></i> Menú de cotización</button></li>
 
       <li class="sp"></li>
 
@@ -153,9 +154,9 @@
       <h1>Arte en <em>madera</em> para tu hogar</h1>
       <p>Piezas únicas elaboradas por Enrique Marcano con maderas nobles.</p>
       <div class="ac">
-        <a href="#productos" class="btn hero-btn-primary">
-          <i class="fas fa-shopping-bag"></i>
-          <span>Ver catálogo</span>
+        <a href="#" class="btn hero-btn-primary" id="heroQuoteBtn">
+          <i class="fas fa-file-invoice-dollar"></i>
+          <span>Hacer cotización</span>
         </a>
         <a href="#" id="heroRecentBtn" class="btn hero-btn-recent">
           <i class="fas fa-history"></i>
@@ -413,6 +414,37 @@
 </div></div>
 
 <!-- MODAL ELEGIR WHATSAPP -->
+<div class="mo" id="quoteMenuModal" aria-hidden="true">
+  <div class="mb sm quote-menu-mb">
+    <div class="hdle"></div>
+    <div class="mh">
+      <h2><i class="fas fa-file-invoice-dollar"></i> Menú de cotización</h2>
+      <button class="x" id="closeQuoteMenu" type="button"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="quote-menu-body">
+      <p>Elige una categoría y te ayudaremos a preparar tu presupuesto.</p>
+      <button class="quote-option" type="button" data-quote-category="Mesas">
+        <i class="fas fa-table"></i><span><b>Mesas</b><small>Comedor, auxiliares y exteriores</small></span><i class="fas fa-chevron-right"></i>
+      </button>
+      <button class="quote-option" type="button" data-quote-category="Sillas">
+        <i class="fas fa-chair"></i><span><b>Sillas</b><small>Individuales, juegos y bancos</small></span><i class="fas fa-chevron-right"></i>
+      </button>
+      <button class="quote-option" type="button" data-quote-category="Repisas y organizadores">
+        <i class="fas fa-layer-group"></i><span><b>Repisas y organizadores</b><small>Estantes, repisas y muebles auxiliares</small></span><i class="fas fa-chevron-right"></i>
+      </button>
+      <button class="quote-option" type="button" data-quote-category="Decoración">
+        <i class="fas fa-tree"></i><span><b>Decoración</b><small>Espejos, percheros y piezas decorativas</small></span><i class="fas fa-chevron-right"></i>
+      </button>
+      <button class="quote-option" type="button" data-quote-category="Diseño personalizado">
+        <i class="fas fa-ruler-combined"></i><span><b>Diseños personalizados</b><small>Medidas, acabados y proyectos a medida</small></span><i class="fas fa-chevron-right"></i>
+      </button>
+      <button class="quote-contact" id="quoteContactBtn" type="button">
+        <i class="fab fa-whatsapp"></i><span><b>Asesoría directa por WhatsApp</b><small>Presupuestos personalizados y dudas</small></span>
+      </button>
+    </div>
+  </div>
+</div>
+
 <div class="mo" id="waModal" aria-hidden="true">
   <div class="mb sm wa-mb">
     <div class="hdle"></div>
@@ -518,6 +550,7 @@
   <div class="cp">© 2018 Arte en Madera</div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
 <script src="supabase-config.js" defer></script>
 <script src="index.js" defer></script>
 </body>

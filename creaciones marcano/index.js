@@ -403,6 +403,15 @@ const WA = {
   }
 };
 
+function openQuoteMenu() {
+  UI.mo($('quoteMenuModal'), 1);
+}
+
+function requestQuote(category) {
+  UI.mo($('quoteMenuModal'), 0);
+  WA.open(CFG.WA, `Hola, quisiera solicitar una cotización de ${category}.\n\nProducto o idea: [escribir aquí]\nMedidas: [largo x ancho x alto]\nAcabado o color: [escribir aquí]\nCantidad: [escribir aquí]\n\n¿Podrían enviarme la descripción, disponibilidad, tiempo de elaboración y cotización final?\n\n📍 El Manglillo, Península de Macanao`);
+}
+
 /* ══════ 🔐 Auth con Supabase ══════ */
 const Auth = {
   async init() {
@@ -826,7 +835,7 @@ const Detail = {
     const btnAdd = $('detailAddBtn');
     if (btnAdd) btnAdd.addEventListener('click', () => addCart(p.id));
     $('detailWaBtn').addEventListener('click', () => {
-      WA.open(CFG.WA, `Hola, me interesa: ${title}\nPrecio: ${fp(p.price)}\n📍 El Manglillo, Península de Macanao`);
+      WA.open(CFG.WA, `Hola, quisiera cotizar el producto: ${title}\n\n¿Podrían indicarme el precio, disponibilidad y descripción?\nMedidas o acabados deseados: [escribir aquí]\nCantidad: [escribir aquí]\n\n📍 El Manglillo, Península de Macanao`);
     });
     const editBtn = $('detailEditBtn');
     if (editBtn) editBtn.addEventListener('click', () => { this.close(); openModal(p); });
@@ -1221,6 +1230,7 @@ D.grid.addEventListener('click', async e => {
       render(); renderRecent();
       return;
     }
+    if (a === 'cart') { addCart(id); return; }
     if (!St.isRoot) { UI.toast('Solo ROOT', 'err'); return; }
     if (a === 'toggle') {
       const p = St.prod.find(x => String(x.id) === String(id));
@@ -1251,7 +1261,6 @@ D.grid.addEventListener('click', async e => {
       });
       return;
     }
-    if (a === 'cart') { addCart(id); return; }
   }
   if (e.target.closest('.ci') || e.target.closest('.cb2 h3')) Detail.open(id);
 });
@@ -1566,6 +1575,10 @@ $('searchClear').addEventListener('click', () => {
 $('cartBtn').addEventListener('click', openCart);
 $('closeCartBtn').addEventListener('click', closeCart);
 $('cartBackdrop').addEventListener('click', closeCart);
+$('heroQuoteBtn')?.addEventListener('click', e => {
+  e.preventDefault();
+  openQuoteMenu();
+});
 
 $('checkoutBtn').addEventListener('click', () => {
   if (!St.cart.length) { UI.toast('Carrito vacío', 'err'); return; }
@@ -1597,6 +1610,14 @@ $('checkoutBtn').addEventListener('click', () => {
 
 $('closeWaModal').addEventListener('click', () => UI.mo($('waModal'), 0));
 $('waModal').addEventListener('click', e => { if (e.target === $('waModal')) UI.mo($('waModal'), 0); });
+$('closeQuoteMenu').addEventListener('click', () => UI.mo($('quoteMenuModal'), 0));
+$('quoteMenuModal').addEventListener('click', e => {
+  if (e.target === $('quoteMenuModal')) UI.mo($('quoteMenuModal'), 0);
+});
+$$('[data-quote-category]').forEach(b => {
+  b.addEventListener('click', () => requestQuote(b.dataset.quoteCategory));
+});
+$('quoteContactBtn').addEventListener('click', () => requestQuote('un diseño personalizado'));
 $('waCopyBtn').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(WA.pending.msg);
@@ -1854,6 +1875,10 @@ $$('#nav .sub a').forEach(a => {
 });
 
 $('cartBtnM').addEventListener('click', () => { closeMenu(); setTimeout(openCart, 200); });
+$('quoteMenuBtn').addEventListener('click', () => {
+  closeMenu();
+  setTimeout(openQuoteMenu, 200);
+});
 
 $$('#nav .dr-menu a[href^="#"]').forEach(a => a.addEventListener('click', () => setTimeout(closeMenu, 150)));
 
@@ -1861,7 +1886,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeCart(); closeMenu(); closeUserDrop();
     [D.modal, D.confirm, D.cropM, D.loginM, D.recoverM, D.detailM,
-     $('waModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'),
+     $('waModal'), $('quoteMenuModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'),
      $('favModal'), $('reviewModal')]
       .forEach(m => UI.mo(m, 0));
   }

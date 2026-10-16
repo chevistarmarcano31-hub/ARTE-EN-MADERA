@@ -327,6 +327,19 @@ header{background:transparent;box-shadow:none;padding-top:0}
 .mh{display:flex;justify-content:space-between;align-items:center;padding:.8rem 1.2rem 1rem;border-bottom:1px solid var(--soft);position:sticky;top:0;background:var(--c);z-index:2;border-radius:20px 20px 0 0}
 .mh h2{font-size:1.3rem;color:var(--md);font-family:var(--font-serif);letter-spacing:.005em}
 
+.quote-menu-body{padding:1.2rem;display:flex;flex-direction:column;gap:.65rem}
+.quote-menu-body>p{margin:0 0 .35rem;color:var(--mut);font-size:.9rem}
+.quote-option,.quote-contact{display:flex;align-items:center;gap:.8rem;width:100%;padding:.85rem 1rem;border:1.5px solid var(--bd);border-radius:14px;background:var(--card);text-align:left;color:var(--md);transition:background-color .2s,border-color .2s,transform .2s}
+.quote-option:hover,.quote-contact:hover{background:var(--soft);border-color:var(--g);transform:translateY(-1px)}
+.quote-option>i:first-child{width:28px;color:var(--g);font-size:1.15rem;text-align:center}
+.quote-option>i:last-child{margin-left:auto;color:var(--hint);font-size:.75rem}
+.quote-option span,.quote-contact span{display:flex;flex:1;flex-direction:column;gap:2px}
+.quote-option b,.quote-contact b{font-size:.9rem}
+.quote-option small,.quote-contact small{color:var(--hint);font-size:.75rem;font-weight:400}
+.quote-contact{margin-top:.35rem;background:#25d366;color:#fff;border-color:#25d366}
+.quote-contact:hover{background:#1fbd5b;border-color:#1fbd5b}
+.quote-contact>i:first-child{font-size:1.35rem}
+
 /* â•â•â•â•â•â•â• FORMULARIOS â•â•â•â•â•â•â• */
 .fm{display:flex;flex-direction:column;gap:1rem;padding:1.2rem 1.2rem 1.5rem}
 .fm label{display:flex;flex-direction:column;gap:.4rem;font-weight:600;font-size:.85rem;color:var(--md);font-family:var(--font-sans)}
