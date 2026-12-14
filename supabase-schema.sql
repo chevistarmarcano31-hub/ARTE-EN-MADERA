@@ -1,25 +1,17 @@
--- ═══════════════════════════════════════════════════════════
--- ARTE EN MADERA · Script completo de configuración Supabase
--- Ejecutar UNA sola vez en el SQL Editor de Supabase
--- ROOT users:
---   admin@holamundo.com              → ec45f3f9-7a32-42a8-9d08-e71255d77db5
---   chevistarmarcano31@gmail.com     → f560fcc5-9d64-44e3-9e7d-451b72d64992
---   enrique@holamundo.com            → ac0a3bea-425f-4918-ac64-47f84ef8fd24
--- ═══════════════════════════════════════════════════════════
+-- ============================================================
+-- ARTE EN MADERA - ESQUEMA COMPLETO DE SUPABASE
+-- Ejecutar este archivo completo en Supabase SQL Editor.
+-- Es seguro ejecutarlo varias veces.
+-- ============================================================
 
--- ─────────────────────────────────────────────
--- 1. TABLA DE PERFILES
--- ─────────────────────────────────────────────
+-- 1. TABLAS
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default '',
-  role text not null default 'client' check (role in ('client', 'root')),
+  role text not null default 'client',
   created_at timestamptz not null default now()
 );
 
--- ─────────────────────────────────────────────
--- 2. TABLA DE PRODUCTOS
--- ─────────────────────────────────────────────
 create table if not exists public.products (
   id text primary key,
   data jsonb not null check (jsonb_typeof(data) = 'object'),
@@ -27,24 +19,128 @@ create table if not exists public.products (
   updated_at timestamptz not null default now()
 );
 
--- ─────────────────────────────────────────────
--- 3. PRODUCTOS DEMO (opcional, se pueden borrar)
--- ─────────────────────────────────────────────
-insert into public.products (id, data)
-values
-  ('demo-2', '{"id":"demo-2","title":"Juego de 4 Sillas Rústicas","category":"silla","price":180,"oldPrice":null,"images":["https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80"],"image":"https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80","tags":["nuevo"],"available":true,"material":"Pino tratado","measures":"45 × 45 × 90 cm (c/u)","shipping":"Envío local","description":"Set de 4 sillas individuales con asiento de madera pulida y respaldo alto."}'),
-  ('demo-4', '{"id":"demo-4","title":"Espejo con Marco de Madera","category":"decoracion","price":95,"images":["https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80"],"image":"https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80","tags":["nuevo"],"available":true,"material":"Samán","measures":"60 × 90 cm","shipping":"Envío gratis","description":"Espejo decorativo con marco tallado a mano, ideal para recibidores."}')
+alter table public.profiles
+  add column if not exists display_name text,
+  add column if not exists role text,
+  add column if not exists created_at timestamptz;
+
+alter table public.profiles
+  alter column display_name set default '',
+  alter column role set default 'client',
+  alter column created_at set default now();
+
+update public.profiles
+set display_name = ''
+where display_name is null;
+
+update public.profiles
+set role = 'client'
+where role is null or role not in ('client', 'root');
+
+alter table public.profiles
+  alter column display_name set not null,
+  alter column role set not null;
+
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles
+  add constraint profiles_role_check check (role in ('client', 'root'));
+
+alter table public.products
+  add column if not exists id text,
+  add column if not exists data jsonb,
+  add column if not exists created_at timestamptz,
+  add column if not exists updated_at timestamptz;
+
+alter table public.products
+  alter column created_at set default now(),
+  alter column updated_at set default now();
+
+update public.products
+set updated_at = created_at
+where updated_at is null;
+
+alter table public.products
+  alter column data set not null,
+  alter column updated_at set not null;
+
+alter table public.products drop constraint if exists products_data_object_check;
+alter table public.products
+  add constraint products_data_object_check check (jsonb_typeof(data) = 'object');
+
+-- 2. FECHA DE ACTUALIZACION
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists products_set_updated_at on public.products;
+create trigger products_set_updated_at
+  before insert or update on public.products
+  for each row execute function public.set_updated_at();
+
+-- Impide que un usuario cambie su propio rol desde la API
+create or replace function public.prevent_profile_role_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if old.role is distinct from new.role and auth.uid() = old.id then
+    raise exception 'No puedes cambiar tu propio rol';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_prevent_role_change on public.profiles;
+create trigger profiles_prevent_role_change
+  before update on public.profiles
+  for each row execute function public.prevent_profile_role_change();
+
+-- 3. PERFIL AUTOMATICO AL CREAR USUARIOS
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, display_name, role)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'display_name', ''),
+    'client'
+  )
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- 4. CREAR PERFILES FALTANTES PARA USUARIOS EXISTENTES
+insert into public.profiles (id, display_name, role)
+select
+  u.id,
+  coalesce(u.raw_user_meta_data->>'display_name', split_part(u.email, '@', 1), ''),
+  'client'
+from auth.users u
+left join public.profiles p on p.id = u.id
+where p.id is null
 on conflict (id) do nothing;
 
--- ─────────────────────────────────────────────
--- 4. SEGURIDAD A NIVEL DE FILA (RLS)
--- ─────────────────────────────────────────────
-alter table public.profiles enable row level security;
-alter table public.products enable row level security;
-
--- ─────────────────────────────────────────────
--- 5. FUNCIÓN: verificar si el usuario es root
--- ─────────────────────────────────────────────
+-- 5. VERIFICAR QUE EL USUARIO AUTENTICADO ES ROOT
 create or replace function public.is_root()
 returns boolean
 language sql
@@ -53,37 +149,20 @@ security definer
 set search_path = public
 as $$
   select exists (
-    select 1 from public.profiles
-    where id = auth.uid() and role = 'root'
+    select 1
+    from public.profiles
+    where id = auth.uid()
+      and role = 'root'
   );
 $$;
 
--- ─────────────────────────────────────────────
--- 6. TRIGGER: crear perfil al registrar usuario
--- ─────────────────────────────────────────────
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  insert into public.profiles (id, display_name)
-  values (new.id, coalesce(new.raw_user_meta_data->>'display_name', ''));
-  return new;
-end;
-$$;
+revoke all on function public.is_root() from public;
+grant execute on function public.is_root() to authenticated;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute procedure public.handle_new_user();
+-- 6. SEGURIDAD RLS
+alter table public.profiles enable row level security;
+alter table public.products enable row level security;
 
--- ─────────────────────────────────────────────
--- 7. POLÍTICAS DE SEGURIDAD
--- ─────────────────────────────────────────────
-
--- Perfiles: solo el dueño puede leer y actualizar
 drop policy if exists "Profiles are readable by owner" on public.profiles;
 create policy "Profiles are readable by owner"
   on public.profiles for select
@@ -97,14 +176,12 @@ create policy "Users can update their profile"
   using (id = auth.uid())
   with check (id = auth.uid());
 
--- Productos: lectura pública
 drop policy if exists "Products are publicly readable" on public.products;
 create policy "Products are publicly readable"
   on public.products for select
   to anon, authenticated
   using (true);
 
--- Productos: solo root puede insertar, actualizar, eliminar
 drop policy if exists "Only root can insert products" on public.products;
 create policy "Only root can insert products"
   on public.products for insert
@@ -124,43 +201,48 @@ create policy "Only root can delete products"
   to authenticated
   using (public.is_root());
 
--- ═══════════════════════════════════════════════════════════
--- 8. ASIGNAR ROL ROOT A LOS TRES ADMINISTRADORES
--- ═══════════════════════════════════════════════════════════
--- Este bloque NO elimina a nadie. Solo hace UPSERT (insert o update).
--- Si un perfil ya existía con otro rol, lo convierte en root.
--- Si no existía, lo crea.
+-- 7. PERMISOS DE TABLAS
+grant usage on schema public to anon, authenticated;
+grant select on public.products to anon, authenticated;
+grant select, update on public.profiles to authenticated;
+grant insert, update, delete on public.products to authenticated;
 
+-- 8. ASIGNAR ADMINS POR CORREO
+-- Agrega o elimina correos aqui. Se asignan en auth.users al ejecutar.
 insert into public.profiles (id, display_name, role)
-values
-  (
-    'ec45f3f9-7a32-42a8-9d08-e71255d77db5',
-    'Admin',
-    'root'
-  ),
-  (
-    'f560fcc5-9d64-44e3-9e7d-451b72d64992',
-    'Chevistar Marcano',
-    'root'
-  ),
-  (
-    'ac0a3bea-425f-4918-ac64-47f84ef8fd24',
-    'Enrique',
-    'root'
-  )
+select
+  u.id,
+  coalesce(nullif(p.display_name, ''), split_part(u.email, '@', 1), ''),
+  'root'
+from auth.users u
+left join public.profiles p on p.id = u.id
+where lower(u.email) in (
+  'admin@holamundo.com',
+  'chevistarmarcano31@gmail.com',
+  'enrique@holamundo.com'
+)
 on conflict (id) do update
   set role = 'root',
       display_name = coalesce(nullif(public.profiles.display_name, ''), excluded.display_name);
 
--- ─────────────────────────────────────────────
--- 9. VERIFICACIÓN FINAL
--- ─────────────────────────────────────────────
--- Muestra TODOS los usuarios con su rol y estado de confirmación.
--- Los 3 root deben aparecer con role = 'root' y confirmado = true.
+-- 9. PRODUCTOS DEMO (SOLO SI NO EXISTEN)
+insert into public.products (id, data)
+values
+  (
+    'demo-2',
+    '{"id":"demo-2","title":"Juego de 4 Sillas Rústicas","category":"silla","price":180,"oldPrice":null,"images":["https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80"],"image":"https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80","tags":["nuevo"],"available":true,"material":"Pino tratado","measures":"45 × 45 × 90 cm (c/u)","shipping":"Envío local","description":"Set de 4 sillas individuales con asiento de madera pulida y respaldo alto."}'::jsonb
+  ),
+  (
+    'demo-4',
+    '{"id":"demo-4","title":"Espejo con Marco de Madera","category":"decoracion","price":95,"oldPrice":null,"images":["https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80"],"image":"https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80","tags":["nuevo"],"available":true,"material":"Samán","measures":"60 × 90 cm","shipping":"Envío gratis","description":"Espejo decorativo con marco tallado a mano, ideal para recibidores."}'::jsonb
+  )
+on conflict (id) do nothing;
+
+-- 10. VERIFICACION FINAL
 select
   u.email,
   u.id as user_uuid,
-  u.email_confirmed_at is not null as confirmado,
+  (u.email_confirmed_at is not null) as confirmado,
   p.role,
   p.display_name
 from auth.users u
