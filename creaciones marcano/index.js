@@ -55,6 +55,26 @@ const hasDiscount = p => p.oldPrice && +p.oldPrice > +p.price;
 const calcDiscount = p => hasDiscount(p)
   ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
 
+const translateError = message => {
+  const text = String(message || '').toLowerCase();
+  if (text.includes('failed to fetch') || text.includes('networkerror')) return 'No hay conexión con el servidor';
+  if (text.includes('jwt expired') || text.includes('session')) return 'Tu sesión expiró. Inicia sesión nuevamente';
+  if (text.includes('permission denied') || text.includes('forbidden') || text.includes('unauthorized')) return 'No tienes permisos para realizar esta acción';
+  if (text.includes('row-level security')) return 'No tienes permiso para guardar estos datos';
+  if (text.includes('duplicate key')) return 'Este registro ya existe';
+  if (text.includes('invalid api key')) return 'La conexión con el servicio no está configurada';
+  if (text.includes('not found')) return 'No se encontró la información solicitada';
+  return 'Ocurrió un error. Intenta nuevamente';
+};
+
+const requireLogin = (action = 'esta acción') => {
+  if (St.user) return true;
+  UI.toast(`Inicia sesión para ${action}`, 'err');
+  switchAuthTab('login');
+  UI.mo(D.loginM, 1);
+  return false;
+};
+
 const effectiveTags = p => {
   const t = [...(p.tags || [])];
   const i = t.indexOf('oferta');
@@ -173,7 +193,7 @@ const Cloud = {
         console.log('☁️ Productos desde Supabase:', remote.length);
       }
     } catch (e) {
-      console.warn('☁️ pull:', e.message);
+      console.warn('☁️ No se pudieron cargar los productos:', translateError(e.message));
     } finally {
       this.busy = false;
     }
@@ -182,7 +202,7 @@ const Cloud = {
   /* Guarda un producto (solo root, RLS lo valida) */
   async upsert(product) {
     if (!this.on) return { ok: false, error: 'Sin Supabase' };
-    if (!St.isRoot) return { ok: false, error: 'Solo ROOT' };
+    if (!St.isRoot) return { ok: false, error: 'Solo el administrador puede realizar esta acción' };
     try {
       const { id, ...rest } = product;
       const { error } = await SB
@@ -191,22 +211,22 @@ const Cloud = {
       if (error) throw error;
       return { ok: true };
     } catch (e) {
-      console.warn('☁️ upsert:', e.message);
-      return { ok: false, error: e.message };
+      console.warn('☁️ No se pudo guardar el producto:', translateError(e.message));
+      return { ok: false, error: translateError(e.message) };
     }
   },
 
   /* Elimina un producto */
   async remove(id) {
     if (!this.on) return { ok: false, error: 'Sin Supabase' };
-    if (!St.isRoot) return { ok: false, error: 'Solo ROOT' };
+    if (!St.isRoot) return { ok: false, error: 'Solo el administrador puede realizar esta acción' };
     try {
       const { error } = await SB.from('products').delete().eq('id', id);
       if (error) throw error;
       return { ok: true };
     } catch (e) {
-      console.warn('☁️ remove:', e.message);
-      return { ok: false, error: e.message };
+      console.warn('☁️ No se pudo eliminar el producto:', translateError(e.message));
+      return { ok: false, error: translateError(e.message) };
     }
   }
 };
@@ -310,6 +330,7 @@ const Favs = {
   },
   has(id) { return St.favs.some(x => String(x) === String(id)); },
   toggle(id) {
+    if (!requireLogin('guardar favoritos')) return null;
     const sid = String(id);
     if (this.has(sid)) {
       St.favs = St.favs.filter(x => String(x) !== sid);
@@ -423,7 +444,7 @@ const Auth = {
       const { data: { session } } = await SB.auth.getSession();
       if (session) await this._applySession(session);
     } catch (e) {
-      console.warn('Auth init:', e.message);
+      console.warn('Error al iniciar sesión:', translateError(e.message));
     }
     SB.auth.onAuthStateChange(async (event, session) => {
       if (session) await this._applySession(session);
@@ -444,7 +465,7 @@ const Auth = {
       St.profile = data;
       St.isRoot = data?.role === 'root';
     } catch (e) {
-      console.warn('profile load:', e.message);
+      console.warn('Error al cargar el perfil:', translateError(e.message));
       St.profile = null;
       St.isRoot = false;
     }
@@ -505,7 +526,10 @@ const Auth = {
     if (m.includes('password should be at least')) return 'La contraseña es muy corta (mín. 6)';
     if (m.includes('unable to validate email')) return 'Correo inválido';
     if (m.includes('rate limit')) return 'Demasiados intentos, espera un momento';
-    return msg;
+    if (m.includes('email address') && m.includes('invalid')) return 'Correo inválido';
+    if (m.includes('password') && m.includes('weak')) return 'La contraseña es demasiado débil';
+    if (m.includes('signup') && m.includes('disabled')) return 'El registro está deshabilitado';
+    return translateError(msg);
   },
 
   session() { return St.user; }
@@ -533,11 +557,11 @@ function updateUserButton() {
   }
 
   if (St.isRoot) {
-    const name = St.profile?.display_name || 'ROOT';
+    const name = St.profile?.display_name || 'Administrador';
     header.innerHTML = `
       <div class="ud-avatar">${name.charAt(0).toUpperCase()}</div>
       <div class="ud-user-info">
-        <b>${esc(name)} <span class="admin-badge">ROOT</span></b>
+        <b>${esc(name)} <span class="admin-badge">Administrador</span></b>
         <small>${esc(St.user.email)}</small>
       </div>`;
   } else if (St.user) {
@@ -591,7 +615,7 @@ function updateAdminUI() {
   const btn = $('openLoginBtn');
   if (btn) {
     if (isRoot) {
-      btn.innerHTML = `<i class="fas fa-user-shield"></i> ${St.profile?.display_name || 'ROOT'} <span class="admin-badge">ROOT</span>`;
+      btn.innerHTML = `<i class="fas fa-user-shield"></i> ${St.profile?.display_name || 'Administrador'} <span class="admin-badge">Administrador</span>`;
     } else if (St.user) {
       btn.innerHTML = `<i class="fas fa-user-check"></i> ${(St.profile?.display_name || St.user.email).split(' ')[0]}`;
     } else {
@@ -841,6 +865,7 @@ const Detail = {
     if (editBtn) editBtn.addEventListener('click', () => { this.close(); openModal(p); });
     $('detailFavBtn').addEventListener('click', () => {
       const now = Favs.toggle(p.id);
+      if (now === null) return;
       UI.toast(now ? '❤️ Agregado a favoritos' : '💔 Quitado de favoritos');
       renderFavs(); render(); renderRecent(); this.render();
     });
@@ -857,7 +882,7 @@ const Detail = {
 };
 
 function openModal(p = null) {
-  if (!St.isRoot) { UI.toast('Solo ROOT', 'err'); return; }
+  if (!St.isRoot) { UI.toast('Solo el administrador puede realizar esta acción', 'err'); return; }
   St.editId = p?.id ?? null;
   D.form.reset();
   St.imgs = p ? imgs(p) : [];
@@ -909,6 +934,7 @@ let _reviewProductId = null;
 let _reviewStars = 5;
 
 function openReviewModal(id) {
+  if (!requireLogin('dejar una reseña')) return;
   const p = St.prod.find(x => String(x.id) === String(id));
   if (!p) return;
   _reviewProductId = String(id);
@@ -1062,7 +1088,7 @@ async function init() {
 /* ══════ Guardar producto ══════ */
 D.form.addEventListener('submit', async e => {
   e.preventDefault();
-  if (!St.isRoot) { UI.toast('Solo ROOT', 'err'); return; }
+  if (!St.isRoot) { UI.toast('Solo el administrador puede realizar esta acción', 'err'); return; }
 
   const wasEdit = St.editId !== null;
   const t  = $('pName').value.trim();
@@ -1121,6 +1147,7 @@ D.form.addEventListener('submit', async e => {
 
 /* ══════ Carrito ══════ */
 function addCart(id) {
+  if (!requireLogin('usar el carrito')) return;
   const p = St.prod.find(x => String(x.id) === String(id));
   if (!p) return;
   if (isOut(p)) { UI.toast('Producto agotado', 'err'); return; }
@@ -1182,7 +1209,12 @@ function renderCart() {
   D.cartTotal.textContent = fp(tot);
 }
 
-const openCart  = () => { D.cart.classList.add('open'); $('cartBackdrop').classList.add('on'); document.body.style.overflow = 'hidden'; };
+const openCart = () => {
+  if (!requireLogin('usar el carrito')) return;
+  D.cart.classList.add('open');
+  $('cartBackdrop').classList.add('on');
+  document.body.style.overflow = 'hidden';
+};
 const closeCart = () => { D.cart.classList.remove('open'); $('cartBackdrop').classList.remove('on'); document.body.style.overflow = ''; };
 
 /* ══════ Delegación grid ══════ */
@@ -1200,6 +1232,7 @@ D.grid.addEventListener('click', async e => {
     }
     if (a === 'fav') {
       const now = Favs.toggle(id);
+      if (now === null) return;
       b.classList.toggle('on', now);
       UI.toast(now ? '❤️ Añadido' : '💔 Quitado');
       renderFavs(); renderRecent();
@@ -1218,7 +1251,7 @@ D.grid.addEventListener('click', async e => {
       return;
     }
     if (a === 'cart') { addCart(id); return; }
-    if (!St.isRoot) { UI.toast('Solo ROOT', 'err'); return; }
+    if (!St.isRoot) { UI.toast('Solo el administrador puede realizar esta acción', 'err'); return; }
     if (a === 'toggle') {
       const p = St.prod.find(x => String(x.id) === String(id));
       if (!p) return;
@@ -1267,6 +1300,7 @@ if (recentGrid) {
       }
       if (a === 'fav') {
         const now = Favs.toggle(id);
+        if (now === null) return;
         b.classList.toggle('on', now);
         UI.toast(now ? '❤️ Añadido' : '💔 Quitado');
         renderFavs(); render();
@@ -1297,6 +1331,7 @@ if (favGrid) {
       }
       if (a === 'fav') {
         const now = Favs.toggle(id);
+        if (now === null) return;
         b.classList.toggle('on', now);
         UI.toast(now ? '❤️ Añadido' : '💔 Quitado');
         renderFavs(); render(); renderRecent();
@@ -1405,6 +1440,7 @@ $('udOrdersBtn')?.addEventListener('click', () => {
 
 $('udFavBtn')?.addEventListener('click', () => {
   closeUserDrop();
+  if (!requireLogin('ver tus favoritos')) return;
   renderFavs();
   UI.mo($('favModal'), 1);
 });
@@ -1443,12 +1479,14 @@ $('histBtn')?.addEventListener('click', () => {
 });
 
 $('favBtn')?.addEventListener('click', () => {
+  if (!requireLogin('ver tus favoritos')) return;
   renderFavs();
   UI.mo($('favModal'), 1);
 });
 $('closeFavModal')?.addEventListener('click', () => UI.mo($('favModal'), 0));
 $('favModal')?.addEventListener('click', e => { if (e.target === $('favModal')) UI.mo($('favModal'), 0); });
 $('clearFavBtn')?.addEventListener('click', () => {
+  if (!requireLogin('gestionar tus favoritos')) return;
   if (!St.favs.length) { UI.toast('No hay favoritos', 'err'); return; }
   UI.ask('¿Vaciar todos los favoritos?', () => {
     Favs.clear(); renderFavs(); render(); renderRecent();
@@ -1471,6 +1509,7 @@ $('histBtnM')?.addEventListener('click', () => {
 $('favBtnM')?.addEventListener('click', () => {
   closeMenu();
   setTimeout(() => {
+    if (!requireLogin('ver tus favoritos')) return;
     renderFavs();
     UI.mo($('favModal'), 1);
   }, 200);
@@ -1503,6 +1542,7 @@ $('revStarsInput')?.addEventListener('mouseleave', () => {
 
 $('reviewForm')?.addEventListener('submit', e => {
   e.preventDefault();
+  if (!requireLogin('dejar una reseña')) return;
   if (!_reviewProductId) return;
   const name = $('revName').value.trim();
   const text = $('revText').value.trim();
@@ -1524,7 +1564,7 @@ $('reviewForm')?.addEventListener('submit', e => {
 $('revList')?.addEventListener('click', e => {
   const b = e.target.closest('[data-rev-del]');
   if (!b) return;
-  if (!St.isRoot) { UI.toast('Solo ROOT', 'err'); return; }
+  if (!St.isRoot) { UI.toast('Solo el administrador puede realizar esta acción', 'err'); return; }
   const revId = b.dataset.revDel;
   UI.ask('¿Eliminar esta reseña?', () => {
     Reviews.remove(_reviewProductId, revId);
@@ -1575,6 +1615,7 @@ $('heroQuoteBtn')?.addEventListener('click', e => {
 });
 
 $('checkoutBtn').addEventListener('click', () => {
+  if (!requireLogin('finalizar el pedido')) return;
   if (!St.cart.length) { UI.toast('Carrito vacío', 'err'); return; }
   const hasOut = St.cart.some(i => {
     const p = St.prod.find(x => String(x.id) === String(i.id));
@@ -1779,7 +1820,7 @@ const Profile = {
       updateAdminUI();
       UI.toast('✅ Nombre actualizado');
     } catch (e) {
-      UI.toast('Error: ' + e.message, 'err');
+      UI.toast(translateError(e.message), 'err');
     }
   },
 

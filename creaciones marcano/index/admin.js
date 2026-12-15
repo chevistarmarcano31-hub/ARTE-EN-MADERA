@@ -13,6 +13,16 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[char]));
   const productData = row => ({ ...(row.data || {}), id: row.id });
+  const translateError = message => {
+    const text = String(message || '').toLowerCase();
+    if (text.includes('failed to fetch') || text.includes('networkerror')) return 'No hay conexión con el servidor.';
+    if (text.includes('jwt expired') || text.includes('session')) return 'Tu sesión expiró. Inicia sesión nuevamente.';
+    if (text.includes('permission denied') || text.includes('forbidden') || text.includes('unauthorized')) return 'No tienes permisos para realizar esta acción.';
+    if (text.includes('row-level security')) return 'No tienes permiso para guardar estos datos.';
+    if (text.includes('invalid api key')) return 'La conexión con el servicio no está configurada.';
+    if (text.includes('invalid login')) return 'Correo o contraseña incorrectos.';
+    return 'Ocurrió un error. Intenta nuevamente.';
+  };
 
   function notify(message, error = false) {
     const notice = $('notice');
@@ -100,7 +110,7 @@
     $('formError').classList.add('hidden');
     const { error } = await client.from('products').upsert({ id, data }, { onConflict: 'id' });
     if (error) {
-      $('formError').textContent = `No se pudo guardar: ${error.message}`;
+      $('formError').textContent = `No se pudo guardar: ${translateError(error.message)}`;
       $('formError').classList.remove('hidden');
       return;
     }
@@ -113,7 +123,7 @@
     const product = products.find(item => item.id === id);
     if (!product || !window.confirm(`¿Eliminar "${product.title || 'este producto'}"?`)) return;
     const { error } = await client.from('products').delete().eq('id', id);
-    if (error) { notify(`No se pudo eliminar: ${error.message}`, true); return; }
+    if (error) { notify(`No se pudo eliminar: ${translateError(error.message)}`, true); return; }
     await loadProducts();
     notify('Producto eliminado.');
   }
