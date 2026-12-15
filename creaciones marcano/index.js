@@ -2013,7 +2013,10 @@ $('orderReferences').addEventListener('change', e => {
   }
 });
 $$('[data-quote-category]').forEach(b => {
-  b.addEventListener('click', () => requestQuote(b.dataset.quoteCategory));
+  b.addEventListener('click', () => {
+    closeMenu();
+    requestQuote(b.dataset.quoteCategory);
+  });
 });
 $('quoteContactBtn').addEventListener('click', () => requestQuote('un diseño personalizado'));
 $('waCopyBtn').addEventListener('click', async () => {

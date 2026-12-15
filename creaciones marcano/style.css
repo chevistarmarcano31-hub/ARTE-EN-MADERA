@@ -74,6 +74,12 @@ header{background:transparent;box-shadow:none;padding-top:0}
 .dr-menu .sub li:last-child{border-bottom:0}
 .dr-menu .sub a{padding:.5rem 1.4rem .5rem 3.4rem;font-size:.85rem;font-weight:500;color:var(--mut);gap:10px;min-height:auto}
 .dr-menu .sub a i{font-size:.75rem!important;width:18px;text-align:center;flex-shrink:0}
+.dr-menu .laser-nav .sub button{
+  display:flex;align-items:center;gap:10px;width:100%;padding:.5rem 1.4rem .5rem 3.4rem;
+  min-height:auto;color:var(--mut);font-size:.85rem;font-weight:500;text-align:left;
+  background:none;border:0;font-family:var(--font-sans);
+}
+.dr-menu .laser-nav .sub button i{width:18px;text-align:center;color:var(--g);font-size:.75rem}
 .dr-menu .sub a[data-tag="nuevo"] i{color:#27ae60}
 .dr-menu .sub a[data-tag="destacado"] i{color:var(--g)}
 .dr-menu .sub a[data-tag="oferta"] i{color:#e67e22}
