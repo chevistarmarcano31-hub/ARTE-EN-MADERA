@@ -4,6 +4,6 @@
  * Nunca coloques aquí la service_role key.
  */
 window.SUPABASE_CONFIG = {
-  url: 'https://oteumrmphcdksumigjqq.supabase.co',
-  anonKey: 'sb_publishable_CQKtrCXC4UDEDJbIwbOUXQ_fat2PUhU'
+  url: 'https://pepkbdyvzgbxoobhioqz.supabase.co',
+  anonKey: 'sb_publishable_IGbA8ia9BC0dPAc6XH-olA_527dxo8W'
 };
