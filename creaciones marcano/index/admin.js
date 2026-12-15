@@ -20,7 +20,7 @@
     if (text.includes('permission denied') || text.includes('forbidden') || text.includes('unauthorized')) return 'No tienes permisos para realizar esta acción.';
     if (text.includes('row-level security')) return 'No tienes permiso para guardar estos datos.';
     if (text.includes('invalid api key')) return 'La conexión con el servicio no está configurada.';
-    if (text.includes('invalid login')) return 'Correo o contraseña incorrectos.';
+    if (text.includes('invalid login')) return 'La cuenta no está registrada o la contraseña es incorrecta.';
     return 'Ocurrió un error. Intenta nuevamente.';
   };
 
@@ -155,7 +155,7 @@
     event.preventDefault();
     $('loginError').classList.add('hidden');
     const { error } = await client.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
-    if (error) { $('loginError').textContent = 'Correo o contraseña incorrectos.'; $('loginError').classList.remove('hidden'); }
+    if (error) { $('loginError').textContent = 'La cuenta no está registrada o la contraseña es incorrecta.'; $('loginError').classList.remove('hidden'); }
   });
   $('logout').addEventListener('click', () => client.auth.signOut());
   $('deniedLogout').addEventListener('click', () => client.auth.signOut());

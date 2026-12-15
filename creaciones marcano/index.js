@@ -520,7 +520,7 @@ const Auth = {
 
   _translate(msg) {
     const m = String(msg).toLowerCase();
-    if (m.includes('invalid login')) return 'Correo o contraseña incorrectos';
+    if (m.includes('invalid login')) return 'La cuenta no está registrada o la contraseña es incorrecta';
     if (m.includes('email not confirmed')) return 'Debes confirmar tu correo primero';
     if (m.includes('user already registered')) return 'Ese correo ya está registrado';
     if (m.includes('password should be at least')) return 'La contraseña es muy corta (mín. 6)';
