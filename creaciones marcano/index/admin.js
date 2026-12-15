@@ -31,7 +31,7 @@
     contactLocation: 'El Manglillo, Península de Macanao',
     whatsappNumber: '584269899285',
     instagramUrl: 'https://www.instagram.com/arte_en_madera18/',
-    facebookUrl: 'https://www.facebook.com/enriquejavier.marcanomarin?locale=es_LA',
+    facebookUrl: 'https://www.facebook.com/profile.php?id=61584149860653',
     tiktokUrl: 'https://www.tiktok.com/@arte.en.madera.18?lang=es-419'
   };
 

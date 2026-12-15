@@ -28,7 +28,7 @@ const DEFAULT_SITE_SETTINGS = {
   contactLocation: 'El Manglillo, Península de Macanao',
   whatsappNumber: '584269899285',
   instagramUrl: 'https://www.instagram.com/arte_en_madera18/',
-  facebookUrl: 'https://www.facebook.com/enriquejavier.marcanomarin?locale=es_LA',
+  facebookUrl: 'https://www.facebook.com/profile.php?id=61584149860653',
   tiktokUrl: 'https://www.tiktok.com/@arte.en.madera.18?lang=es-419'
 };
 
@@ -700,7 +700,38 @@ function openQuoteMenu() {
 
 function requestQuote(category) {
   UI.mo($('quoteMenuModal'), 0);
-  WA.open(CFG.WA, `Hola, quisiera solicitar una cotización de ${category}.\n\nProducto o idea: [escribir aquí]\nMedidas: [largo x ancho x alto]\nAcabado o color: [escribir aquí]\nCantidad: [escribir aquí]\n\n¿Podrían enviarme la descripción, disponibilidad, tiempo de elaboración y cotización final?\n\n📍 El Manglillo, Península de Macanao`);
+  $('quoteCategory').value = category;
+  $('quoteProduct').value = '';
+  $('quoteMeasures').value = '';
+  $('quoteQuantity').value = 1;
+  $('quoteFinish').value = '';
+  $('quoteNotes').value = '';
+  $('quoteFormError').textContent = '';
+  setTimeout(() => UI.mo($('quoteFormModal'), 1), 200);
+}
+
+function submitQuote(event) {
+  event.preventDefault();
+  const category = $('quoteCategory').value.trim();
+  const product = $('quoteProduct').value.trim();
+  const measures = $('quoteMeasures').value.trim();
+  const quantity = Number($('quoteQuantity').value) || 1;
+  const finish = $('quoteFinish').value.trim();
+  const notes = $('quoteNotes').value.trim();
+  if (!category || !product) {
+    $('quoteFormError').textContent = 'Completa la categoría y el producto o idea';
+    return;
+  }
+  const message = `Hola, quisiera solicitar una cotización:\n\n`
+    + `Categoría: ${category}\n`
+    + `Producto o idea: ${product}\n`
+    + `Medidas: ${measures || 'Por definir'}\n`
+    + `Acabado o color: ${finish || 'Por definir'}\n`
+    + `Cantidad: ${quantity}`
+    + `${notes ? `\nDetalles adicionales: ${notes}` : ''}`
+    + `\n\n¿Podrían enviarme la descripción, disponibilidad, tiempo de elaboración y cotización final?\n\n📍 El Manglillo, Península de Macanao`;
+  UI.mo($('quoteFormModal'), 0);
+  window.open(`https://wa.me/${CFG.WA}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
 }
 
 /* ══════ 🔐 Auth con Supabase ══════ */
@@ -1958,6 +1989,12 @@ $('openCustomOrderBtn').addEventListener('click', () => {
   UI.mo($('quoteMenuModal'), 0);
   setTimeout(() => CustomOrder.open(), 200);
 });
+$('closeQuoteFormBtn').addEventListener('click', () => UI.mo($('quoteFormModal'), 0));
+$('cancelQuoteFormBtn').addEventListener('click', () => UI.mo($('quoteFormModal'), 0));
+$('quoteFormModal').addEventListener('click', e => {
+  if (e.target === $('quoteFormModal')) UI.mo($('quoteFormModal'), 0);
+});
+$('quoteForm').addEventListener('submit', submitQuote);
 $('closeCustomOrderBtn').addEventListener('click', () => CustomOrder.close());
 $('cancelCustomOrderBtn').addEventListener('click', () => CustomOrder.close());
 $('customOrderModal').addEventListener('click', e => {
@@ -2281,7 +2318,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeCart(); closeMenu(); closeUserDrop();
     [D.modal, D.confirm, D.cropM, D.loginM, D.recoverM, D.detailM,
-     $('waModal'), $('quoteMenuModal'), $('customOrderModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'),
+     $('waModal'), $('quoteMenuModal'), $('quoteFormModal'), $('customOrderModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'),
      $('favModal'), $('reviewModal')]
       .forEach(m => UI.mo(m, 0));
   }
