@@ -1041,19 +1041,6 @@ async function init() {
     $('pPrice').addEventListener('input', syncOferta);
     $('pOld').addEventListener('input', syncOferta);
 
-    const heroRecentBtn = $('heroRecentBtn');
-    if (heroRecentBtn) {
-      heroRecentBtn.addEventListener('click', e => {
-        e.preventDefault();
-        const sec = $('recientes');
-        if (sec && sec.style.display !== 'none') {
-          sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else {
-          UI.toast('Aún no has visto ningún producto', 'err');
-        }
-      });
-    }
-
     if (Cloud.on) {
       Cloud.pull().then(() => {
         if (St.prod.length === 0) useDemoIfEmpty();

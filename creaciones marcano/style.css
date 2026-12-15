@@ -94,7 +94,7 @@ header{background:transparent;box-shadow:none;padding-top:0}
 
 /* â•â•â•â•â•â•â• HERO Â· BOTONES â•â•â•â•â•â•â• */
 .hero-btn-primary,
-.hero-btn-recent{
+.hero-btn-laser{
   display:inline-flex;align-items:center;gap:.6rem;
   padding:1rem 1.8rem;font-weight:700;font-size:1rem;
   min-height:54px;border-radius:14px;text-decoration:none;
@@ -113,14 +113,14 @@ header{background:transparent;box-shadow:none;padding-top:0}
 .hero-btn-primary i{font-size:1.05rem}
 [data-theme="dark"] .hero-btn-primary{color:#17120e}
 
-.hero-btn-recent{
+.hero-btn-laser{
   background:transparent;color:var(--m);border:2px solid var(--m);
 }
-.hero-btn-recent:hover{
+.hero-btn-laser:hover{
   background:color-mix(in srgb,var(--m) 12%,transparent);
   transform:translateY(-2px) scale(1.05);
 }
-.hero-btn-recent i{font-size:1.05rem}
+.hero-btn-laser i{font-size:1.05rem}
 
 /* Grabados láser */
 .laser-section{
@@ -559,7 +559,7 @@ body.admin-mode .admin-only{display:inline-flex!important}
 body.admin-mode .cac{display:flex!important}
 
 /* â•â•â•â•â•â•â• ZOOM GLOBAL â•â•â•â•â•â•â• */
-.btn,.ic,.f,.x,.hero-btn-primary,.hero-btn-recent,.wa-opt,.wa-copy,.tc span,.cac button,.card-action,.link-forgot,.qb,.rm,.detail-share button,.social-icons a,.ps-item,.contact-card,.cit{transition:transform 0.2s ease,background-color .2s,color .2s,box-shadow .2s,border-color .2s}
+.btn,.ic,.f,.x,.hero-btn-primary,.hero-btn-laser,.wa-opt,.wa-copy,.tc span,.cac button,.card-action,.link-forgot,.qb,.rm,.detail-share button,.social-icons a,.ps-item,.contact-card,.cit{transition:transform 0.2s ease,background-color .2s,color .2s,box-shadow .2s,border-color .2s}
 .btn:hover,.ic:hover,.f:hover,.x:hover,.tc span:hover,.cac button:hover,.card-action:hover,.link-forgot:hover,.qb:hover,.rm:hover{transform:scale(1.05)}
 .btn:active,.ic:active,.f:active,.x:active,.card-action:active{transform:scale(.97)}
 
