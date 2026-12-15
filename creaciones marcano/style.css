@@ -111,6 +111,15 @@ header{background:transparent;box-shadow:none;padding-top:0}
 .hero-btn-primary i{font-size:1.05rem}
 [data-theme="dark"] .hero-btn-primary{color:#17120e}
 
+.hero-btn-laser{
+  background:transparent;color:var(--m);border:2px solid var(--m);
+}
+.hero-btn-laser:hover{
+  background:color-mix(in srgb,var(--m) 12%,transparent);
+  transform:translateY(-2px) scale(1.05);
+}
+.hero-btn-laser i{font-size:1.05rem}
+
 /* Grabados láser */
 .laser-section{
   padding:3rem 0;
