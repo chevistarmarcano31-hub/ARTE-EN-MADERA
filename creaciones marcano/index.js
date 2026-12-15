@@ -2018,6 +2018,12 @@ $$('[data-quote-category]').forEach(b => {
     requestQuote(b.dataset.quoteCategory);
   });
 });
+$('laserQuoteBtn').addEventListener('click', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  closeMenu();
+  requestQuote('Grabados láser');
+});
 $('quoteContactBtn').addEventListener('click', () => requestQuote('un diseño personalizado'));
 $('waCopyBtn').addEventListener('click', async () => {
   try {
