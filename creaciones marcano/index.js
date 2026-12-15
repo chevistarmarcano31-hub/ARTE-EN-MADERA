@@ -1558,6 +1558,13 @@ $('filters').addEventListener('click', e => {
   render();
 });
 
+document.querySelector('[data-laser-filter]').addEventListener('click', () => {
+  $$('.f').forEach(b => b.classList.toggle('on', b.dataset.cat === 'laser'));
+  St.cat = 'laser';
+  St.tag = null;
+  render();
+});
+
 let sT;
 $('searchInput').addEventListener('input', e => {
   St.q = e.target.value.toLowerCase().trim();
