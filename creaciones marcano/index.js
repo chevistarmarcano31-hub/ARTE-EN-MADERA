@@ -135,6 +135,9 @@ const loadCropper = () => new Promise((resolve, reject) => {
 
 const St = {
   prod: [], cart: [], imgs: [],
+  laserMedia: [],
+  laserMediaIndex: 0,
+  laserMediaTimer: null,
   cropper: null, files: [], editId: null,
   cat: 'all', tag: null, q: '',
   _cb: null, _lastRenderKey: '',
@@ -199,6 +202,27 @@ const Cloud = {
     }
   },
 
+  async pullLaserMedia() {
+    if (!this.on || !navigator.onLine) return;
+    try {
+      const { data, error } = await SB
+        .from('laser_media')
+        .select('id, url, type, duration, position, active')
+        .eq('active', true)
+        .order('position', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+      St.laserMedia = (data || []).filter(item =>
+        item.url && ['image', 'video'].includes(item.type)
+      );
+      St.laserMediaIndex = 0;
+      renderLaserMedia();
+    } catch (e) {
+      console.warn('No se pudo cargar la galería láser:', translateError(e.message));
+    }
+  },
+
   /* Guarda un producto (solo root, RLS lo valida) */
   async upsert(product) {
     if (!this.on) return { ok: false, error: 'Sin Supabase' };
@@ -230,6 +254,36 @@ const Cloud = {
     }
   }
 };
+
+function renderLaserMedia() {
+  const container = $('laserMedia');
+  if (!container) return;
+  clearTimeout(St.laserMediaTimer);
+
+  if (!St.laserMedia.length) {
+    container.innerHTML = `
+      <div class="laser-placeholder" aria-hidden="true">
+        <i class="fas fa-wand-magic-sparkles"></i>
+        <span>Tu diseño,<br><em>hecho realidad</em></span>
+      </div>`;
+    return;
+  }
+
+  const item = St.laserMedia[St.laserMediaIndex % St.laserMedia.length];
+  const duration = Math.max(2, Math.min(60, Number(item.duration) || 5));
+  const media = item.type === 'video'
+    ? `<video src="${esc(item.url)}" autoplay muted loop playsinline preload="metadata" aria-label="Video de grabados láser"></video>`
+    : `<img src="${esc(item.url)}" alt="Trabajo de grabado láser" loading="eager">`;
+
+  container.innerHTML = `
+    ${media}
+    <div class="laser-media-status" aria-hidden="true">${St.laserMediaIndex + 1} / ${St.laserMedia.length}</div>`;
+
+  St.laserMediaTimer = setTimeout(() => {
+    St.laserMediaIndex = (St.laserMediaIndex + 1) % St.laserMedia.length;
+    renderLaserMedia();
+  }, duration * 1000);
+}
 
 const Save = {
   products() { LS.set('aem_products', St.prod); St._lastRenderKey = ''; },
@@ -1053,6 +1107,7 @@ async function init() {
     renderCart();
     renderRecent();
     renderFavs();
+    renderLaserMedia();
 
     // Auth Supabase
     await Auth.init();
@@ -1068,6 +1123,7 @@ async function init() {
     $('pOld').addEventListener('input', syncOferta);
 
     if (Cloud.on) {
+      Cloud.pullLaserMedia();
       Cloud.pull().then(() => {
         if (St.prod.length === 0) useDemoIfEmpty();
       });

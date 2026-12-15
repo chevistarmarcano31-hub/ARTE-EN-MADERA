@@ -19,6 +19,70 @@ create table if not exists public.products (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.laser_media (
+  id uuid primary key default gen_random_uuid(),
+  url text not null check (btrim(url) <> ''),
+  type text not null default 'image',
+  duration integer not null default 5,
+  position integer not null default 1,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.laser_media
+  add column if not exists url text,
+  add column if not exists type text,
+  add column if not exists duration integer,
+  add column if not exists position integer,
+  add column if not exists active boolean,
+  add column if not exists created_at timestamptz,
+  add column if not exists updated_at timestamptz;
+
+alter table public.laser_media
+  alter column type set default 'image',
+  alter column duration set default 5,
+  alter column position set default 1,
+  alter column active set default true,
+  alter column created_at set default now(),
+  alter column updated_at set default now();
+
+update public.laser_media
+set type = 'image'
+where type is null;
+
+update public.laser_media
+set duration = 5
+where duration is null;
+
+update public.laser_media
+set position = 1
+where position is null;
+
+update public.laser_media
+set active = true
+where active is null;
+
+alter table public.laser_media
+  alter column url set not null,
+  alter column type set not null,
+  alter column duration set not null,
+  alter column position set not null,
+  alter column active set not null,
+  alter column updated_at set not null;
+
+alter table public.laser_media drop constraint if exists laser_media_type_check;
+alter table public.laser_media
+  add constraint laser_media_type_check check (type in ('image', 'video'));
+
+alter table public.laser_media drop constraint if exists laser_media_duration_check;
+alter table public.laser_media
+  add constraint laser_media_duration_check check (duration between 2 and 60);
+
+alter table public.laser_media drop constraint if exists laser_media_position_check;
+alter table public.laser_media
+  add constraint laser_media_position_check check (position >= 1);
+
 alter table public.profiles
   add column if not exists display_name text,
   add column if not exists role text,
@@ -82,6 +146,11 @@ $$;
 drop trigger if exists products_set_updated_at on public.products;
 create trigger products_set_updated_at
   before insert or update on public.products
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists laser_media_set_updated_at on public.laser_media;
+create trigger laser_media_set_updated_at
+  before insert or update on public.laser_media
   for each row execute function public.set_updated_at();
 
 -- Impide que un usuario cambie su propio rol desde la API
@@ -162,6 +231,7 @@ grant execute on function public.is_root() to authenticated;
 -- 6. SEGURIDAD RLS
 alter table public.profiles enable row level security;
 alter table public.products enable row level security;
+alter table public.laser_media enable row level security;
 
 drop policy if exists "Profiles are readable by owner" on public.profiles;
 create policy "Profiles are readable by owner"
@@ -201,11 +271,38 @@ create policy "Only root can delete products"
   to authenticated
   using (public.is_root());
 
+drop policy if exists "Laser media is publicly readable" on public.laser_media;
+create policy "Laser media is publicly readable"
+  on public.laser_media for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Only root can insert laser media" on public.laser_media;
+create policy "Only root can insert laser media"
+  on public.laser_media for insert
+  to authenticated
+  with check (public.is_root());
+
+drop policy if exists "Only root can update laser media" on public.laser_media;
+create policy "Only root can update laser media"
+  on public.laser_media for update
+  to authenticated
+  using (public.is_root())
+  with check (public.is_root());
+
+drop policy if exists "Only root can delete laser media" on public.laser_media;
+create policy "Only root can delete laser media"
+  on public.laser_media for delete
+  to authenticated
+  using (public.is_root());
+
 -- 7. PERMISOS DE TABLAS
 grant usage on schema public to anon, authenticated;
 grant select on public.products to anon, authenticated;
+grant select on public.laser_media to anon, authenticated;
 grant select, update on public.profiles to authenticated;
 grant insert, update, delete on public.products to authenticated;
+grant insert, update, delete on public.laser_media to authenticated;
 
 -- 8. ASIGNAR ADMINS POR CORREO
 -- Agrega o elimina correos aqui. Se asignan en auth.users al ejecutar.

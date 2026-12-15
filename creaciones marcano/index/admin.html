@@ -75,6 +75,40 @@
         <div id="products" class="product-list"></div>
         <p id="emptyState" class="empty hidden">No hay productos que coincidan con la búsqueda.</p>
       </section>
+
+      <section class="content-card media-card">
+        <div class="section-head">
+          <div>
+            <h2>Galería de grabados láser</h2>
+            <p class="muted">Configura imágenes y videos que se muestran automáticamente.</p>
+          </div>
+        </div>
+        <form id="laserMediaForm" class="media-form">
+          <input id="laserMediaId" type="hidden">
+          <label class="wide">URL del archivo *
+            <input id="laserMediaUrl" type="url" required placeholder="https://.../imagen.jpg o video.mp4">
+          </label>
+          <label>Tipo *
+            <select id="laserMediaType" required>
+              <option value="image">Imagen</option>
+              <option value="video">Video</option>
+            </select>
+          </label>
+          <label>Tiempo visible (segundos) *
+            <input id="laserMediaDuration" type="number" min="2" max="60" value="5" required>
+          </label>
+          <label>Orden
+            <input id="laserMediaPosition" type="number" min="1" value="1" required>
+          </label>
+          <label class="check-label"><input id="laserMediaActive" type="checkbox" checked> Mostrar en la página</label>
+          <p id="laserMediaError" class="message error hidden" role="alert"></p>
+          <div class="dialog-actions">
+            <button id="cancelLaserMedia" class="button secondary" type="button">Cancelar</button>
+            <button class="button primary" type="submit">Guardar archivo</button>
+          </div>
+        </form>
+        <div id="laserMediaList" class="media-list"></div>
+      </section>
     </section>
   </main>
 
