@@ -2314,6 +2314,16 @@ $('quoteMenuBtn').addEventListener('click', () => {
 
 $$('#nav .dr-menu a[href^="#"]').forEach(a => a.addEventListener('click', () => setTimeout(closeMenu, 150)));
 
+$$('#nav a[data-category]').forEach(a => {
+  a.addEventListener('click', () => {
+    const category = a.dataset.category;
+    St.cat = category;
+    St.tag = null;
+    $$('.f').forEach(button => button.classList.toggle('on', button.dataset.cat === category));
+    render();
+  });
+});
+
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeCart(); closeMenu(); closeUserDrop();
