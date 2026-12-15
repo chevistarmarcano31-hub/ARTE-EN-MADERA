@@ -7,7 +7,6 @@
   const views = ['loadingView', 'loginView', 'deniedView', 'adminView'];
   let client;
   let products = [];
-  let laserMedia = [];
 
   const show = id => views.forEach(view => $(view).classList.toggle('hidden', view !== id));
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -69,94 +68,6 @@
     products = (data || []).map(productData);
     renderStats();
     renderProducts();
-  }
-
-  function renderLaserMedia() {
-    $('laserMediaList').innerHTML = laserMedia.map(item => {
-      const preview = item.type === 'video'
-        ? `<video class="media-preview" src="${escapeHtml(item.url)}" muted preload="metadata"></video>`
-        : `<img class="media-preview" src="${escapeHtml(item.url)}" alt="" onerror="this.style.visibility='hidden'">`;
-      return `<article class="media-row">
-        ${preview}
-        <div>
-          <h3>${item.type === 'video' ? 'Video' : 'Imagen'} · Orden ${Number(item.position) || 1}</h3>
-          <p>${escapeHtml(item.url)}</p>
-          <p>${Number(item.duration) || 5} segundos · ${item.active ? 'Visible' : 'Oculto'}</p>
-        </div>
-        <div class="row-actions">
-          <button class="small-button" data-edit-media="${escapeHtml(item.id)}" type="button">Editar</button>
-          <button class="small-button danger" data-delete-media="${escapeHtml(item.id)}" type="button">Eliminar</button>
-        </div>
-      </article>`;
-    }).join('') || '<p class="empty">No hay archivos configurados.</p>';
-  }
-
-  async function loadLaserMedia() {
-    const { data, error } = await client
-      .from('laser_media')
-      .select('id, url, type, duration, position, active')
-      .order('position', { ascending: true })
-      .order('created_at', { ascending: true });
-    if (error) throw error;
-    laserMedia = data || [];
-    renderLaserMedia();
-  }
-
-  function resetLaserMediaForm() {
-    $('laserMediaForm').reset();
-    $('laserMediaId').value = '';
-    $('laserMediaDuration').value = 5;
-    $('laserMediaPosition').value = laserMedia.length + 1;
-    $('laserMediaActive').checked = true;
-    $('laserMediaError').classList.add('hidden');
-  }
-
-  function editLaserMedia(id) {
-    const item = laserMedia.find(media => media.id === id);
-    if (!item) return;
-    $('laserMediaId').value = item.id;
-    $('laserMediaUrl').value = item.url;
-    $('laserMediaType').value = item.type;
-    $('laserMediaDuration').value = item.duration;
-    $('laserMediaPosition').value = item.position;
-    $('laserMediaActive').checked = item.active;
-    $('laserMediaError').classList.add('hidden');
-    $('laserMediaForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  async function saveLaserMedia(event) {
-    event.preventDefault();
-    const id = $('laserMediaId').value || crypto.randomUUID();
-    const data = {
-      id,
-      url: $('laserMediaUrl').value.trim(),
-      type: $('laserMediaType').value,
-      duration: Number($('laserMediaDuration').value),
-      position: Number($('laserMediaPosition').value),
-      active: $('laserMediaActive').checked
-    };
-    $('laserMediaError').classList.add('hidden');
-    const { error } = await client.from('laser_media').upsert(data, { onConflict: 'id' });
-    if (error) {
-      $('laserMediaError').textContent = `No se pudo guardar: ${translateError(error.message)}`;
-      $('laserMediaError').classList.remove('hidden');
-      return;
-    }
-    resetLaserMediaForm();
-    await loadLaserMedia();
-    notify('Archivo de la galería guardado correctamente.');
-  }
-
-  async function deleteLaserMedia(id) {
-    if (!window.confirm('¿Eliminar este archivo de la galería?')) return;
-    const { error } = await client.from('laser_media').delete().eq('id', id);
-    if (error) {
-      notify(`No se pudo eliminar: ${translateError(error.message)}`, true);
-      return;
-    }
-    await loadLaserMedia();
-    resetLaserMediaForm();
-    notify('Archivo eliminado.');
   }
 
   function fillForm(product = {}) {
@@ -238,8 +149,6 @@
     if (data?.role !== 'root') { show('deniedView'); return; }
     show('adminView');
     await loadProducts();
-    await loadLaserMedia();
-    resetLaserMediaForm();
   }
 
   $('loginForm').addEventListener('submit', async event => {
@@ -256,14 +165,6 @@
   $('closeDialog').addEventListener('click', () => $('productDialog').close());
   $('search').addEventListener('input', renderProducts);
   $('availabilityFilter').addEventListener('change', renderProducts);
-  $('laserMediaForm').addEventListener('submit', saveLaserMedia);
-  $('cancelLaserMedia').addEventListener('click', resetLaserMediaForm);
-  $('laserMediaList').addEventListener('click', event => {
-    const edit = event.target.closest('[data-edit-media]');
-    const remove = event.target.closest('[data-delete-media]');
-    if (edit) editLaserMedia(edit.dataset.editMedia);
-    if (remove) deleteLaserMedia(remove.dataset.deleteMedia);
-  });
   $('products').addEventListener('click', event => {
     const edit = event.target.closest('[data-edit]');
     const remove = event.target.closest('[data-delete]');
