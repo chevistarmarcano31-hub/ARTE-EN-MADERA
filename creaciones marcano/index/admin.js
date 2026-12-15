@@ -140,6 +140,17 @@
     if (error) throw error;
     await applySession(data.session);
     client.auth.onAuthStateChange((_event, session) => setTimeout(() => applySession(session), 0));
+    const refreshSession = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const { data: refreshed, error } = await client.auth.getSession();
+      if (error) {
+        console.warn('Error al actualizar la sesión:', translateError(error.message));
+        return;
+      }
+      await applySession(refreshed.session);
+    };
+    window.addEventListener('focus', refreshSession);
+    document.addEventListener('visibilitychange', refreshSession);
   }
 
   async function applySession(session) {

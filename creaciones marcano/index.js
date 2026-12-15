@@ -450,7 +450,24 @@ const Auth = {
       if (session) await this._applySession(session);
       else this._clear();
       updateAdminUI();
+      updateUserButton();
     });
+
+    const refreshAfterConfirmation = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const { data: { session }, error } = await SB.auth.getSession();
+      if (error) {
+        console.warn('Error al actualizar la sesión:', translateError(error.message));
+        return;
+      }
+      if (session) await this._applySession(session);
+      else this._clear();
+      updateAdminUI();
+      updateUserButton();
+    };
+
+    window.addEventListener('focus', refreshAfterConfirmation);
+    document.addEventListener('visibilitychange', refreshAfterConfirmation);
   },
 
   async _applySession(session) {
@@ -493,11 +510,17 @@ const Auth = {
     const { data, error } = await SB.auth.signUp({
       email: email.trim().toLowerCase(),
       password: pass,
-      options: { data: { display_name: name.trim() } }
+      options: {
+        data: { display_name: name.trim() },
+        emailRedirectTo: window.location.href.split('#')[0]
+      }
     });
     if (error) return { error: this._translate(error.message) };
     if (data.user && !data.session) {
-      return { error: 'Revisa tu email para confirmar la cuenta' };
+      return {
+        pendingConfirmation: true,
+        message: 'Cuenta creada. Revisa tu correo y confirma la cuenta para iniciar sesión'
+      };
     }
     if (data.session) {
       await this._applySession(data.session);
@@ -1725,6 +1748,13 @@ $('registerForm').addEventListener('submit', async e => {
     UI.mo(D.loginM, 0); updateAdminUI();
     $('registerForm').reset();
     UI.toast(`¡Cuenta creada! ${name.split(' ')[0]}`);
+  } else if (r.pendingConfirmation) {
+    $('registerForm').reset();
+    UI.toast(r.message);
+    switchAuthTab('login');
+    $('loginEmail').value = email;
+    $('loginError').textContent = 'Confirma tu correo antes de iniciar sesión';
+    $('loginError').classList.add('on');
   } else {
     $('regError').textContent = r.error;
     $('regError').classList.add('on');
