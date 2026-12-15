@@ -10,6 +10,28 @@ const CFG = {
   SYNC_MS: 30000
 };
 
+const DEFAULT_SITE_SETTINGS = {
+  heroBadge: 'Hecho a mano',
+  heroTitle: 'Arte en <em>madera</em> para tu hogar',
+  heroDescription: 'Piezas únicas elaboradas por Enrique Marcano con maderas nobles.',
+  heroButtonText: 'Hacer cotización',
+  heroImage: 'hero.jpg',
+  catalogEyebrow: 'Colección',
+  catalogTitle: 'Productos destacados',
+  aboutEyebrow: 'Historia',
+  aboutTitle: 'Pasión por la carpintería',
+  aboutDescription: '',
+  footerDescription: 'Muebles y decoración en madera natural.',
+  contactName: 'Enrique Marcano',
+  contactPhone: '0416-4961565',
+  contactPhoneRaw: '+584269899285',
+  contactLocation: 'El Manglillo, Península de Macanao',
+  whatsappNumber: '584269899285',
+  instagramUrl: 'https://www.instagram.com/arte_en_madera18/',
+  facebookUrl: 'https://www.facebook.com/enriquejavier.marcanomarin?locale=es_LA',
+  tiktokUrl: 'https://www.tiktok.com/@arte.en.madera.18?lang=es-419'
+};
+
 const SB_CFG = window.SUPABASE_CONFIG || {};
 const HAS_SB = Boolean(SB_CFG.url && SB_CFG.anonKey);
 const SB = HAS_SB ? window.supabase.createClient(SB_CFG.url, SB_CFG.anonKey) : null;
@@ -86,6 +108,36 @@ const effectiveTags = p => {
   return t;
 };
 
+const SiteSettings = {
+  data: { ...DEFAULT_SITE_SETTINGS },
+  apply(settings = {}) {
+    this.data = { ...DEFAULT_SITE_SETTINGS, ...settings };
+    const setText = (id, value) => { const el = $(id); if (el) el.textContent = value; };
+    const setHTML = (id, value) => { const el = $(id); if (el) el.innerHTML = value; };
+    const setHref = (id, value) => { const el = $(id); if (el) el.href = value; };
+    setText('heroBadge', this.data.heroBadge);
+    setHTML('heroTitle', this.data.heroTitle);
+    setText('heroDescription', this.data.heroDescription);
+    setText('heroButtonText', this.data.heroButtonText);
+    const heroImage = $('heroImage');
+    if (heroImage && this.data.heroImage) heroImage.src = this.data.heroImage;
+    setText('catalogEyebrow', this.data.catalogEyebrow);
+    setText('catalogTitle', this.data.catalogTitle);
+    setText('aboutEyebrow', this.data.aboutEyebrow);
+    setText('aboutTitle', this.data.aboutTitle);
+    setText('aboutDescription', this.data.aboutDescription);
+    setText('footerDescription', this.data.footerDescription);
+    setText('contactName', this.data.contactName);
+    setText('contactPhone', this.data.contactPhone);
+    setText('contactLocation', this.data.contactLocation);
+    setHref('contactPhoneLink', `tel:${this.data.contactPhoneRaw || this.data.contactPhone}`);
+    setHref('instagramLink', this.data.instagramUrl);
+    setHref('facebookLink', this.data.facebookUrl);
+    setHref('tiktokLink', this.data.tiktokUrl);
+    CFG.WA = String(this.data.whatsappNumber || CFG.WA).replace(/\D/g, '');
+  }
+};
+
 /* ══════ Productos DEMO (fallback offline) ══════ */
 const DEMO = [
   {
@@ -97,6 +149,7 @@ const DEMO = [
     image: 'mesa-playa.jpg',
     images: ['mesa-playa.jpg']
   },
+
   {
     id: 'demo-2', title: 'Juego de 4 Sillas Rústicas', category: 'silla',
     price: 180, material: 'Pino tratado',
@@ -197,6 +250,52 @@ const Cloud = {
     } finally {
       this.busy = false;
     }
+  },
+
+  async pullSettings() {
+    if (!this.on || !navigator.onLine) return;
+    try {
+      const { data, error } = await SB
+        .from('site_settings')
+        .select('data')
+        .eq('key', 'main')
+        .maybeSingle();
+      if (error) throw error;
+      SiteSettings.apply(data?.data || {});
+    } catch (e) {
+      console.warn('No se pudo cargar la configuración:', translateError(e.message));
+      SiteSettings.apply({});
+    }
+  },
+
+  async pullReviews() {
+    if (!this.on || !navigator.onLine) return;
+    try {
+      const { data, error } = await SB
+        .from('reviews')
+        .select('id, product_id, data')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      St.reviews = {};
+      (data || []).forEach(row => {
+        const productId = String(row.product_id);
+        if (!St.reviews[productId]) St.reviews[productId] = [];
+        St.reviews[productId].push({ ...(row.data || {}), id: row.id });
+      });
+      Reviews.save();
+    } catch (e) {
+      console.warn('No se pudieron cargar las reseñas:', translateError(e.message));
+    }
+  },
+
+  async createOrder(order) {
+    if (!this.on || !St.user) return;
+    const { error } = await SB.from('orders').insert({
+      id: String(order.id),
+      user_id: St.user.id,
+      data: order
+    });
+    if (error) throw error;
   },
 
   /* Guarda un producto (solo root, RLS lo valida) */
@@ -345,6 +444,7 @@ const Favs = {
     St.favs = [];
     this.save();
     renderFavs();
+    SiteSettings.apply();
   }
 };
 
@@ -362,24 +462,38 @@ const Reviews = {
     try { localStorage.setItem(REVIEW_KEY, JSON.stringify(St.reviews)); } catch {}
   },
   forProduct(id) { return St.reviews[String(id)] || []; },
-  add(id, name, stars, text) {
+  async add(id, name, stars, text) {
     const sid = String(id);
-    if (!St.reviews[sid]) St.reviews[sid] = [];
-    St.reviews[sid].unshift({
-      id: 'r-' + Date.now(),
+    const review = {
+      id: 'r-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
       name: String(name).trim().slice(0, 40),
       stars: Math.min(5, Math.max(1, +stars || 5)),
       text: String(text).trim().slice(0, 300),
       date: new Date().toISOString()
-    });
+    };
+    if (!St.reviews[sid]) St.reviews[sid] = [];
+    St.reviews[sid].unshift(review);
     this.save();
+    if (Cloud.on && St.user) {
+      const { error } = await SB.from('reviews').insert({
+        id: review.id,
+        product_id: sid,
+        user_id: St.user.id,
+        data: review
+      });
+      if (error) throw error;
+    }
   },
-  remove(productId, reviewId) {
+  async remove(productId, reviewId) {
     const sid = String(productId);
     if (!St.reviews[sid]) return;
     St.reviews[sid] = St.reviews[sid].filter(r => r.id !== reviewId);
     if (!St.reviews[sid].length) delete St.reviews[sid];
     this.save();
+    if (Cloud.on && St.isRoot) {
+      const { error } = await SB.from('reviews').delete().eq('id', reviewId);
+      if (error) throw error;
+    }
   },
   avg(id) {
     const list = this.forProduct(id);
@@ -1091,6 +1205,8 @@ async function init() {
     $('pOld').addEventListener('input', syncOferta);
 
     if (Cloud.on) {
+      await Cloud.pullSettings();
+      await Cloud.pullReviews();
       Cloud.pull().then(() => {
         if (St.prod.length === 0) useDemoIfEmpty();
       });
@@ -1563,7 +1679,7 @@ $('revStarsInput')?.addEventListener('mouseleave', () => {
   updateStarInput();
 });
 
-$('reviewForm')?.addEventListener('submit', e => {
+$('reviewForm')?.addEventListener('submit', async e => {
   e.preventDefault();
   if (!requireLogin('dejar una reseña')) return;
   if (!_reviewProductId) return;
@@ -1571,7 +1687,12 @@ $('reviewForm')?.addEventListener('submit', e => {
   const text = $('revText').value.trim();
   if (!name || !text) { UI.toast('Completa nombre y comentario', 'err'); return; }
 
-  Reviews.add(_reviewProductId, name, _reviewStars, text);
+  try {
+    await Reviews.add(_reviewProductId, name, _reviewStars, text);
+  } catch (error) {
+    UI.toast(translateError(error.message), 'err');
+    return;
+  }
   $('revName').value = '';
   $('revText').value = '';
   _reviewStars = 5;
@@ -1584,13 +1705,18 @@ $('reviewForm')?.addEventListener('submit', e => {
   UI.toast('⭐ ¡Gracias por tu reseña!');
 });
 
-$('revList')?.addEventListener('click', e => {
+$('revList')?.addEventListener('click', async e => {
   const b = e.target.closest('[data-rev-del]');
   if (!b) return;
   if (!St.isRoot) { UI.toast('Solo el administrador puede realizar esta acción', 'err'); return; }
   const revId = b.dataset.revDel;
-  UI.ask('¿Eliminar esta reseña?', () => {
-    Reviews.remove(_reviewProductId, revId);
+  UI.ask('¿Eliminar esta reseña?', async () => {
+    try {
+      await Reviews.remove(_reviewProductId, revId);
+    } catch (error) {
+      UI.toast(translateError(error.message), 'err');
+      return;
+    }
     renderReviewSummary();
     renderReviewList();
     render();
@@ -1630,7 +1756,7 @@ $('heroQuoteBtn')?.addEventListener('click', e => {
   openQuoteMenu();
 });
 
-$('checkoutBtn').addEventListener('click', () => {
+$('checkoutBtn').addEventListener('click', async () => {
   if (!requireLogin('finalizar el pedido')) return;
   if (!St.cart.length) { UI.toast('Carrito vacío', 'err'); return; }
   const hasOut = St.cart.some(i => {
@@ -1640,14 +1766,21 @@ $('checkoutBtn').addEventListener('click', () => {
   if (hasOut) { UI.toast('Quita los productos agotados', 'err'); return; }
 
   const tot = St.cart.reduce((s, i) => s + i.price * i.quantity, 0);
-  const orders = LS.get('aem_orders');
-  orders.push({
+  const order = {
     id: Date.now(),
     date: new Date().toISOString(),
     userEmail: St.user?.email || null,
-    items: [...St.cart]
-  });
+    items: [...St.cart],
+    status: 'pendiente'
+  };
+  const orders = LS.get('aem_orders');
+  orders.push(order);
   LS.set('aem_orders', orders);
+  try {
+    await Cloud.createOrder(order);
+  } catch (error) {
+    UI.toast('Pedido guardado localmente, pero no se pudo sincronizar', 'err');
+  }
 
   const txt = St.cart.map(i => `• ${cap(i.title)} x${i.quantity} = ${fp(i.price * i.quantity)}`).join('\n');
   const cliente = St.profile?.display_name || St.user?.email || '';
@@ -1847,10 +1980,24 @@ const Profile = {
     }
   },
 
-  orders() {
+  async orders() {
     UI.mo($('profileModal'), 0);
     const email = St.user?.email;
-    let orders = LS.get('aem_orders').slice().reverse();
+    let orders = LS.get('aem_orders').slice();
+    if (Cloud.on && St.user) {
+      try {
+        const { data, error } = await SB
+          .from('orders')
+          .select('id, data')
+          .eq('user_id', St.user.id)
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        orders = (data || []).map(row => ({ ...(row.data || {}), id: row.id }));
+      } catch (error) {
+        UI.toast(translateError(error.message), 'err');
+      }
+    }
+    orders = orders.slice().reverse();
     if (email) {
       orders = orders.filter(o => !o.userEmail || o.userEmail === email);
     }

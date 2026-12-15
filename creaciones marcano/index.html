@@ -140,23 +140,23 @@
 <section class="hero" id="inicio">
   <div class="wrap hg">
     <div class="htxt">
-      <span class="bdg"><i class="fas fa-leaf"></i> Hecho a mano</span>
-      <h1>Arte en <em>madera</em> para tu hogar</h1>
-      <p>Piezas únicas elaboradas por Enrique Marcano con maderas nobles.</p>
+      <span class="bdg"><i class="fas fa-leaf"></i> <span id="heroBadge">Hecho a mano</span></span>
+      <h1 id="heroTitle">Arte en <em>madera</em> para tu hogar</h1>
+      <p id="heroDescription">Piezas únicas elaboradas por Enrique Marcano con maderas nobles.</p>
       <div class="ac">
         <a href="#" class="btn hero-btn-primary" id="heroQuoteBtn">
           <i class="fas fa-file-invoice-dollar"></i>
-          <span>Hacer cotización</span>
+          <span id="heroButtonText">Hacer cotización</span>
         </a>
       </div>
     </div>
-    <img src="hero.jpg" alt="Muebles artesanales" fetchpriority="high" width="800" height="600">
+    <img id="heroImage" src="hero.jpg" alt="Muebles artesanales" fetchpriority="high" width="800" height="600">
   </div>
 </section>
 
 <!-- PRODUCTOS -->
 <section class="sec wrap" id="productos">
-  <div class="hds"><span>Colección</span><h2>Productos destacados</h2></div>
+  <div class="hds"><span id="catalogEyebrow">Colección</span><h2 id="catalogTitle">Productos destacados</h2></div>
 
   <div class="tools">
     <button id="openAddProductBtn" class="btn p admin-only" type="button" style="display:none"><i class="fas fa-plus"></i> Agregar</button>
@@ -195,7 +195,7 @@
 
 <!-- NOSOTROS -->
 <section class="sec wrap" id="nosotros">
-  <div class="hds"><span>Historia</span><h2>Pasión por la carpintería</h2></div>
+  <div class="hds"><span id="aboutEyebrow">Historia</span><h2 id="aboutTitle">Pasión por la carpintería</h2><p id="aboutDescription"></p></div>
 </section>
 
 <!-- MODAL PRODUCTO -->
@@ -519,18 +519,18 @@
         <img src="logo.png" alt="" width="70" height="70">
         <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
       </div>
-      <p>Muebles y decoración en madera natural.</p>
+      <p id="footerDescription">Muebles y decoración en madera natural.</p>
       <div class="social-icons">
-        <a href="https://www.instagram.com/arte_en_madera18/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-        <a href="https://www.facebook.com/enriquejavier.marcanomarin?locale=es_LA" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-        <a href="https://www.tiktok.com/@arte.en.madera.18?lang=es-419" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+        <a id="instagramLink" href="https://www.instagram.com/arte_en_madera18/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+        <a id="facebookLink" href="https://www.facebook.com/enriquejavier.marcanomarin?locale=es_LA" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a id="tiktokLink" href="https://www.tiktok.com/@arte.en.madera.18?lang=es-419" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
       </div>
     </div>
     <div class="ft-contact">
       <h4>Contacto</h4>
-      <p><i class="fas fa-user"></i> Enrique Marcano</p>
-      <p><i class="fas fa-phone"></i> <a href="tel:+584269899285">0416-4961565</a></p>
-      <p><i class="fas fa-map-marker-alt"></i> El Manglillo, Península de Macanao</p>
+      <p><i class="fas fa-user"></i> <span id="contactName">Enrique Marcano</span></p>
+      <p><i class="fas fa-phone"></i> <a id="contactPhoneLink" href="tel:+584269899285"><span id="contactPhone">0416-4961565</span></a></p>
+      <p><i class="fas fa-map-marker-alt"></i> <span id="contactLocation">El Manglillo, Península de Macanao</span></p>
     </div>
   </div>
   <div class="cp">© 2018 Arte en Madera</div>

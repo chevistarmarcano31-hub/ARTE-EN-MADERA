@@ -41,7 +41,7 @@
       <header class="topbar">
         <div>
           <div class="brand">Arte <em>en</em> Madera</div>
-          <p class="muted">Administración de productos</p>
+          <p class="muted">Panel administrativo completo</p>
         </div>
         <div class="top-actions">
           <a class="button secondary" href="index.html">Ver página</a>
@@ -50,13 +50,25 @@
       </header>
 
       <div id="notice" class="message hidden" role="status"></div>
-      <section class="stats">
+      <nav class="admin-tabs" aria-label="Secciones del panel">
+        <button type="button" class="tab active" data-tab="overview">Resumen</button>
+        <button type="button" class="tab" data-tab="products">Productos</button>
+        <button type="button" class="tab" data-tab="content">Contenido</button>
+        <button type="button" class="tab" data-tab="orders">Pedidos</button>
+        <button type="button" class="tab" data-tab="reviews">Reseñas</button>
+        <button type="button" class="tab" data-tab="users">Usuarios</button>
+      </nav>
+
+      <section class="stats admin-panel active" data-panel="overview">
         <article><span>Total</span><strong id="totalCount">0</strong></article>
         <article><span>Disponibles</span><strong id="availableCount">0</strong></article>
         <article><span>Agotados</span><strong id="unavailableCount">0</strong></article>
+        <article><span>Pedidos</span><strong id="ordersCount">0</strong></article>
+        <article><span>Reseñas</span><strong id="reviewsCount">0</strong></article>
+        <article><span>Usuarios</span><strong id="usersCount">0</strong></article>
       </section>
 
-      <section class="content-card">
+      <section class="content-card admin-panel" data-panel="products">
         <div class="section-head">
           <div>
             <h2>Productos</h2>
@@ -74,6 +86,71 @@
         </div>
         <div id="products" class="product-list"></div>
         <p id="emptyState" class="empty hidden">No hay productos que coincidan con la búsqueda.</p>
+      </section>
+
+      <section class="content-card admin-panel" data-panel="content">
+        <div class="section-head">
+          <div>
+            <h2>Contenido de la página</h2>
+            <p class="muted">Edita textos, imágenes, contacto y redes sociales.</p>
+          </div>
+        </div>
+        <form id="settingsForm" class="settings-form">
+          <fieldset>
+            <legend>Inicio</legend>
+            <label>Etiqueta<input id="siteHeroBadge" maxlength="60"></label>
+            <label class="wide">Título (permite HTML básico)<input id="siteHeroTitle" maxlength="160"></label>
+            <label class="wide">Descripción<textarea id="siteHeroDescription" rows="2" maxlength="300"></textarea></label>
+            <label>Texto del botón<input id="siteHeroButtonText" maxlength="60"></label>
+            <label class="wide">URL de la imagen<input id="siteHeroImage" type="url"></label>
+          </fieldset>
+          <fieldset>
+            <legend>Catálogo y nosotros</legend>
+            <label>Etiqueta del catálogo<input id="siteCatalogEyebrow" maxlength="60"></label>
+            <label>Título del catálogo<input id="siteCatalogTitle" maxlength="100"></label>
+            <label>Etiqueta de nosotros<input id="siteAboutEyebrow" maxlength="60"></label>
+            <label>Título de nosotros<input id="siteAboutTitle" maxlength="100"></label>
+            <label class="wide">Descripción de nosotros<textarea id="siteAboutDescription" rows="3" maxlength="500"></textarea></label>
+          </fieldset>
+          <fieldset>
+            <legend>Contacto y redes</legend>
+            <label>Nombre<input id="siteContactName" maxlength="80"></label>
+            <label>Teléfono visible<input id="siteContactPhone" maxlength="30"></label>
+            <label>Teléfono para enlaces<input id="siteContactPhoneRaw" maxlength="30"></label>
+            <label>WhatsApp (solo números)<input id="siteWhatsappNumber" maxlength="20"></label>
+            <label class="wide">Ubicación<input id="siteContactLocation" maxlength="160"></label>
+            <label class="wide">Descripción del footer<textarea id="siteFooterDescription" rows="2" maxlength="300"></textarea></label>
+            <label class="wide">Instagram<input id="siteInstagramUrl" type="url"></label>
+            <label class="wide">Facebook<input id="siteFacebookUrl" type="url"></label>
+            <label class="wide">TikTok<input id="siteTiktokUrl" type="url"></label>
+          </fieldset>
+          <p id="settingsError" class="message error hidden" role="alert"></p>
+          <div class="dialog-actions">
+            <button id="resetSettings" class="button secondary" type="button">Restaurar valores</button>
+            <button class="button primary" type="submit">Guardar contenido</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="content-card admin-panel" data-panel="orders">
+        <div class="section-head">
+          <div><h2>Pedidos</h2><p class="muted">Consulta y actualiza el estado de los pedidos.</p></div>
+        </div>
+        <div id="adminOrders" class="data-list"></div>
+      </section>
+
+      <section class="content-card admin-panel" data-panel="reviews">
+        <div class="section-head">
+          <div><h2>Reseñas</h2><p class="muted">Modera las reseñas publicadas por los clientes.</p></div>
+        </div>
+        <div id="adminReviews" class="data-list"></div>
+      </section>
+
+      <section class="content-card admin-panel" data-panel="users">
+        <div class="section-head">
+          <div><h2>Usuarios</h2><p class="muted">Consulta cuentas y administra permisos.</p></div>
+        </div>
+        <div id="adminUsers" class="data-list"></div>
       </section>
 
     </section>
@@ -124,6 +201,7 @@
       <div class="checks">
         <label><input id="available" type="checkbox" checked> Disponible</label>
         <label><input id="tagNew" type="checkbox"> Nuevo</label>
+        <label><input id="tagOffer" type="checkbox"> Oferta</label>
         <label><input id="tagFeatured" type="checkbox"> Destacado</label>
       </div>
       <p id="formError" class="message error hidden" role="alert"></p>
