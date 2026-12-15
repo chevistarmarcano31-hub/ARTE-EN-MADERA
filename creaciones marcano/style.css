@@ -121,6 +121,17 @@ header{background:transparent;box-shadow:none;padding-top:0}
 .btn.w{background:#25d366;color:#fff}
 .btn.full{width:100%}
 
+.custom-order-mb{max-width:720px}
+.custom-order-form{padding:1.2rem}
+.custom-order-form .rw{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.custom-order-form input[type="file"]{padding:.7rem;background:var(--soft)}
+.order-file-list{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.4rem}
+.order-file-chip{max-width:100%;padding:.35rem .65rem;border-radius:20px;background:var(--soft);color:var(--mut);font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.order-file-chip.error{background:#f6e2df;color:#a6342d}
+@media (max-width:600px){
+  .custom-order-form .rw{grid-template-columns:1fr}
+}
+
 /* â•â•â•â•â•â•â• SECCIONES â•â•â•â•â•â•â• */
 .sec{padding:2rem 0}
 .hds{text-align:center;margin-bottom:1.5rem}

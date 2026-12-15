@@ -423,10 +423,55 @@
       <button class="quote-option" type="button" data-quote-category="Diseño personalizado">
         <i class="fas fa-ruler-combined"></i><span><b>Diseños personalizados</b><small>Medidas, acabados y proyectos a medida</small></span><i class="fas fa-chevron-right"></i>
       </button>
+      <button class="quote-option" id="openCustomOrderBtn" type="button">
+        <i class="fas fa-hammer"></i><span><b>Pieza a medida</b><small>Envía medidas, referencias y descripción del proyecto</small></span><i class="fas fa-chevron-right"></i>
+      </button>
       <button class="quote-contact" id="quoteContactBtn" type="button">
         <i class="fab fa-whatsapp"></i><span><b>Asesoría directa por WhatsApp</b><small>Presupuestos personalizados y dudas</small></span>
       </button>
     </div>
+  </div>
+</div>
+
+<!-- PEDIDO PERSONALIZADO -->
+<div class="mo" id="customOrderModal" aria-hidden="true">
+  <div class="mb custom-order-mb">
+    <div class="hdle"></div>
+    <div class="mh">
+      <h2><i class="fas fa-hammer"></i> Solicitar pieza a medida</h2>
+      <button class="x" id="closeCustomOrderBtn" type="button" aria-label="Cerrar"><i class="fas fa-times"></i></button>
+    </div>
+    <form id="customOrderForm" class="fm custom-order-form">
+      <div class="rw">
+        <label>Nombre *<input id="orderCustomerName" required maxlength="80" autocomplete="name"></label>
+        <label>Teléfono *<input id="orderPhone" required maxlength="30" autocomplete="tel" inputmode="tel"></label>
+      </div>
+      <div class="rw">
+        <label>Tipo de pieza *<select id="orderPieceType" required>
+          <option value="">Seleccionar</option>
+          <option value="Mesa">Mesa</option>
+          <option value="Silla">Silla</option>
+          <option value="Puerta">Puerta</option>
+          <option value="Repisa">Repisa</option>
+          <option value="Cama">Cama</option>
+          <option value="Mueble">Mueble</option>
+          <option value="Otro">Otro</option>
+        </select></label>
+        <label>Material preferido *<input id="orderMaterial" required maxlength="80" placeholder="Pino, cedro, samán..."></label>
+      </div>
+      <label>Medidas aproximadas *<input id="orderMeasures" required maxlength="100" placeholder="Ancho × alto × fondo en cm"></label>
+      <label>Descripción del diseño y acabado *<textarea id="orderDescription" required rows="4" maxlength="1000" placeholder="Describe el diseño, acabado, color y detalles"></textarea></label>
+      <label>Presupuesto aproximado <small class="hnt">Opcional</small><input id="orderBudget" type="number" min="0" step="0.01" placeholder="$"></label>
+      <label>Imágenes o videos de referencia <small class="hnt">Opcional · máx. 5 archivos</small>
+        <input id="orderReferences" type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/webm,video/quicktime" multiple>
+      </label>
+      <div id="orderFileList" class="order-file-list"></div>
+      <p id="orderError" class="er"></p>
+      <div class="a2">
+        <button type="button" id="cancelCustomOrderBtn" class="btn c">Cancelar</button>
+        <button type="submit" id="submitCustomOrderBtn" class="btn p"><i class="fas fa-paper-plane"></i> Enviar solicitud</button>
+      </div>
+    </form>
   </div>
 </div>
 

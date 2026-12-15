@@ -538,6 +538,162 @@ const WA = {
   }
 };
 
+const CustomOrder = {
+  maxFiles: 5,
+  maxImageBytes: 5 * 1024 * 1024,
+  maxVideoBytes: 20 * 1024 * 1024,
+  imageTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic'],
+  videoTypes: ['video/mp4', 'video/webm', 'video/quicktime'],
+
+  open() {
+    if (!requireLogin('solicitar una pieza a medida')) return;
+    $('orderCustomerName').value = St.profile?.display_name || '';
+    $('orderPhone').value = '';
+    $('orderError').textContent = '';
+    $('orderFileList').innerHTML = '';
+    UI.mo($('customOrderModal'), 1);
+    setTimeout(() => $('orderCustomerName').focus(), 300);
+  },
+
+  close() {
+    UI.mo($('customOrderModal'), 0);
+  },
+
+  validateFiles(files) {
+    if (files.length > this.maxFiles) throw new Error(`Puedes subir hasta ${this.maxFiles} archivos`);
+    for (const file of files) {
+      if (this.imageTypes.includes(file.type) && file.size > this.maxImageBytes) {
+        throw new Error(`${file.name} supera el límite de 5 MB`);
+      }
+      if (this.videoTypes.includes(file.type) && file.size > this.maxVideoBytes) {
+        throw new Error(`${file.name} supera el límite de 20 MB`);
+      }
+      if (!this.imageTypes.includes(file.type) && !this.videoTypes.includes(file.type)) {
+        throw new Error(`${file.name} no es una imagen o video permitido`);
+      }
+    }
+  },
+
+  renderFiles(files) {
+    $('orderFileList').innerHTML = files.map(file =>
+      `<span class="order-file-chip" title="${esc(file.name)}">${esc(file.name)} · ${Math.ceil(file.size / 1024)} KB</span>`
+    ).join('');
+  },
+
+  async uploadReferences(orderId, files) {
+    const uploaded = [];
+    for (const file of files) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${St.user.id}/${orderId}/${Date.now()}-${safeName}`;
+      const { error } = await SB.storage
+        .from('order-references')
+        .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+      if (error) throw error;
+      const { data } = SB.storage.from('order-references').getPublicUrl(path);
+      uploaded.push({
+        name: file.name,
+        type: file.type.startsWith('video/') ? 'video' : 'image',
+        size: file.size,
+        url: data.publicUrl,
+        path
+      });
+    }
+    return uploaded;
+  },
+
+  async removeReferences(files) {
+    if (!files.length) return;
+    await SB.storage
+      .from('order-references')
+      .remove(files.map(file => file.path).filter(Boolean));
+  },
+
+  buildMessage(order, files) {
+    const references = files.length
+      ? `\n\nReferencias:\n${files.map(file => `• ${file.url}`).join('\n')}`
+      : '\n\nReferencias: No adjuntó archivos';
+    const budget = order.budget !== null ? `\nPresupuesto aproximado: ${fp(order.budget)}` : '';
+    return `Hola, quiero solicitar una pieza a medida:\n\n`
+      + `Pedido: ${order.id}\n`
+      + `Cliente: ${order.customer_name}\n`
+      + `Teléfono: ${order.phone}\n`
+      + `Pieza: ${order.piece_type}\n`
+      + `Medidas: ${order.measures}\n`
+      + `Material: ${order.material}\n`
+      + `Descripción: ${order.description}${budget}${references}`;
+  },
+
+  openWhatsApp(message) {
+    const url = `https://wa.me/${CFG.WA}?text=${encodeURIComponent(message)}`;
+    const popup = window.open('', '_blank');
+    if (popup) {
+      popup.location.href = url;
+      return;
+    }
+    WA.open(CFG.WA, message);
+  },
+
+  async submit(event) {
+    event.preventDefault();
+    const files = [...$('orderReferences').files];
+    const errorEl = $('orderError');
+    const submitBtn = $('submitCustomOrderBtn');
+    errorEl.textContent = '';
+
+    try {
+      this.validateFiles(files);
+    } catch (error) {
+      errorEl.textContent = error.message;
+      return;
+    }
+
+    const orderId = crypto.randomUUID();
+    const order = {
+      id: orderId,
+      user_id: St.user.id,
+      customer_name: $('orderCustomerName').value.trim(),
+      phone: $('orderPhone').value.trim(),
+      piece_type: $('orderPieceType').value,
+      measures: $('orderMeasures').value.trim(),
+      material: $('orderMaterial').value.trim(),
+      description: $('orderDescription').value.trim(),
+      budget: $('orderBudget').value ? Number($('orderBudget').value) : null,
+      status: 'pending',
+      base_amount: 0,
+      shipping: 0,
+      discount: 0,
+      total: 0,
+      admin_notes: '',
+      reject_reason: '',
+      reference_files: [],
+      data: {}
+    };
+    order.data = { ...order };
+    delete order.data.data;
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
+    let uploaded = [];
+    try {
+      uploaded = await this.uploadReferences(orderId, files);
+      order.reference_files = uploaded;
+      order.data.reference_files = uploaded;
+      const { error } = await SB.from('orders').insert(order);
+      if (error) throw error;
+      this.close();
+      $('customOrderForm').reset();
+      UI.toast('Solicitud enviada. Te redirigiremos a WhatsApp');
+      this.openWhatsApp(this.buildMessage(order, uploaded));
+    } catch (error) {
+      await this.removeReferences(uploaded);
+      errorEl.textContent = translateError(error.message);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar solicitud';
+    }
+  }
+};
+
 function openQuoteMenu() {
   UI.mo($('quoteMenuModal'), 1);
 }
@@ -1798,6 +1954,27 @@ $('closeQuoteMenu').addEventListener('click', () => UI.mo($('quoteMenuModal'), 0
 $('quoteMenuModal').addEventListener('click', e => {
   if (e.target === $('quoteMenuModal')) UI.mo($('quoteMenuModal'), 0);
 });
+$('openCustomOrderBtn').addEventListener('click', () => {
+  UI.mo($('quoteMenuModal'), 0);
+  setTimeout(() => CustomOrder.open(), 200);
+});
+$('closeCustomOrderBtn').addEventListener('click', () => CustomOrder.close());
+$('cancelCustomOrderBtn').addEventListener('click', () => CustomOrder.close());
+$('customOrderModal').addEventListener('click', e => {
+  if (e.target === $('customOrderModal')) CustomOrder.close();
+});
+$('customOrderForm').addEventListener('submit', e => CustomOrder.submit(e));
+$('orderReferences').addEventListener('change', e => {
+  try {
+    CustomOrder.validateFiles([...e.target.files]);
+    CustomOrder.renderFiles([...e.target.files]);
+    $('orderError').textContent = '';
+  } catch (error) {
+    e.target.value = '';
+    $('orderFileList').innerHTML = '';
+    $('orderError').textContent = error.message;
+  }
+});
 $$('[data-quote-category]').forEach(b => {
   b.addEventListener('click', () => requestQuote(b.dataset.quoteCategory));
 });
@@ -1988,11 +2165,16 @@ const Profile = {
       try {
         const { data, error } = await SB
           .from('orders')
-          .select('id, data')
+          .select('id,user_id,customer_name,phone,piece_type,measures,material,description,budget,status,base_amount,shipping,discount,total,admin_notes,reject_reason,reference_files,data,created_at')
           .eq('user_id', St.user.id)
           .order('created_at', { ascending: false });
         if (error) throw error;
-        orders = (data || []).map(row => ({ ...(row.data || {}), id: row.id }));
+        orders = (data || []).map(row => ({
+          ...(row.data || {}),
+          ...row,
+          id: row.id,
+          date: row.created_at || row.data?.date
+        }));
       } catch (error) {
         UI.toast(translateError(error.message), 'err');
       }
@@ -2016,13 +2198,21 @@ const Profile = {
         const items = (o.items || []).map(i =>
           `<div class="order-item"><span>${esc(cap(i.title))} × ${i.quantity}</span><span>${fp(i.price * i.quantity)}</span></div>`
         ).join('');
-        const tot = (o.items || []).reduce((s, i) => s + i.price * i.quantity, 0);
+        const customDetails = o.piece_type ? `
+          <div class="order-item"><span>Pieza</span><span>${esc(o.piece_type)}</span></div>
+          <div class="order-item"><span>Medidas</span><span>${esc(o.measures)}</span></div>
+          <div class="order-item"><span>Estado</span><span>${esc({ pending: 'Pendiente', approved: 'Aprobado', rejected: 'Rechazado', completed: 'Completado' }[o.status] || o.status)}</span></div>
+          ${o.admin_notes ? `<p style="font-size:.82rem;margin:.4rem 0 0">${esc(o.admin_notes)}</p>` : ''}
+          ${o.reject_reason ? `<p style="font-size:.82rem;margin:.4rem 0 0;color:#c0392b">${esc(o.reject_reason)}</p>` : ''}
+        ` : '';
+        const tot = o.piece_type ? Number(o.total || 0) : (o.items || []).reduce((s, i) => s + i.price * i.quantity, 0);
         return `<div class="order-card">
           <div class="order-card-header">
             <b>Pedido #${String(o.id).slice(-6)}</b>
             <small>${fecha}</small>
           </div>
           ${items}
+          ${customDetails}
           <div class="order-total"><span>Total</span><strong>${fp(tot)}</strong></div>
         </div>`;
       }).join('');
@@ -2091,7 +2281,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeCart(); closeMenu(); closeUserDrop();
     [D.modal, D.confirm, D.cropM, D.loginM, D.recoverM, D.detailM,
-     $('waModal'), $('quoteMenuModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'),
+     $('waModal'), $('quoteMenuModal'), $('customOrderModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'),
      $('favModal'), $('reviewModal')]
       .forEach(m => UI.mo(m, 0));
   }

@@ -11,6 +11,7 @@
   let reviews = [];
   let users = [];
   let settings = {};
+  let orderChannel = null;
 
   const DEFAULT_SETTINGS = {
     heroBadge: 'Hecho a mano',
@@ -74,26 +75,126 @@
   function renderOrders() {
     $('adminOrders').innerHTML = orders.map(order => {
       const data = order.data || {};
+      const custom = Boolean(order.piece_type || data.piece_type);
       const items = (data.items || []).map(item =>
         `<p>${escapeHtml(item.title)} × ${Number(item.quantity) || 1} · $${Number(item.price || 0).toLocaleString('en-US')}</p>`
       ).join('');
-      const total = (data.items || []).reduce((sum, item) => sum + Number(item.price || 0) * (Number(item.quantity) || 1), 0);
+      const total = custom
+        ? Number(order.total || data.total || 0)
+        : (data.items || []).reduce((sum, item) => sum + Number(item.price || 0) * (Number(item.quantity) || 1), 0);
+      const status = order.status || data.status || 'pending';
+      const statusLabels = {
+        pending: 'Pendiente',
+        approved: 'Aprobado',
+        rejected: 'Rechazado',
+        completed: 'Completado'
+      };
       return `<article class="data-row">
         <div>
           <h3>Pedido #${escapeHtml(String(order.id).slice(-8))}</h3>
-          <p>${escapeHtml(data.userEmail || 'Cliente sin correo')} · ${formatDate(order.created_at || data.date)}</p>
+          <p>${escapeHtml(order.customer_name || data.userEmail || 'Cliente sin correo')} · ${formatDate(order.created_at || data.date)}</p>
+          ${custom ? `<p>${escapeHtml(order.piece_type || data.piece_type)} · ${escapeHtml(order.measures || data.measures || 'Sin medidas')}</p>` : ''}
           ${items}
-          <p><strong>Total: $${total.toLocaleString('en-US')}</strong></p>
+          <p><strong>Total: $${total.toLocaleString('en-US')} · ${statusLabels[status] || status}</strong></p>
         </div>
         <div class="data-actions">
-          <select class="status-select" data-order-status="${escapeHtml(order.id)}" aria-label="Estado del pedido">
-            ${['pendiente', 'confirmado', 'en_proceso', 'enviado', 'entregado', 'cancelado'].map(status =>
-              `<option value="${status}" ${data.status === status ? 'selected' : ''}>${status.replaceAll('_', ' ')}</option>`
-            ).join('')}
-          </select>
+          ${custom
+            ? `<button class="button primary" data-review-order="${escapeHtml(order.id)}" type="button">Revisar pedido</button>`
+            : `<select class="status-select" data-order-status="${escapeHtml(order.id)}" aria-label="Estado del pedido">
+                ${['pending', 'approved', 'rejected', 'completed'].map(value =>
+                  `<option value="${value}" ${status === value ? 'selected' : ''}>${statusLabels[value]}</option>`
+                ).join('')}
+              </select>`}
         </div>
       </article>`;
     }).join('') || '<p class="empty">No hay pedidos registrados.</p>';
+  }
+
+  function updateOrderTotalPreview() {
+    const base = Number($('orderBaseAmount').value) || 0;
+    const shipping = Number($('orderShipping').value) || 0;
+    const discount = Number($('orderDiscount').value) || 0;
+    $('orderTotalPreview').value = `$${Math.max(0, base + shipping - discount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  function openOrderDetail(id) {
+    const order = orders.find(item => item.id === id);
+    if (!order) return;
+    const data = order.data || {};
+    const files = order.reference_files || data.reference_files || [];
+    const refs = files.map(file => {
+      const url = escapeHtml(file.url || '');
+      if (file.type === 'video') {
+        return `<div><video src="${url}" controls preload="metadata"></video><a href="${url}" target="_blank" rel="noopener">${escapeHtml(file.name || 'Video')}</a></div>`;
+      }
+      return `<div><img src="${url}" alt="${escapeHtml(file.name || 'Referencia')}"><a href="${url}" target="_blank" rel="noopener">${escapeHtml(file.name || 'Imagen')}</a></div>`;
+    }).join('');
+
+    $('orderDialogId').value = order.id;
+    $('orderDialogTitle').textContent = `Pedido #${String(order.id).slice(-8)}`;
+    $('orderDetailInfo').innerHTML = `
+      <p><strong>Cliente:</strong> ${escapeHtml(order.customer_name || data.customer_name || 'Sin nombre')}</p>
+      <p><strong>Teléfono:</strong> ${escapeHtml(order.phone || data.phone || 'Sin teléfono')}</p>
+      <p><strong>Pieza:</strong> ${escapeHtml(order.piece_type || data.piece_type || 'Sin especificar')}</p>
+      <p><strong>Medidas:</strong> ${escapeHtml(order.measures || data.measures || 'Sin medidas')}</p>
+      <p><strong>Material:</strong> ${escapeHtml(order.material || data.material || 'Sin especificar')}</p>
+      <p><strong>Descripción:</strong> ${escapeHtml(order.description || data.description || 'Sin descripción')}</p>
+      <p><strong>Presupuesto aproximado:</strong> ${order.budget != null ? `$${Number(order.budget).toLocaleString('en-US')}` : 'No indicado'}</p>
+      ${refs ? `<div class="order-reference-grid">${refs}</div>` : '<p>Sin archivos de referencia.</p>'}`;
+    $('orderBaseAmount').value = Number(order.base_amount || 0);
+    $('orderShipping').value = Number(order.shipping || 0);
+    $('orderDiscount').value = Number(order.discount || 0);
+    $('orderAdminNotes').value = order.admin_notes || '';
+    $('orderRejectReason').value = order.reject_reason || '';
+    $('completeOrderBtn').hidden = order.status !== 'approved';
+    $('orderDecisionError').classList.add('hidden');
+    updateOrderTotalPreview();
+    $('orderDetailDialog').showModal();
+  }
+
+  function openOrderWhatsApp(order, approved) {
+    let phone = String(order.phone || '').replace(/\D/g, '');
+    if (phone.startsWith('0')) phone = `58${phone.slice(1)}`;
+    if (!phone) return;
+    const total = Number(order.total || 0);
+    const message = approved
+      ? `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue aprobado.\n\nTotal a pagar: $${total.toLocaleString('en-US')}${order.admin_notes ? `\nNotas: ${order.admin_notes}` : ''}`
+      : `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue rechazado.${order.reject_reason ? `\nMotivo: ${order.reject_reason}` : ''}`;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+  }
+
+  async function saveOrderDecision(status) {
+    const id = $('orderDialogId').value;
+    const order = orders.find(item => item.id === id);
+    if (!order) return;
+    const baseAmount = Number($('orderBaseAmount').value) || 0;
+    const shipping = Number($('orderShipping').value) || 0;
+    const discount = Number($('orderDiscount').value) || 0;
+    const adminNotes = $('orderAdminNotes').value.trim();
+    const rejectReason = $('orderRejectReason').value.trim();
+    if (status === 'approved' && baseAmount < 0) {
+      $('orderDecisionError').textContent = 'El monto base no puede ser negativo.';
+      $('orderDecisionError').classList.remove('hidden');
+      return;
+    }
+    const values = status === 'approved'
+      ? { status, base_amount: baseAmount, shipping, discount, admin_notes: adminNotes, reject_reason: '' }
+      : status === 'rejected'
+        ? { status, base_amount: 0, shipping: 0, discount: 0, admin_notes: adminNotes, reject_reason: rejectReason }
+        : { status, admin_notes: adminNotes };
+    const data = { ...(order.data || {}), ...values };
+    const { error } = await client.from('orders').update({ ...values, data }).eq('id', id);
+    if (error) {
+      $('orderDecisionError').textContent = `No se pudo actualizar: ${translateError(error.message)}`;
+      $('orderDecisionError').classList.remove('hidden');
+      return;
+    }
+    Object.assign(order, values, { data, total: Math.max(0, values.base_amount + values.shipping - values.discount) });
+    renderOrders();
+    renderStats();
+    $('orderDetailDialog').close();
+    notify(status === 'approved' ? 'Pedido aprobado.' : 'Pedido rechazado.');
+    if (status === 'approved' || status === 'rejected') openOrderWhatsApp(order, status === 'approved');
   }
 
   function renderReviews() {
@@ -164,7 +265,7 @@
   async function loadDashboardData() {
     const [settingsResult, ordersResult, reviewsResult, usersResult] = await Promise.all([
       client.from('site_settings').select('data').eq('key', 'main').maybeSingle(),
-      client.from('orders').select('id,user_id,data,created_at').order('created_at', { ascending: false }),
+      client.from('orders').select('id,user_id,customer_name,phone,piece_type,measures,material,description,budget,status,base_amount,shipping,discount,total,admin_notes,reject_reason,reference_files,data,created_at').order('created_at', { ascending: false }),
       client.from('reviews').select('id,product_id,user_id,data,created_at').order('created_at', { ascending: false }),
       client.from('profiles').select('id,email,display_name,role,created_at').order('created_at', { ascending: false })
     ]);
@@ -305,6 +406,23 @@
     show('adminView');
     await loadProducts();
     await loadDashboardData();
+    subscribeOrderNotifications(session.user.id);
+  }
+
+  function subscribeOrderNotifications(userId) {
+    if (orderChannel) client.removeChannel(orderChannel);
+    orderChannel = client
+      .channel(`admin-orders-${userId}`)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'order_notifications',
+        filter: `recipient_id=eq.${userId}`
+      }, payload => {
+        notify(payload.new.message);
+        loadDashboardData().catch(error => console.error('No se pudo actualizar pedidos:', error));
+      })
+      .subscribe();
   }
 
   $('loginForm').addEventListener('submit', async event => {
@@ -327,6 +445,9 @@
       document.querySelectorAll('[data-panel]').forEach(panel => panel.classList.toggle('active', panel.dataset.panel === button.dataset.tab));
     });
   });
+  if (window.location.hash === '#pedidos') {
+    document.querySelector('[data-tab="orders"]')?.click();
+  }
   $('settingsForm').addEventListener('submit', async event => {
     event.preventDefault();
     const data = collectSettings();
@@ -350,11 +471,25 @@
     const order = orders.find(item => item.id === select.dataset.orderStatus);
     if (!order) return;
     const data = { ...(order.data || {}), status: select.value };
-    const { error } = await client.from('orders').update({ data }).eq('id', order.id);
+    const { error } = await client.from('orders').update({ status: select.value, data }).eq('id', order.id);
     if (error) { notify(`No se pudo actualizar: ${translateError(error.message)}`, true); return; }
     order.data = data;
     notify('Estado del pedido actualizado.');
   });
+  $('adminOrders').addEventListener('click', event => {
+    const button = event.target.closest('[data-review-order]');
+    if (button) openOrderDetail(button.dataset.reviewOrder);
+  });
+  ['orderBaseAmount', 'orderShipping', 'orderDiscount'].forEach(id => {
+    $(id).addEventListener('input', updateOrderTotalPreview);
+  });
+  $('closeOrderDialog').addEventListener('click', () => $('orderDetailDialog').close());
+  $('orderDecisionForm').addEventListener('submit', event => {
+    event.preventDefault();
+    saveOrderDecision('approved');
+  });
+  $('rejectOrderBtn').addEventListener('click', () => saveOrderDecision('rejected'));
+  $('completeOrderBtn').addEventListener('click', () => saveOrderDecision('completed'));
   $('adminReviews').addEventListener('click', async event => {
     const button = event.target.closest('[data-delete-review]');
     if (!button || !window.confirm('¿Eliminar esta reseña?')) return;

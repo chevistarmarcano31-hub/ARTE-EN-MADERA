@@ -212,6 +212,31 @@
     </form>
   </dialog>
 
+  <dialog id="orderDetailDialog">
+    <form id="orderDecisionForm" class="dialog-card">
+      <div class="section-head">
+        <h2 id="orderDialogTitle">Detalle del pedido</h2>
+        <button id="closeOrderDialog" class="icon-button" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <input id="orderDialogId" type="hidden">
+      <div id="orderDetailInfo" class="order-detail-info"></div>
+      <div class="form-grid">
+        <label>Monto base *<input id="orderBaseAmount" type="number" min="0" step="0.01" required></label>
+        <label>Envío<input id="orderShipping" type="number" min="0" step="0.01" value="0"></label>
+        <label>Descuento<input id="orderDiscount" type="number" min="0" step="0.01" value="0"></label>
+        <label>Total calculado<input id="orderTotalPreview" type="text" readonly></label>
+        <label class="wide">Notas para el cliente<textarea id="orderAdminNotes" rows="3" maxlength="800"></textarea></label>
+        <label class="wide">Motivo del rechazo<textarea id="orderRejectReason" rows="3" maxlength="800"></textarea></label>
+      </div>
+      <p id="orderDecisionError" class="message error hidden" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="rejectOrderBtn" class="button danger-button" type="button">Rechazar pedido</button>
+        <button id="completeOrderBtn" class="button secondary" type="button" hidden>Marcar completado</button>
+        <button id="approveOrderBtn" class="button primary" type="submit">Aceptar pedido</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../supabase-config.js"></script>
   <script src="admin.js"></script>

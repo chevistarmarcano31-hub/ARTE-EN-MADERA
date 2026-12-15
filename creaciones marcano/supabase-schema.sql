@@ -31,8 +31,33 @@ create table if not exists public.orders (
   id text primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   data jsonb not null default '{}'::jsonb check (jsonb_typeof(data) = 'object'),
+  customer_name text not null default '',
+  phone text not null default '',
+  piece_type text not null default '',
+  measures text not null default '',
+  material text not null default '',
+  description text not null default '',
+  budget numeric(12,2),
+  status text not null default 'pending',
+  base_amount numeric(12,2) not null default 0,
+  shipping numeric(12,2) not null default 0,
+  discount numeric(12,2) not null default 0,
+  total numeric(12,2) not null default 0,
+  admin_notes text not null default '',
+  reject_reason text not null default '',
+  reference_files jsonb not null default '[]'::jsonb check (jsonb_typeof(reference_files) = 'array'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
+);
+
+create table if not exists public.order_notifications (
+  id uuid primary key default gen_random_uuid(),
+  recipient_id uuid not null references public.profiles(id) on delete cascade,
+  order_id text not null references public.orders(id) on delete cascade,
+  type text not null,
+  message text not null,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
 );
 
 create table if not exists public.reviews (
@@ -56,6 +81,95 @@ alter table public.profiles
   alter column role set default 'client',
   alter column created_at set default now(),
   alter column updated_at set default now();
+
+alter table public.orders
+  add column if not exists customer_name text,
+  add column if not exists phone text,
+  add column if not exists piece_type text,
+  add column if not exists measures text,
+  add column if not exists material text,
+  add column if not exists description text,
+  add column if not exists budget numeric(12,2),
+  add column if not exists status text,
+  add column if not exists base_amount numeric(12,2),
+  add column if not exists shipping numeric(12,2),
+  add column if not exists discount numeric(12,2),
+  add column if not exists total numeric(12,2),
+  add column if not exists admin_notes text,
+  add column if not exists reject_reason text,
+  add column if not exists reference_files jsonb;
+
+update public.orders
+set
+  customer_name = coalesce(nullif(customer_name, ''), data->>'customer_name', data->>'userEmail', ''),
+  phone = coalesce(nullif(phone, ''), data->>'phone', ''),
+  piece_type = coalesce(nullif(piece_type, ''), data->>'piece_type', 'Pedido de productos'),
+  measures = coalesce(nullif(measures, ''), data->>'measures', ''),
+  material = coalesce(nullif(material, ''), data->>'material', ''),
+  description = coalesce(nullif(description, ''), data->>'description', ''),
+  budget = coalesce(budget, nullif(data->>'budget', '')::numeric),
+  status = case lower(coalesce(nullif(status, ''), data->>'status', 'pending'))
+    when 'approved' then 'approved'
+    when 'confirmado' then 'approved'
+    when 'en_proceso' then 'approved'
+    when 'enviado' then 'approved'
+    when 'completed' then 'completed'
+    when 'entregado' then 'completed'
+    when 'completado' then 'completed'
+    when 'rejected' then 'rejected'
+    when 'rechazado' then 'rejected'
+    when 'cancelado' then 'rejected'
+    else 'pending'
+  end,
+  base_amount = coalesce(base_amount, nullif(data->>'base_amount', '')::numeric, 0),
+  shipping = coalesce(shipping, nullif(data->>'shipping', '')::numeric, 0),
+  discount = coalesce(discount, nullif(data->>'discount', '')::numeric, 0),
+  total = coalesce(total, nullif(data->>'total', '')::numeric, 0),
+  admin_notes = coalesce(nullif(admin_notes, ''), data->>'admin_notes', ''),
+  reject_reason = coalesce(nullif(reject_reason, ''), data->>'reject_reason', ''),
+  reference_files = coalesce(reference_files, data->'reference_files', '[]'::jsonb);
+
+alter table public.orders
+  alter column customer_name set default '',
+  alter column phone set default '',
+  alter column piece_type set default '',
+  alter column measures set default '',
+  alter column material set default '',
+  alter column description set default '',
+  alter column status set default 'pending',
+  alter column base_amount set default 0,
+  alter column shipping set default 0,
+  alter column discount set default 0,
+  alter column total set default 0,
+  alter column admin_notes set default '',
+  alter column reject_reason set default '',
+  alter column reference_files set default '[]'::jsonb;
+
+alter table public.orders
+  alter column customer_name set not null,
+  alter column phone set not null,
+  alter column piece_type set not null,
+  alter column measures set not null,
+  alter column material set not null,
+  alter column description set not null,
+  alter column status set not null,
+  alter column base_amount set not null,
+  alter column shipping set not null,
+  alter column discount set not null,
+  alter column total set not null,
+  alter column admin_notes set not null,
+  alter column reject_reason set not null,
+  alter column reference_files set not null;
+
+alter table public.orders drop constraint if exists orders_status_check;
+alter table public.orders
+  add constraint orders_status_check check (status in ('pending', 'approved', 'rejected', 'completed'));
+
+alter table public.orders drop constraint if exists orders_amounts_check;
+alter table public.orders
+  add constraint orders_amounts_check check (
+    base_amount >= 0 and shipping >= 0 and discount >= 0 and total >= 0
+  );
 
 update public.profiles
 set display_name = ''
@@ -146,6 +260,57 @@ create trigger orders_set_updated_at
   before insert or update on public.orders
   for each row execute function public.set_updated_at();
 
+create or replace function public.calculate_order_total()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.total = greatest(0, coalesce(new.base_amount, 0) + coalesce(new.shipping, 0) - coalesce(new.discount, 0));
+  return new;
+end;
+$$;
+
+drop trigger if exists orders_calculate_total on public.orders;
+create trigger orders_calculate_total
+  before insert or update on public.orders
+  for each row execute function public.calculate_order_total();
+
+create or replace function public.notify_order_changes()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    insert into public.order_notifications (recipient_id, order_id, type, message)
+    select p.id, new.id, 'new_order', 'Nuevo pedido de carpintería'
+    from public.profiles p
+    where p.role = 'root';
+  elsif tg_op = 'UPDATE' and new.status is distinct from old.status
+    and new.status in ('approved', 'rejected', 'completed') then
+    insert into public.order_notifications (recipient_id, order_id, type, message)
+    values (
+      new.user_id,
+      new.id,
+      'order_' || new.status,
+      case new.status
+        when 'approved' then 'Tu pedido fue aprobado'
+        when 'rejected' then 'Tu pedido fue rechazado'
+        else 'Tu pedido fue completado'
+      end
+    );
+  end;
+  return new;
+end;
+$$;
+
+drop trigger if exists orders_notify_changes on public.orders;
+create trigger orders_notify_changes
+  after insert or update on public.orders
+  for each row execute function public.notify_order_changes();
+
 drop trigger if exists reviews_set_updated_at on public.reviews;
 create trigger reviews_set_updated_at
   before insert or update on public.reviews
@@ -232,12 +397,15 @@ grant execute on function public.is_root() to authenticated;
 revoke all on function public.set_updated_at() from public;
 revoke all on function public.prevent_profile_role_change() from public;
 revoke all on function public.handle_new_user() from public;
+revoke all on function public.calculate_order_total() from public;
+revoke all on function public.notify_order_changes() from public;
 
 -- 6. SEGURIDAD RLS
 alter table public.profiles enable row level security;
 alter table public.products enable row level security;
 alter table public.site_settings enable row level security;
 alter table public.orders enable row level security;
+alter table public.order_notifications enable row level security;
 alter table public.reviews enable row level security;
 
 drop policy if exists "Profiles are readable by owner" on public.profiles;
@@ -323,6 +491,19 @@ create policy "Root can manage orders"
   using (public.is_root())
   with check (public.is_root());
 
+drop policy if exists "Users can read own notifications" on public.order_notifications;
+create policy "Users can read own notifications"
+  on public.order_notifications for select
+  to authenticated
+  using (recipient_id = auth.uid());
+
+drop policy if exists "Users can update own notifications" on public.order_notifications;
+create policy "Users can update own notifications"
+  on public.order_notifications for update
+  to authenticated
+  using (recipient_id = auth.uid())
+  with check (recipient_id = auth.uid());
+
 drop policy if exists "Reviews are publicly readable" on public.reviews;
 create policy "Reviews are publicly readable"
   on public.reviews for select
@@ -350,6 +531,7 @@ grant select on public.site_settings to anon, authenticated;
 grant insert, update, delete on public.site_settings to authenticated;
 grant select, insert on public.orders to authenticated;
 grant update on public.orders to authenticated;
+grant select, update on public.order_notifications to authenticated;
 grant select on public.reviews to anon, authenticated;
 grant insert on public.reviews to authenticated;
 grant delete on public.reviews to authenticated;
@@ -371,6 +553,75 @@ create index if not exists idx_products_created_at
 
 create index if not exists idx_products_data_gin
   on public.products using gin (data);
+
+create index if not exists idx_orders_status_created_at
+  on public.orders (status, created_at desc);
+
+create index if not exists idx_order_notifications_recipient
+  on public.order_notifications (recipient_id, read, created_at desc);
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'order-references',
+  'order-references',
+  true,
+  20971520,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'video/mp4', 'video/webm', 'video/quicktime']
+)
+on conflict (id) do update
+set public = true,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Public read order references" on storage.objects;
+create policy "Public read order references"
+  on storage.objects for select
+  to public
+  using (bucket_id = 'order-references');
+
+drop policy if exists "Users upload own order references" on storage.objects;
+create policy "Users upload own order references"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'order-references'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "Users update own order references" on storage.objects;
+create policy "Users update own order references"
+  on storage.objects for update
+  to authenticated
+  using (
+    bucket_id = 'order-references'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'order-references'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "Users delete own order references" on storage.objects;
+create policy "Users delete own order references"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'order-references'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'order_notifications'
+  ) then
+    alter publication supabase_realtime add table public.order_notifications;
+  end if;
+end $$;
 
 -- 9. ASIGNAR ADMINS POR CORREO
 insert into public.profiles (id, display_name, email, role)
