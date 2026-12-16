@@ -16,30 +16,81 @@ const DEFAULT_SITE_SETTINGS = {
   heroDescription: 'Piezas únicas elaboradas por Enrique Marcano con maderas nobles.',
   heroButtonText: 'Hacer cotización',
   heroImage: 'hero.jpg',
+  logoImage: 'logo.png',
+  brandName: 'Arte en Madera',
+  brandSubtitle: 'Enrique Marcano',
+  navHomeLabel: 'Inicio',
+  navProductsLabel: 'Productos',
+  navAboutLabel: 'Nosotros',
+  navQuoteLabel: 'Cotización',
+  navLaserLabel: 'Grabados láser',
+  pageTitle: 'Arte en Madera · Muebles artesanales',
+  metaDescription: 'Muebles artesanales en madera por Enrique Marcano. El Manglillo, Península de Macanao.',
+  metaKeywords: 'muebles, madera, artesanía, grabados láser',
+  quoteEyebrow: 'Atención personalizada',
+  quoteTitle: 'Cotización y grabados láser',
+  quoteDescription: 'Cuéntanos qué necesitas y prepara tu solicitud.',
+  quotePiecesTitle: 'Cotización de piezas',
+  quotePiecesDescription: 'Solicita presupuesto para muebles y piezas personalizadas',
+  quoteLaserTitle: 'Grabados láser',
+  quoteLaserDescription: 'Personaliza nombres, fechas y diseños',
   catalogEyebrow: 'Colección',
   catalogTitle: 'Productos destacados',
+  categoryLabels: { mesa: 'Mesas', silla: 'Sillas', decoracion: 'Decoración', cocina: 'Cocina', 'grabados-laser': 'Grabados láser' },
+  recentEyebrow: 'Tu historial',
+  recentTitle: 'Vistos recientemente',
   aboutEyebrow: 'Historia',
   aboutTitle: 'Pasión por la carpintería',
   aboutDescription: '',
   footerDescription: 'Muebles y decoración en madera natural.',
   contactName: 'Enrique Marcano',
-  contactPhone: '0416-4961565',
+  contactPhone: '0426-9899285',
   contactPhoneRaw: '+584269899285',
   contactLocation: 'El Manglillo, Península de Macanao',
+  footerContactTitle: 'Contacto',
+  footerCopyright: '© 2018 Arte en Madera',
   whatsappNumber: '584269899285',
   instagramUrl: 'https://www.instagram.com/arte_en_madera18/',
   facebookUrl: 'https://www.facebook.com/profile.php?id=61584149860653',
-  tiktokUrl: 'https://www.tiktok.com/@arte.en.madera.18?lang=es-419'
+  tiktokUrl: 'https://www.tiktok.com/@arte.en.madera.18?lang=es-419',
+  themePrimary: '#6b4226',
+  themeDark: '#352217',
+  themeAccent: '#c99b5b',
+  themeBackground: '#faf7f2',
+  themeCard: '#ffffff',
+  themeDarkPrimary: '#c9a26b',
+  themeDarkText: '#f2e8dc',
+  themeDarkAccent: '#d4a86a',
+  themeDarkBackground: '#17120e',
+  themeDarkCard: '#241b15',
+  contentWidth: 1180,
+  buttonRadius: 12,
+  fontSerif: '"Libre Caslon Condensed","Playfair Display",Georgia,serif',
+  fontSans: 'Inter,system-ui,Arial,sans-serif',
+  sectionOrder: ['inicio', 'cotizaciones', 'productos', 'recientes', 'nosotros'],
+  hiddenSections: []
 };
 
 const SB_CFG = window.SUPABASE_CONFIG || {};
 const HAS_SB = Boolean(SB_CFG.url && SB_CFG.anonKey);
-const SB = HAS_SB ? window.supabase.createClient(SB_CFG.url, SB_CFG.anonKey) : null;
+const SB = HAS_SB
+  ? window.supabase.createClient(SB_CFG.url, SB_CFG.anonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storage: window.localStorage
+      }
+    })
+  : null;
 
 /* ══════ Utilidades ══════ */
 const $   = id  => document.getElementById(id);
 const $$  = sel => document.querySelectorAll(sel);
 const ROOT = document.documentElement;
+const ADMIN_PREVIEW = new URLSearchParams(location.search).get('adminPreview') === '1';
+let adminPreviewSettings = null;
+let adminPreviewSelectMode = false;
 
 const ESC_RE  = /[&<>"']/g;
 const ESC_MAP = { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' };
@@ -110,19 +161,61 @@ const effectiveTags = p => {
 
 const SiteSettings = {
   data: { ...DEFAULT_SITE_SETTINGS },
-  apply(settings = {}) {
-    this.data = { ...DEFAULT_SITE_SETTINGS, ...settings };
+  apply(settings = this.data) {
+    this.data = {
+      ...DEFAULT_SITE_SETTINGS,
+      ...settings,
+      ...(adminPreviewSettings || {}),
+      categoryLabels: { ...DEFAULT_SITE_SETTINGS.categoryLabels, ...settings.categoryLabels, ...(adminPreviewSettings?.categoryLabels || {}) }
+    };
     const setText = (id, value) => { const el = $(id); if (el) el.textContent = value; };
     const setHTML = (id, value) => { const el = $(id); if (el) el.innerHTML = value; };
     const setHref = (id, value) => { const el = $(id); if (el) el.href = value; };
+    const setImage = (id, value) => { const el = $(id); if (el && value) el.src = value; };
+    document.title = this.data.pageTitle || DEFAULT_SITE_SETTINGS.pageTitle;
+    const description = document.querySelector('meta[name="description"]');
+    if (description) description.content = this.data.metaDescription || '';
+    const keywords = document.querySelector('meta[name="keywords"]');
+    if (keywords && this.data.metaKeywords !== undefined) keywords.content = this.data.metaKeywords;
+    setText('brandNameTop', this.data.brandName);
+    setText('brandNameMenu', this.data.brandName);
+    setText('brandNameFooter', this.data.brandName);
+    setText('brandSubtitleTop', this.data.brandSubtitle);
+    setText('brandSubtitleMenu', this.data.brandSubtitle);
+    setText('brandSubtitleFooter', this.data.brandSubtitle);
+    setText('navHomeLabel', this.data.navHomeLabel);
+    setText('navProductsLabel', this.data.navProductsLabel);
+    setText('navAboutLabel', this.data.navAboutLabel);
+    setText('navQuoteLabel', this.data.navQuoteLabel);
+    setText('navLaserLabel', this.data.navLaserLabel);
     setText('heroBadge', this.data.heroBadge);
     setHTML('heroTitle', this.data.heroTitle);
     setText('heroDescription', this.data.heroDescription);
     setText('heroButtonText', this.data.heroButtonText);
-    const heroImage = $('heroImage');
-    if (heroImage && this.data.heroImage) heroImage.src = this.data.heroImage;
+    setImage('heroImage', this.data.heroImage);
+    ['siteLogoTop', 'siteLogoMenu', 'siteLogoFooter'].forEach(id => setImage(id, this.data.logoImage));
+    setText('quoteEyebrow', this.data.quoteEyebrow);
+    setText('quoteTitle', this.data.quoteTitle);
+    setText('quoteDescription', this.data.quoteDescription);
+    setText('quotePiecesTitle', this.data.quotePiecesTitle);
+    setText('quotePiecesDescription', this.data.quotePiecesDescription);
+    setText('quoteLaserTitle', this.data.quoteLaserTitle);
+    setText('quoteLaserDescription', this.data.quoteLaserDescription);
     setText('catalogEyebrow', this.data.catalogEyebrow);
     setText('catalogTitle', this.data.catalogTitle);
+    const categoryFilterIds = {
+      mesa: 'filterMesaLabel',
+      silla: 'filterSillaLabel',
+      decoracion: 'filterDecoracionLabel',
+      cocina: 'filterCocinaLabel',
+      'grabados-laser': 'filterLaserLabel'
+    };
+    Object.entries(this.data.categoryLabels).forEach(([category, label]) => {
+      const el = $(categoryFilterIds[category]);
+      if (el) el.textContent = label;
+    });
+    setText('recentEyebrow', this.data.recentEyebrow);
+    setText('recentTitle', this.data.recentTitle);
     setText('aboutEyebrow', this.data.aboutEyebrow);
     setText('aboutTitle', this.data.aboutTitle);
     setText('aboutDescription', this.data.aboutDescription);
@@ -130,13 +223,84 @@ const SiteSettings = {
     setText('contactName', this.data.contactName);
     setText('contactPhone', this.data.contactPhone);
     setText('contactLocation', this.data.contactLocation);
+    setText('footerContactTitle', this.data.footerContactTitle);
+    setText('footerCopyright', this.data.footerCopyright);
     setHref('contactPhoneLink', `tel:${this.data.contactPhoneRaw || this.data.contactPhone}`);
     setHref('instagramLink', this.data.instagramUrl);
     setHref('facebookLink', this.data.facebookUrl);
     setHref('tiktokLink', this.data.tiktokUrl);
+    const darkMode = ROOT.getAttribute('data-theme') === 'dark';
+    const colors = darkMode
+      ? {
+          '--m': this.data.themeDarkPrimary,
+          '--md': this.data.themeDarkText,
+          '--g': this.data.themeDarkAccent,
+          '--c': this.data.themeDarkBackground,
+          '--card': this.data.themeDarkCard
+        }
+      : {
+          '--m': this.data.themePrimary,
+          '--md': this.data.themeDark,
+          '--g': this.data.themeAccent,
+          '--c': this.data.themeBackground,
+          '--card': this.data.themeCard
+        };
+    Object.entries(colors).forEach(([property, value]) => {
+      if (/^#[0-9a-f]{6}$/i.test(value || '')) ROOT.style.setProperty(property, value);
+    });
+    const width = Number(this.data.contentWidth);
+    if (width >= 880 && width <= 1500) ROOT.style.setProperty('--content-width', `${width}px`);
+    const radius = Number(this.data.buttonRadius);
+    if (radius >= 0 && radius <= 32) ROOT.style.setProperty('--site-radius', `${radius}px`);
+    const fontSerif = ['"Libre Caslon Condensed","Playfair Display",Georgia,serif', 'Georgia,serif', '"Times New Roman",serif'];
+    const fontSans = ['Inter,system-ui,Arial,sans-serif', 'Arial,sans-serif', 'system-ui,Arial,sans-serif'];
+    if (fontSerif.includes(this.data.fontSerif)) ROOT.style.setProperty('--font-serif', this.data.fontSerif);
+    if (fontSans.includes(this.data.fontSans)) ROOT.style.setProperty('--font-sans', this.data.fontSans);
+    const sections = ['inicio', 'cotizaciones', 'productos', 'recientes', 'nosotros'];
+    const order = Array.isArray(this.data.sectionOrder)
+      ? [...this.data.sectionOrder.filter(id => sections.includes(id)), ...sections.filter(id => !this.data.sectionOrder.includes(id))]
+      : sections;
+    const footer = $('footer');
+    if (footer?.parentNode) {
+      let next = footer;
+      order.slice().reverse().forEach(id => {
+        const section = $(id);
+        if (section) {
+          footer.parentNode.insertBefore(section, next);
+          next = section;
+        }
+      });
+    }
+    const hiddenSections = Array.isArray(this.data.hiddenSections) ? this.data.hiddenSections : [];
+    sections.forEach(id => {
+      const section = $(id);
+      if (section) section.dataset.siteHidden = hiddenSections.includes(id) ? 'true' : 'false';
+    });
     CFG.WA = String(this.data.whatsappNumber || CFG.WA).replace(/\D/g, '');
   }
 };
+
+window.addEventListener('message', event => {
+  if (!ADMIN_PREVIEW || event.source !== window.parent || event.data?.type !== 'aem:admin-preview') return;
+  adminPreviewSettings = event.data.settings || {};
+  adminPreviewSelectMode = Boolean(event.data.selectMode);
+  document.body.classList.toggle('admin-preview-mode', adminPreviewSelectMode);
+  SiteSettings.apply(adminPreviewSettings);
+});
+
+if (ADMIN_PREVIEW) {
+  document.addEventListener('click', event => {
+    if (!adminPreviewSelectMode) return;
+    const target = event.target.closest('[data-site-setting]');
+    if (!target) return;
+    event.preventDefault();
+    event.stopPropagation();
+    window.parent.postMessage({
+      type: 'aem:edit-target',
+      setting: target.dataset.siteSetting
+    }, '*');
+  }, true);
+}
 
 /* ══════ Productos DEMO (fallback offline) ══════ */
 const DEMO = [
@@ -694,42 +858,115 @@ const CustomOrder = {
   }
 };
 
-function openQuoteMenu() {
-  UI.mo($('quoteMenuModal'), 1);
-}
-
 function requestQuote(category) {
-  UI.mo($('quoteMenuModal'), 0);
   $('quoteCategory').value = category;
   $('quoteProduct').value = '';
-  $('quoteMeasures').value = '';
+  $('quotePieceType').value = '';
+  $('quoteLength').value = '';
+  $('quoteWidth').value = '';
+  $('quoteHeight').value = '';
   $('quoteQuantity').value = 1;
   $('quoteFinish').value = '';
   $('quoteNotes').value = '';
+  $('quoteLaserType').value = '';
+  $('quoteLaserOther').value = '';
+  $('quoteLaserOtherLabel').hidden = true;
+  $('quoteLaserOther').disabled = true;
+  $('quoteLaserLength').value = '';
+  $('quoteLaserWidth').value = '';
+  $('quoteLaserQuantity').value = 1;
+  $('quoteLaserNotes').value = '';
+  $('quoteImage').value = '';
+  $('quoteImagePreview').hidden = true;
+  $('quoteImagePreview').replaceChildren();
   $('quoteFormError').textContent = '';
+  const isLaser = category === 'Grabados láser';
+  $('furnitureQuoteFields').hidden = isLaser;
+  $('laserQuoteFields').hidden = !isLaser;
+  ['quotePieceType', 'quoteLength', 'quoteWidth', 'quoteHeight', 'quoteFinish', 'quoteNotes'].forEach(id => {
+    $(id).disabled = isLaser;
+  });
+  ['quoteLaserType', 'quoteLaserLength', 'quoteLaserWidth', 'quoteLaserQuantity', 'quoteLaserNotes'].forEach(id => {
+    $(id).disabled = !isLaser;
+  });
+  $('quoteModalTitle').innerHTML = isLaser
+    ? '<i class="fas fa-wand-magic-sparkles"></i> Cotización de grabado láser'
+    : '<i class="fas fa-file-invoice-dollar"></i> Cotización de piezas';
   setTimeout(() => UI.mo($('quoteFormModal'), 1), 200);
+}
+
+function previewQuoteImage(event) {
+  const file = event.target.files[0];
+  const preview = $('quoteImagePreview');
+  preview.replaceChildren();
+  preview.hidden = true;
+  $('quoteFormError').textContent = '';
+
+  if (!file) return;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    event.target.value = '';
+    $('quoteFormError').textContent = 'Selecciona una imagen JPG, PNG o WEBP';
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    event.target.value = '';
+    $('quoteFormError').textContent = 'La imagen no puede superar 5 MB';
+    return;
+  }
+
+  const image = document.createElement('img');
+  image.src = URL.createObjectURL(file);
+  image.alt = 'Vista previa de la imagen de referencia';
+  image.addEventListener('load', () => URL.revokeObjectURL(image.src), { once: true });
+  preview.append(image);
+  preview.hidden = false;
 }
 
 function submitQuote(event) {
   event.preventDefault();
   const category = $('quoteCategory').value.trim();
-  const product = $('quoteProduct').value.trim();
-  const measures = $('quoteMeasures').value.trim();
-  const quantity = Number($('quoteQuantity').value) || 1;
-  const finish = $('quoteFinish').value.trim();
-  const notes = $('quoteNotes').value.trim();
-  if (!category || !product) {
-    $('quoteFormError').textContent = 'Completa la categoría y el producto o idea';
-    return;
+  const image = $('quoteImage').files[0];
+  let message;
+
+  if (category === 'Grabados láser') {
+    const type = $('quoteLaserType').value.trim();
+    const other = $('quoteLaserOther').value.trim();
+    const length = $('quoteLaserLength').value.trim();
+    const width = $('quoteLaserWidth').value.trim();
+    const quantity = $('quoteLaserQuantity').value.trim();
+    const notes = $('quoteLaserNotes').value.trim();
+    if (!type || (type === 'Otro' && !other) || !length || !width || !quantity || !notes) {
+      $('quoteFormError').textContent = 'Completa el tipo de grabado, largo, ancho, cantidad y detalles';
+      return;
+    }
+    $('quoteQuantity').value = quantity;
+    message = `Hola, quisiera solicitar una cotización de grabado láser:\n\n`
+      + `Tipo de grabado: ${type === 'Otro' ? `Otro - ${other}` : type}\n`
+      + `Largo: ${length} cm\n`
+      + `Ancho: ${width} cm\n`
+      + `Cantidad: ${quantity}\n`
+      + `Texto, diseño y detalles: ${notes}`
+      + `${image ? `\nImagen de referencia: ${image.name} (adjuntar manualmente)` : ''}`
+      + `\n\n¿Podrían enviarme el costo, disponibilidad y tiempo de elaboración?\n\n📍 El Manglillo, Península de Macanao`;
+  } else {
+    const pieceType = $('quotePieceType').value.trim();
+    const length = $('quoteLength').value.trim();
+    const width = $('quoteWidth').value.trim();
+    const height = $('quoteHeight').value.trim();
+    const finish = $('quoteFinish').value.trim();
+    const notes = $('quoteNotes').value.trim();
+    if (!pieceType || !length || !width || !height || !finish || !notes) {
+      $('quoteFormError').textContent = 'Completa el tipo de pieza, largo, ancho, alto, materiales y detalles';
+      return;
+    }
+    message = `Hola, quisiera solicitar una cotización de piezas:\n\n`
+      + `Tipo de pieza: ${pieceType}\n`
+      + `Medidas:\nLargo: ${length} cm\nAncho: ${width} cm\nAlto: ${height} cm\n`
+      + `Materiales: ${finish}\n`
+      + `Detalles: ${notes}`
+      + `${image ? `\nImagen de referencia: ${image.name} (adjuntar manualmente)` : ''}`
+      + `\n\n¿Podrían enviarme el costo, disponibilidad y tiempo de elaboración?\n\n📍 El Manglillo, Península de Macanao`;
   }
-  const message = `Hola, quisiera solicitar una cotización:\n\n`
-    + `Categoría: ${category}\n`
-    + `Producto o idea: ${product}\n`
-    + `Medidas: ${measures || 'Por definir'}\n`
-    + `Acabado o color: ${finish || 'Por definir'}\n`
-    + `Cantidad: ${quantity}`
-    + `${notes ? `\nDetalles adicionales: ${notes}` : ''}`
-    + `\n\n¿Podrían enviarme la descripción, disponibilidad, tiempo de elaboración y cotización final?\n\n📍 El Manglillo, Península de Macanao`;
   UI.mo($('quoteFormModal'), 0);
   window.open(`https://wa.me/${CFG.WA}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
 }
@@ -997,6 +1234,7 @@ function buildCard(p, isRecent) {
   const tg = effectiveTags(p);
   const dsc = calcDiscount(p);
   const title = cap(p.title);
+  const categoryLabel = SiteSettings.data.categoryLabels[p.category] || p.category;
   const out = isOut(p);
   const faved = Favs.has(p.id);
   const seen = Recent.has(p.id);
@@ -1106,6 +1344,70 @@ function renderFavs() {
   grid.replaceChildren(frag);
 }
 
+const ImageZoom = {
+  scale: 1,
+  x: 0,
+  y: 0,
+  open(src, alt) {
+    const viewer = $('detailZoomViewer');
+    const image = $('detailZoomImage');
+    image.src = src;
+    image.alt = alt;
+    this.scale = 1;
+    this.x = 0;
+    this.y = 0;
+    this.update();
+    viewer.classList.add('open');
+    viewer.setAttribute('aria-hidden', 'false');
+    $('closeDetailZoom').focus();
+  },
+  close() {
+    const viewer = $('detailZoomViewer');
+    viewer.classList.remove('open');
+    viewer.setAttribute('aria-hidden', 'true');
+    $('detailMain')?.focus();
+  },
+  isOpen() { return $('detailZoomViewer').classList.contains('open'); },
+  changeScale(amount) {
+    this.scale = Math.min(3, Math.max(1, this.scale + amount));
+    if (this.scale === 1) {
+      this.x = 0;
+      this.y = 0;
+    }
+    this.update();
+  },
+  update() {
+    const image = $('detailZoomImage');
+    image.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.scale})`;
+    image.style.cursor = this.scale > 1 ? 'grab' : 'zoom-in';
+    $('zoomLevel').textContent = `${Math.round(this.scale * 100)}%`;
+    $('zoomOutBtn').disabled = this.scale <= 1;
+    $('zoomInBtn').disabled = this.scale >= 3;
+  }
+};
+
+const zoomImage = $('detailZoomImage');
+let zoomDrag = null;
+zoomImage.addEventListener('pointerdown', e => {
+  if (ImageZoom.scale <= 1) return;
+  zoomDrag = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, baseX: ImageZoom.x, baseY: ImageZoom.y };
+  zoomImage.setPointerCapture(e.pointerId);
+});
+zoomImage.addEventListener('pointermove', e => {
+  if (!zoomDrag || zoomDrag.pointerId !== e.pointerId) return;
+  ImageZoom.x = zoomDrag.baseX + e.clientX - zoomDrag.x;
+  ImageZoom.y = zoomDrag.baseY + e.clientY - zoomDrag.y;
+  ImageZoom.update();
+});
+zoomImage.addEventListener('pointerup', () => { zoomDrag = null; zoomImage.style.cursor = ImageZoom.scale > 1 ? 'grab' : 'zoom-in'; });
+zoomImage.addEventListener('pointercancel', () => { zoomDrag = null; zoomImage.style.cursor = ImageZoom.scale > 1 ? 'grab' : 'zoom-in'; });
+$('closeDetailZoom').addEventListener('click', () => ImageZoom.close());
+$('zoomInBtn').addEventListener('click', () => ImageZoom.changeScale(.5));
+$('zoomOutBtn').addEventListener('click', () => ImageZoom.changeScale(-.5));
+$('detailZoomViewer').addEventListener('click', e => {
+  if (e.target === $('detailZoomViewer')) ImageZoom.close();
+});
+
 const Detail = {
   p: null, idx: 0,
   open(id) {
@@ -1136,10 +1438,10 @@ const Detail = {
     $('detailContent').innerHTML = `
       <div class="detail-gallery">
         ${thumbsHTML}
-        <div class="detail-main"><img src="${esc(im[this.idx] || PH)}" id="detailMain" alt="${esc(title)}" onerror="this.src='${PH}'"></div>
+        <div class="detail-main" id="detailMain" role="button" tabindex="0" aria-label="Ampliar fotografía de ${esc(title)}"><img src="${esc(im[this.idx] || PH)}" alt="${esc(title)}" onerror="this.src='${PH}'"></div>
       </div>
       <div class="detail-info">
-        <div class="detail-meta"><span>${esc(p.category)}</span></div>
+        <div class="detail-meta"><span>${esc(categoryLabel)}</span></div>
         <h2 class="detail-title">${esc(title)}</h2>
         ${tagsHTML && !out ? `<div class="detail-tags">${tagsHTML}</div>` : ''}
         <div class="card-rating" data-a="openReviews" data-id="${esc(p.id)}" style="padding:.4rem 0">
@@ -1178,7 +1480,15 @@ const Detail = {
         </div>
       </div>`;
 
-    $('detailMain').addEventListener('click', () => { this.idx = (this.idx + 1) % im.length; this.render(); });
+    const mainImage = $('detailMain');
+    const openZoom = () => ImageZoom.open(im[this.idx] || PH, title);
+    mainImage.addEventListener('click', openZoom);
+    mainImage.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openZoom();
+      }
+    });
     $$('.detail-thumb').forEach(t => t.addEventListener('click', () => { this.idx = +t.dataset.i; this.render(); }));
     const btnAdd = $('detailAddBtn');
     if (btnAdd) btnAdd.addEventListener('click', () => addCart(p.id));
@@ -1379,9 +1689,11 @@ async function init() {
     renderFavs();
 
     // Auth Supabase
-    await Auth.init();
-    updateAdminUI();
-    updateUserButton();
+    if (!ADMIN_PREVIEW) {
+      await Auth.init();
+      updateAdminUI();
+      updateUserButton();
+    }
 
     const syncOferta = () => {
       const price = +$('pPrice').value || 0;
@@ -1938,10 +2250,6 @@ $('searchClear').addEventListener('click', () => {
 $('cartBtn').addEventListener('click', openCart);
 $('closeCartBtn').addEventListener('click', closeCart);
 $('cartBackdrop').addEventListener('click', closeCart);
-$('heroQuoteBtn')?.addEventListener('click', e => {
-  e.preventDefault();
-  openQuoteMenu();
-});
 
 $('checkoutBtn').addEventListener('click', async () => {
   if (!requireLogin('finalizar el pedido')) return;
@@ -1981,20 +2289,19 @@ $('checkoutBtn').addEventListener('click', async () => {
 
 $('closeWaModal').addEventListener('click', () => UI.mo($('waModal'), 0));
 $('waModal').addEventListener('click', e => { if (e.target === $('waModal')) UI.mo($('waModal'), 0); });
-$('closeQuoteMenu').addEventListener('click', () => UI.mo($('quoteMenuModal'), 0));
-$('quoteMenuModal').addEventListener('click', e => {
-  if (e.target === $('quoteMenuModal')) UI.mo($('quoteMenuModal'), 0);
-});
-$('openCustomOrderBtn').addEventListener('click', () => {
-  UI.mo($('quoteMenuModal'), 0);
-  setTimeout(() => CustomOrder.open(), 200);
-});
 $('closeQuoteFormBtn').addEventListener('click', () => UI.mo($('quoteFormModal'), 0));
 $('cancelQuoteFormBtn').addEventListener('click', () => UI.mo($('quoteFormModal'), 0));
 $('quoteFormModal').addEventListener('click', e => {
   if (e.target === $('quoteFormModal')) UI.mo($('quoteFormModal'), 0);
 });
 $('quoteForm').addEventListener('submit', submitQuote);
+$('quoteImage').addEventListener('change', previewQuoteImage);
+$('quoteLaserType').addEventListener('change', () => {
+  const showOther = $('quoteLaserType').value === 'Otro';
+  $('quoteLaserOtherLabel').hidden = !showOther;
+  $('quoteLaserOther').disabled = !showOther;
+  if (!showOther) $('quoteLaserOther').value = '';
+});
 $('closeCustomOrderBtn').addEventListener('click', () => CustomOrder.close());
 $('cancelCustomOrderBtn').addEventListener('click', () => CustomOrder.close());
 $('customOrderModal').addEventListener('click', e => {
@@ -2024,7 +2331,10 @@ $('laserQuoteBtn').addEventListener('click', e => {
   closeMenu();
   requestQuote('Grabados láser');
 });
-$('quoteContactBtn').addEventListener('click', () => requestQuote('un diseño personalizado'));
+$('quoteContactBtn').addEventListener('click', () => {
+  window.open($('waAppBtn').href, '_blank', 'noopener');
+  UI.mo($('waModal'), 0);
+});
 $('waCopyBtn').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(WA.pending.msg);
@@ -2050,6 +2360,7 @@ const Theme = {
   apply(t) {
     ROOT.setAttribute('data-theme', t);
     D.themeBtn.querySelector('i').className = t === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+    SiteSettings.apply(SiteSettings.data);
   },
   toggle() {
     const next = ROOT.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -2117,7 +2428,7 @@ $('registerForm').addEventListener('submit', async e => {
   }
 });
 
-$('openLoginBtn').addEventListener('click', () => {
+$('openLoginBtn')?.addEventListener('click', () => {
   closeMenu();
   if (St.user) Profile.open();
   else { switchAuthTab('login'); UI.mo(D.loginM, 1); }
@@ -2316,10 +2627,6 @@ $$('#nav .sub a').forEach(a => {
 });
 
 $('cartBtnM').addEventListener('click', () => { closeMenu(); setTimeout(openCart, 200); });
-$('quoteMenuBtn').addEventListener('click', () => {
-  closeMenu();
-  setTimeout(openQuoteMenu, 200);
-});
 
 $$('#nav .dr-menu a[href^="#"]').forEach(a => a.addEventListener('click', () => setTimeout(closeMenu, 150)));
 
@@ -2335,9 +2642,13 @@ $$('#nav a[data-category]').forEach(a => {
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
+    if (ImageZoom.isOpen()) {
+      ImageZoom.close();
+      return;
+    }
     closeCart(); closeMenu(); closeUserDrop();
     [D.modal, D.confirm, D.cropM, D.loginM, D.recoverM, D.detailM,
-     $('waModal'), $('quoteMenuModal'), $('quoteFormModal'), $('customOrderModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'),
+     $('waModal'), $('quoteFormModal'), $('customOrderModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'),
      $('favModal'), $('reviewModal')]
       .forEach(m => UI.mo(m, 0));
   }

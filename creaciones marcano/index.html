@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#352217">
 <meta name="description" content="Muebles artesanales en madera por Enrique Marcano. El Manglillo, Península de Macanao.">
+<meta name="keywords" content="muebles, madera, artesanía, grabados láser">
 <title>Arte en Madera · Muebles artesanales</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,8 +38,8 @@
   <header>
     <div class="wrap hd">
       <a href="#" class="logo">
-        <img src="logo.png" alt="Arte en Madera" width="56" height="56">
-        <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
+        <img id="siteLogoTop" data-site-setting="logoImage" src="logo.png" alt="Arte en Madera" width="56" height="56">
+        <div><b id="brandNameTop" data-site-setting="brandName">Arte <em>en</em> Madera</b><small id="brandSubtitleTop" data-site-setting="brandSubtitle">Enrique Marcano</small></div>
       </a>
 
       <div class="hda">
@@ -98,16 +99,16 @@
   <nav id="nav" class="drawer" aria-hidden="true">
     <div class="dr-head">
       <div class="logo">
-        <img src="logo.png" alt="" width="56" height="56">
-        <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
+        <img id="siteLogoMenu" data-site-setting="logoImage" src="logo.png" alt="" width="56" height="56">
+        <div><b id="brandNameMenu" data-site-setting="brandName">Arte <em>en</em> Madera</b><small id="brandSubtitleMenu" data-site-setting="brandSubtitle">Enrique Marcano</small></div>
       </div>
       <button class="x" id="closeMenu" aria-label="Cerrar"><i class="fas fa-times"></i></button>
     </div>
     <ul class="dr-menu">
-      <li><a href="#inicio"><i class="fas fa-home"></i> Inicio</a></li>
+      <li><a href="#inicio"><i class="fas fa-home"></i> <span id="navHomeLabel" data-site-setting="navHomeLabel">Inicio</span></a></li>
       <li class="hs">
         <button class="st" type="button">
-          <i class="fas fa-couch"></i> Productos
+          <i class="fas fa-couch"></i> <span id="navProductsLabel" data-site-setting="navProductsLabel">Productos</span>
           <i class="fas fa-chevron-down ar"></i>
         </button>
         <ul class="sub">
@@ -116,11 +117,11 @@
           <li><a href="#productos" data-tag="oferta"><i class="fas fa-tag"></i> Ofertas</a></li>
         </ul>
       </li>
-      <li><a href="#nosotros"><i class="fas fa-book-open"></i> Nosotros</a></li>
-      <li><button id="quoteMenuBtn" class="st" type="button"><i class="fas fa-file-invoice-dollar"></i> Menú de cotización</button></li>
+      <li><a href="#nosotros"><i class="fas fa-book-open"></i> <span id="navAboutLabel" data-site-setting="navAboutLabel">Nosotros</span></a></li>
+      <li><a href="#cotizaciones"><i class="fas fa-file-invoice-dollar"></i> <span id="navQuoteLabel" data-site-setting="navQuoteLabel">Cotización</span></a></li>
       <li class="hs laser-nav">
         <button class="st" type="button">
-          <i class="fas fa-wand-magic-sparkles"></i> Grabados láser
+          <i class="fas fa-wand-magic-sparkles"></i> <span id="navLaserLabel" data-site-setting="navLaserLabel">Grabados láser</span>
           <i class="fas fa-chevron-down ar"></i>
         </button>
         <ul class="sub">
@@ -146,26 +147,37 @@
 </div>
 
 <!-- HERO -->
-<section class="hero" id="inicio">
+<section class="hero" id="inicio" data-site-section="inicio">
   <div class="wrap hg">
     <div class="htxt">
-      <span class="bdg"><i class="fas fa-leaf"></i> <span id="heroBadge">Hecho a mano</span></span>
-      <h1 id="heroTitle">Arte en <em>madera</em> para tu hogar</h1>
-      <p id="heroDescription">Piezas únicas elaboradas por Enrique Marcano con maderas nobles.</p>
-      <div class="ac">
-        <a href="#" class="btn hero-btn-primary" id="heroQuoteBtn">
-          <i class="fas fa-file-invoice-dollar"></i>
-          <span id="heroButtonText">Hacer cotización</span>
-        </a>
-      </div>
+      <span class="bdg"><i class="fas fa-leaf"></i> <span id="heroBadge" data-site-setting="heroBadge">Hecho a mano</span></span>
+      <h1 id="heroTitle" data-site-setting="heroTitle">Arte en <em>madera</em> para tu hogar</h1>
+      <p id="heroDescription" data-site-setting="heroDescription">Piezas únicas elaboradas por Enrique Marcano con maderas nobles.</p>
     </div>
-    <img id="heroImage" src="hero.jpg" alt="Muebles artesanales" fetchpriority="high" width="800" height="600">
+    <img id="heroImage" data-site-setting="heroImage" src="hero.jpg" alt="Muebles artesanales" fetchpriority="high" width="800" height="600">
+  </div>
+</section>
+
+<!-- COTIZACIONES -->
+<section class="sec wrap" id="cotizaciones" data-site-section="cotizaciones">
+  <div class="hds">
+    <span id="quoteEyebrow" data-site-setting="quoteEyebrow">Atención personalizada</span>
+    <h2 id="quoteTitle" data-site-setting="quoteTitle">Cotización y grabados láser</h2>
+    <p id="quoteDescription" data-site-setting="quoteDescription">Cuéntanos qué necesitas y prepara tu solicitud.</p>
+  </div>
+  <div class="quote-choices">
+    <button class="quote-option" type="button" data-quote-category="Cotización de piezas">
+      <i class="fas fa-file-invoice-dollar"></i><span><b id="quotePiecesTitle" data-site-setting="quotePiecesTitle">Cotización de piezas</b><small id="quotePiecesDescription" data-site-setting="quotePiecesDescription">Solicita presupuesto para muebles y piezas personalizadas</small></span><i class="fas fa-chevron-right"></i>
+    </button>
+    <button class="quote-option" type="button" data-quote-category="Grabados láser">
+      <i class="fas fa-wand-magic-sparkles"></i><span><b id="quoteLaserTitle" data-site-setting="quoteLaserTitle">Grabados láser</b><small id="quoteLaserDescription" data-site-setting="quoteLaserDescription">Personaliza nombres, fechas y diseños</small></span><i class="fas fa-chevron-right"></i>
+    </button>
   </div>
 </section>
 
 <!-- PRODUCTOS -->
-<section class="sec wrap" id="productos">
-  <div class="hds"><span id="catalogEyebrow">Colección</span><h2 id="catalogTitle">Productos destacados</h2></div>
+<section class="sec wrap" id="productos" data-site-section="productos">
+  <div class="hds"><span id="catalogEyebrow" data-site-setting="catalogEyebrow">Colección</span><h2 id="catalogTitle" data-site-setting="catalogTitle">Productos destacados</h2></div>
 
   <div class="tools">
     <button id="openAddProductBtn" class="btn p admin-only" type="button" style="display:none"><i class="fas fa-plus"></i> Agregar</button>
@@ -178,11 +190,11 @@
 
   <div class="fl" id="filters">
     <button class="f on" data-cat="all" type="button">Todos</button>
-    <button class="f" data-cat="mesa" type="button">Mesas</button>
-    <button class="f" data-cat="silla" type="button">Sillas</button>
-    <button class="f" data-cat="decoracion" type="button">Decoración</button>
-    <button class="f" data-cat="cocina" type="button">Cocina</button>
-    <button class="f" data-cat="grabados-laser" type="button">Grabados láser</button>
+    <button class="f" data-cat="mesa" type="button"><span id="filterMesaLabel" data-site-setting="category.mesa">Mesas</span></button>
+    <button class="f" data-cat="silla" type="button"><span id="filterSillaLabel" data-site-setting="category.silla">Sillas</span></button>
+    <button class="f" data-cat="decoracion" type="button"><span id="filterDecoracionLabel" data-site-setting="category.decoracion">Decoración</span></button>
+    <button class="f" data-cat="cocina" type="button"><span id="filterCocinaLabel" data-site-setting="category.cocina">Cocina</span></button>
+    <button class="f" data-cat="grabados-laser" type="button"><span id="filterLaserLabel" data-site-setting="category.grabados-laser">Grabados láser</span></button>
     <button class="f" data-tag="nuevo" type="button">Nuevo</button>
     <button class="f" data-tag="oferta" type="button">Oferta</button>
     <button class="f" data-tag="destacado" type="button">Destacado</button>
@@ -192,10 +204,10 @@
 </section>
 
 <!-- VISTOS RECIENTEMENTE -->
-<section class="sec wrap" id="recientes" style="display:none">
+<section class="sec wrap" id="recientes" data-site-section="recientes" style="display:none">
   <div class="hds">
-    <span>Tu historial</span>
-    <h2>Vistos recientemente</h2>
+    <span id="recentEyebrow" data-site-setting="recentEyebrow">Tu historial</span>
+    <h2 id="recentTitle" data-site-setting="recentTitle">Vistos recientemente</h2>
     <button id="clearRecentBtn" class="btn c" type="button" style="margin-top:.6rem">
       <i class="fas fa-trash"></i> Limpiar historial
     </button>
@@ -204,8 +216,8 @@
 </section>
 
 <!-- NOSOTROS -->
-<section class="sec wrap" id="nosotros">
-  <div class="hds"><span id="aboutEyebrow">Historia</span><h2 id="aboutTitle">Pasión por la carpintería</h2><p id="aboutDescription"></p></div>
+<section class="sec wrap" id="nosotros" data-site-section="nosotros">
+  <div class="hds"><span id="aboutEyebrow" data-site-setting="aboutEyebrow">Historia</span><h2 id="aboutTitle" data-site-setting="aboutTitle">Pasión por la carpintería</h2><p id="aboutDescription" data-site-setting="aboutDescription"></p></div>
 </section>
 
 <!-- MODAL PRODUCTO -->
@@ -282,6 +294,17 @@
   <div class="mb detail-mb">
     <button class="x detail-x" id="closeDetailModal" type="button"><i class="fas fa-times"></i></button>
     <div class="detail-wrap" id="detailContent"></div>
+  </div>
+  <div class="detail-zoom-viewer" id="detailZoomViewer" aria-hidden="true">
+    <button class="x detail-zoom-close" id="closeDetailZoom" type="button" aria-label="Cerrar imagen ampliada"><i class="fas fa-times"></i></button>
+    <div class="detail-zoom-controls">
+      <button id="zoomOutBtn" type="button" aria-label="Reducir zoom"><i class="fas fa-minus"></i></button>
+      <span id="zoomLevel" aria-live="polite">100%</span>
+      <button id="zoomInBtn" type="button" aria-label="Ampliar imagen"><i class="fas fa-plus"></i></button>
+    </div>
+    <div class="detail-zoom-stage" id="detailZoomStage">
+      <img id="detailZoomImage" alt="">
+    </div>
   </div>
 </div>
 
@@ -410,61 +433,53 @@
   <div class="orders-body" id="ordersBody"></div>
 </div></div>
 
-<!-- MODAL ELEGIR WHATSAPP -->
-<div class="mo" id="quoteMenuModal" aria-hidden="true">
-  <div class="mb sm quote-menu-mb">
-    <div class="hdle"></div>
-    <div class="mh">
-      <h2><i class="fas fa-file-invoice-dollar"></i> Menú de cotización</h2>
-      <button class="x" id="closeQuoteMenu" type="button"><i class="fas fa-times"></i></button>
-    </div>
-    <div class="quote-menu-body">
-      <p>Elige una categoría y te ayudaremos a preparar tu presupuesto.</p>
-      <button class="quote-option" type="button" data-quote-category="Mesas">
-        <i class="fas fa-table"></i><span><b>Mesas</b><small>Comedor, auxiliares y exteriores</small></span><i class="fas fa-chevron-right"></i>
-      </button>
-      <button class="quote-option" type="button" data-quote-category="Sillas">
-        <i class="fas fa-chair"></i><span><b>Sillas</b><small>Individuales, juegos y bancos</small></span><i class="fas fa-chevron-right"></i>
-      </button>
-      <button class="quote-option" type="button" data-quote-category="Repisas y organizadores">
-        <i class="fas fa-layer-group"></i><span><b>Repisas y organizadores</b><small>Estantes, repisas y muebles auxiliares</small></span><i class="fas fa-chevron-right"></i>
-      </button>
-      <button class="quote-option" type="button" data-quote-category="Decoración">
-        <i class="fas fa-tree"></i><span><b>Decoración</b><small>Espejos, percheros y piezas decorativas</small></span><i class="fas fa-chevron-right"></i>
-      </button>
-      <button class="quote-option" type="button" data-quote-category="Diseño personalizado">
-        <i class="fas fa-ruler-combined"></i><span><b>Diseños personalizados</b><small>Medidas, acabados y proyectos a medida</small></span><i class="fas fa-chevron-right"></i>
-      </button>
-      <button class="quote-option" type="button" data-quote-category="Grabados láser">
-        <i class="fas fa-wand-magic-sparkles"></i><span><b>Grabados láser</b><small>Nombres, fechas, logotipos y diseños personalizados</small></span><i class="fas fa-chevron-right"></i>
-      </button>
-      <button class="quote-option" id="openCustomOrderBtn" type="button">
-        <i class="fas fa-hammer"></i><span><b>Pieza a medida</b><small>Envía medidas, referencias y descripción del proyecto</small></span><i class="fas fa-chevron-right"></i>
-      </button>
-      <button class="quote-contact" id="quoteContactBtn" type="button">
-        <i class="fab fa-whatsapp"></i><span><b>Asesoría directa por WhatsApp</b><small>Presupuestos personalizados y dudas</small></span>
-      </button>
-    </div>
-  </div>
-</div>
-
 <!-- COTIZACIÓN PERSONALIZADA -->
 <div class="mo" id="quoteFormModal" aria-hidden="true">
   <div class="mb sm">
     <div class="hdle"></div>
     <div class="mh">
-      <h2><i class="fas fa-file-invoice-dollar"></i> Personalizar cotización</h2>
+      <h2 id="quoteModalTitle"><i class="fas fa-file-invoice-dollar"></i> Personalizar cotización</h2>
       <button class="x" id="closeQuoteFormBtn" type="button" aria-label="Cerrar"><i class="fas fa-times"></i></button>
     </div>
     <form id="quoteForm" class="fm custom-order-form">
-      <label>Categoría<input id="quoteCategory" maxlength="80" required></label>
-      <label>Producto o idea<textarea id="quoteProduct" rows="2" maxlength="300" required placeholder="Describe lo que necesitas"></textarea></label>
-      <div class="rw">
-        <label>Medidas<input id="quoteMeasures" maxlength="100" placeholder="Largo × ancho × alto"></label>
-        <label>Cantidad<input id="quoteQuantity" type="number" min="1" value="1" required></label>
+      <input id="quoteCategory" type="hidden" required>
+
+      <div id="furnitureQuoteFields" class="quote-fields">
+        <label>Tipo de pieza<input id="quotePieceType" maxlength="80" required placeholder="Ej: mesa, cama, repisa, puerta"></label>
+        <div class="quote-measures">
+          <label>Largo (cm)<input id="quoteLength" type="number" min="0" step="any" inputmode="decimal" required placeholder="Largo"></label>
+          <label>Ancho (cm)<input id="quoteWidth" type="number" min="0" step="any" inputmode="decimal" required placeholder="Ancho"></label>
+          <label>Alto (cm)<input id="quoteHeight" type="number" min="0" step="any" inputmode="decimal" required placeholder="Alto"></label>
+        </div>
+        <label>Materiales<input id="quoteFinish" maxlength="120" required placeholder="Ej: cedro, pino, barniz oscuro"></label>
+        <label>Detalles<textarea id="quoteNotes" rows="3" maxlength="500" required placeholder="Describe el diseño, acabado, cantidad y fecha estimada"></textarea></label>
       </div>
-      <label>Acabado o color<input id="quoteFinish" maxlength="120" placeholder="Ej: cedro natural, barniz oscuro"></label>
-      <label>Mensaje adicional<textarea id="quoteNotes" rows="3" maxlength="500" placeholder="Detalles, fecha estimada u otra información"></textarea></label>
+
+      <div id="laserQuoteFields" class="quote-fields" hidden>
+        <label>Tipo de grabado
+          <select id="quoteLaserType" required>
+            <option value="">Seleccionar</option>
+            <option value="Texto">Texto</option>
+            <option value="Corte">Corte</option>
+            <option value="Corte y grabado">Corte y grabado</option>
+            <option value="Logo">Logo</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </label>
+        <label id="quoteLaserOtherLabel" hidden>Especificar otro trabajo<input id="quoteLaserOther" maxlength="120" placeholder="Describe el tipo de trabajo"></label>
+        <div class="quote-measures">
+          <label>Largo (cm)<input id="quoteLaserLength" type="number" min="0" step="any" inputmode="decimal" placeholder="Largo" required></label>
+          <label>Ancho (cm)<input id="quoteLaserWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="Ancho" required></label>
+          <label>Cantidad<input id="quoteLaserQuantity" type="number" min="1" step="1" value="1" inputmode="numeric" required></label>
+        </div>
+        <label>Texto, diseño y detalles<textarea id="quoteLaserNotes" rows="4" maxlength="500" required placeholder="Escribe el texto, describe el diseño y el producto a grabar"></textarea></label>
+      </div>
+      <label>Imagen de referencia <small class="hnt">Opcional · máx. 5 MB</small>
+        <input id="quoteImage" type="file" accept="image/jpeg,image/png,image/webp">
+      </label>
+      <div id="quoteImagePreview" class="quote-image-preview" hidden></div>
+      <input id="quoteProduct" type="hidden">
+      <input id="quoteQuantity" type="hidden" value="1">
       <p id="quoteFormError" class="er"></p>
       <div class="a2">
         <button type="button" id="cancelQuoteFormBtn" class="btn c">Cancelar</button>
@@ -536,6 +551,9 @@
         <i class="fas fa-chevron-right wa-arrow"></i>
       </a>
       <button class="wa-copy" id="waCopyBtn" type="button"><i class="fas fa-copy"></i> <span id="waCopyTxt">Copiar mensaje</span></button>
+      <button class="quote-contact" id="quoteContactBtn" type="button">
+        <i class="fab fa-whatsapp"></i><span><b>Asesoría directa por WhatsApp</b><small>Presupuestos personalizados y dudas</small></span>
+      </button>
     </div>
   </div>
 </div>
@@ -601,24 +619,24 @@
   <div class="wrap ft">
     <div class="ft-brand">
       <div class="logo">
-        <img src="logo.png" alt="" width="70" height="70">
-        <div><b>Arte <em>en</em> Madera</b><small>Enrique Marcano</small></div>
+        <img id="siteLogoFooter" data-site-setting="logoImage" src="logo.png" alt="" width="70" height="70">
+        <div><b id="brandNameFooter" data-site-setting="brandName">Arte <em>en</em> Madera</b><small id="brandSubtitleFooter" data-site-setting="brandSubtitle">Enrique Marcano</small></div>
       </div>
-      <p id="footerDescription">Muebles y decoración en madera natural.</p>
+      <p id="footerDescription" data-site-setting="footerDescription">Muebles y decoración en madera natural.</p>
       <div class="social-icons">
-        <a id="instagramLink" href="https://www.instagram.com/arte_en_madera18/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-        <a id="facebookLink" href="https://www.facebook.com/profile.php?id=61584149860653" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-        <a id="tiktokLink" href="https://www.tiktok.com/@arte.en.madera.18?lang=es-419" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+        <a id="instagramLink" data-site-setting="instagramUrl" href="https://www.instagram.com/arte_en_madera18/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+        <a id="facebookLink" data-site-setting="facebookUrl" href="https://www.facebook.com/profile.php?id=61584149860653" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+        <a id="tiktokLink" data-site-setting="tiktokUrl" href="https://www.tiktok.com/@arte.en.madera.18?lang=es-419" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
       </div>
     </div>
     <div class="ft-contact">
-      <h4>Contacto</h4>
-      <p><i class="fas fa-user"></i> <span id="contactName">Enrique Marcano</span></p>
-      <p><i class="fas fa-phone"></i> <a id="contactPhoneLink" href="tel:+584269899285"><span id="contactPhone">0416-4961565</span></a></p>
-      <p><i class="fas fa-map-marker-alt"></i> <span id="contactLocation">El Manglillo, Península de Macanao</span></p>
+      <h4 id="footerContactTitle" data-site-setting="footerContactTitle">Contacto</h4>
+      <p><i class="fas fa-user"></i> <span id="contactName" data-site-setting="contactName">Enrique Marcano</span></p>
+      <p><i class="fas fa-phone"></i> <a id="contactPhoneLink" href="tel:+584269899285"><span id="contactPhone" data-site-setting="contactPhone">0426-9899285</span></a></p>
+      <p><i class="fas fa-map-marker-alt"></i> <span id="contactLocation" data-site-setting="contactLocation">El Manglillo, Península de Macanao</span></p>
     </div>
   </div>
-  <div class="cp">© 2018 Arte en Madera</div>
+  <div class="cp" id="footerCopyright" data-site-setting="footerCopyright">© 2018 Arte en Madera</div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>

@@ -53,7 +53,7 @@
       <nav class="admin-tabs" aria-label="Secciones del panel">
         <button type="button" class="tab active" data-tab="overview">Resumen</button>
         <button type="button" class="tab" data-tab="products">Productos</button>
-        <button type="button" class="tab" data-tab="content">Contenido</button>
+        <button type="button" class="tab" data-tab="content">Personalizar sitio</button>
         <button type="button" class="tab" data-tab="orders">Pedidos</button>
         <button type="button" class="tab" data-tab="reviews">Reseñas</button>
         <button type="button" class="tab" data-tab="users">Usuarios</button>
@@ -91,45 +91,140 @@
       <section class="content-card admin-panel" data-panel="content">
         <div class="section-head">
           <div>
-            <h2>Contenido de la página</h2>
-            <p class="muted">Edita textos, imágenes, contacto y redes sociales.</p>
+            <h2>Personaliza tu sitio</h2>
+            <p class="muted">Cambia contenido y diseño, y revisa los cambios en la vista previa.</p>
           </div>
         </div>
-        <form id="settingsForm" class="settings-form">
-          <fieldset>
-            <legend>Inicio</legend>
-            <label>Etiqueta<input id="siteHeroBadge" maxlength="60"></label>
-            <label class="wide">Título (permite HTML básico)<input id="siteHeroTitle" maxlength="160"></label>
-            <label class="wide">Descripción<textarea id="siteHeroDescription" rows="2" maxlength="300"></textarea></label>
-            <label>Texto del botón<input id="siteHeroButtonText" maxlength="60"></label>
-            <label class="wide">URL de la imagen<input id="siteHeroImage" type="url"></label>
-          </fieldset>
-          <fieldset>
-            <legend>Catálogo y nosotros</legend>
-            <label>Etiqueta del catálogo<input id="siteCatalogEyebrow" maxlength="60"></label>
-            <label>Título del catálogo<input id="siteCatalogTitle" maxlength="100"></label>
-            <label>Etiqueta de nosotros<input id="siteAboutEyebrow" maxlength="60"></label>
-            <label>Título de nosotros<input id="siteAboutTitle" maxlength="100"></label>
-            <label class="wide">Descripción de nosotros<textarea id="siteAboutDescription" rows="3" maxlength="500"></textarea></label>
-          </fieldset>
-          <fieldset>
-            <legend>Contacto y redes</legend>
-            <label>Nombre<input id="siteContactName" maxlength="80"></label>
-            <label>Teléfono visible<input id="siteContactPhone" maxlength="30"></label>
-            <label>Teléfono para enlaces<input id="siteContactPhoneRaw" maxlength="30"></label>
-            <label>WhatsApp (solo números)<input id="siteWhatsappNumber" maxlength="20"></label>
-            <label class="wide">Ubicación<input id="siteContactLocation" maxlength="160"></label>
-            <label class="wide">Descripción del footer<textarea id="siteFooterDescription" rows="2" maxlength="300"></textarea></label>
-            <label class="wide">Instagram<input id="siteInstagramUrl" type="url"></label>
-            <label class="wide">Facebook<input id="siteFacebookUrl" type="url"></label>
-            <label class="wide">TikTok<input id="siteTiktokUrl" type="url"></label>
-          </fieldset>
-          <p id="settingsError" class="message error hidden" role="alert"></p>
-          <div class="dialog-actions">
-            <button id="resetSettings" class="button secondary" type="button">Restaurar valores</button>
-            <button class="button primary" type="submit">Guardar contenido</button>
+        <div class="editor-workspace">
+          <div class="editor-controls">
+            <form id="settingsForm" class="settings-form">
+              <fieldset>
+                <legend>Identidad y buscadores</legend>
+                <label>Nombre del sitio<input id="siteBrandName" maxlength="80"></label>
+                <label>Nombre o firma<input id="siteBrandSubtitle" maxlength="80"></label>
+                <label class="wide">Título del navegador<input id="sitePageTitle" maxlength="120"></label>
+                <label class="wide">Descripción para buscadores<textarea id="siteMetaDescription" rows="2" maxlength="300"></textarea></label>
+                <label class="wide">Palabras clave<input id="siteMetaKeywords" maxlength="300"></label>
+              </fieldset>
+              <fieldset>
+                <legend>Imágenes</legend>
+                <label class="wide">URL o ruta del logo<input id="siteLogoImage" type="text" maxlength="500" placeholder="logo.png o https://..."></label>
+                <label class="wide">URL o ruta de la foto principal<input id="siteHeroImage" type="text" maxlength="500" placeholder="hero.jpg o https://..."></label>
+                <p class="field-help wide">Para fotos de productos, abre la pestaña Productos y edita el producto.</p>
+              </fieldset>
+              <fieldset>
+                <legend>Menú de navegación</legend>
+                <label>Inicio<input id="siteNavHomeLabel" maxlength="40"></label>
+                <label>Productos<input id="siteNavProductsLabel" maxlength="40"></label>
+                <label>Nosotros<input id="siteNavAboutLabel" maxlength="40"></label>
+                <label>Cotización<input id="siteNavQuoteLabel" maxlength="40"></label>
+                <label>Grabados láser<input id="siteNavLaserLabel" maxlength="40"></label>
+              </fieldset>
+              <fieldset>
+                <legend>Portada</legend>
+                <label>Etiqueta<input id="siteHeroBadge" maxlength="60"></label>
+                <label>Texto del botón<input id="siteHeroButtonText" maxlength="60"></label>
+                <label class="wide">Título<input id="siteHeroTitle" maxlength="160"></label>
+                <label class="wide">Descripción<textarea id="siteHeroDescription" rows="2" maxlength="300"></textarea></label>
+              </fieldset>
+              <fieldset>
+                <legend>Cotizaciones</legend>
+                <label>Etiqueta de sección<input id="siteQuoteEyebrow" maxlength="60"></label>
+                <label>Título de sección<input id="siteQuoteTitle" maxlength="100"></label>
+                <label class="wide">Descripción de sección<textarea id="siteQuoteDescription" rows="2" maxlength="300"></textarea></label>
+                <label>Título para piezas<input id="siteQuotePiecesTitle" maxlength="80"></label>
+                <label class="wide">Descripción para piezas<textarea id="siteQuotePiecesDescription" rows="2" maxlength="200"></textarea></label>
+                <label>Título para grabados láser<input id="siteQuoteLaserTitle" maxlength="80"></label>
+                <label class="wide">Descripción para grabados<textarea id="siteQuoteLaserDescription" rows="2" maxlength="200"></textarea></label>
+              </fieldset>
+              <fieldset>
+                <legend>Catálogo</legend>
+                <label>Etiqueta del catálogo<input id="siteCatalogEyebrow" maxlength="60"></label>
+                <label>Título del catálogo<input id="siteCatalogTitle" maxlength="100"></label>
+                <label>Mesas<input id="siteCategoryMesa" maxlength="40"></label>
+                <label>Sillas<input id="siteCategorySilla" maxlength="40"></label>
+                <label>Decoración<input id="siteCategoryDecoracion" maxlength="40"></label>
+                <label>Cocina<input id="siteCategoryCocina" maxlength="40"></label>
+                <label>Grabados láser<input id="siteCategoryLaser" maxlength="40"></label>
+              </fieldset>
+              <fieldset>
+                <legend>Secciones visibles y orden</legend>
+                <p class="field-help wide">Activa las secciones que quieres mostrar. Usa las flechas para cambiar el orden.</p>
+                <ol id="siteSectionOrder" class="section-order wide"></ol>
+              </fieldset>
+              <fieldset>
+                <legend>Diseño · modo claro</legend>
+                <label>Color principal<input id="siteThemePrimary" type="color"></label>
+                <label>Texto principal<input id="siteThemeDark" type="color"></label>
+                <label>Color de acento<input id="siteThemeAccent" type="color"></label>
+                <label>Fondo de página<input id="siteThemeBackground" type="color"></label>
+                <label>Fondo de tarjetas<input id="siteThemeCard" type="color"></label>
+              </fieldset>
+              <fieldset>
+                <legend>Diseño · modo oscuro</legend>
+                <label>Color principal<input id="siteThemeDarkPrimary" type="color"></label>
+                <label>Texto principal<input id="siteThemeDarkText" type="color"></label>
+                <label>Color de acento<input id="siteThemeDarkAccent" type="color"></label>
+                <label>Fondo de página<input id="siteThemeDarkBackground" type="color"></label>
+                <label>Fondo de tarjetas<input id="siteThemeDarkCard" type="color"></label>
+              </fieldset>
+              <fieldset>
+                <legend>Tipografía y distribución</legend>
+                <label>Fuente de títulos
+                  <select id="siteFontSerif">
+                    <option value="&quot;Libre Caslon Condensed&quot;,&quot;Playfair Display&quot;,Georgia,serif">Libre Caslon Condensed</option>
+                    <option value="Georgia,serif">Georgia</option>
+                    <option value="&quot;Times New Roman&quot;,serif">Times New Roman</option>
+                  </select>
+                </label>
+                <label>Fuente general
+                  <select id="siteFontSans">
+                    <option value="Inter,system-ui,Arial,sans-serif">Inter</option>
+                    <option value="Arial,sans-serif">Arial</option>
+                    <option value="system-ui,Arial,sans-serif">Sistema</option>
+                  </select>
+                </label>
+                <label>Ancho del contenido<input id="siteContentWidth" type="range" min="880" max="1500" step="20"><output id="contentWidthValue"></output></label>
+                <label>Redondeo de botones y tarjetas<input id="siteButtonRadius" type="range" min="0" max="32" step="1"><output id="buttonRadiusValue"></output></label>
+              </fieldset>
+              <fieldset>
+                <legend>Nosotros y pie de página</legend>
+                <label>Etiqueta de nosotros<input id="siteAboutEyebrow" maxlength="60"></label>
+                <label>Título de nosotros<input id="siteAboutTitle" maxlength="100"></label>
+                <label class="wide">Descripción de nosotros<textarea id="siteAboutDescription" rows="3" maxlength="500"></textarea></label>
+                <label>Etiqueta de vistos recientemente<input id="siteRecentEyebrow" maxlength="60"></label>
+                <label>Título de vistos recientemente<input id="siteRecentTitle" maxlength="100"></label>
+                <label>Título de contacto<input id="siteFooterContactTitle" maxlength="80"></label>
+                <label>Texto de copyright<input id="siteFooterCopyright" maxlength="120"></label>
+                <label class="wide">Descripción del pie de página<textarea id="siteFooterDescription" rows="2" maxlength="300"></textarea></label>
+              </fieldset>
+              <fieldset>
+                <legend>Contacto y redes</legend>
+                <label>Nombre<input id="siteContactName" maxlength="80"></label>
+                <label>Teléfono visible<input id="siteContactPhone" maxlength="30"></label>
+                <label>Teléfono para enlaces<input id="siteContactPhoneRaw" maxlength="30"></label>
+                <label>WhatsApp (solo números)<input id="siteWhatsappNumber" maxlength="20"></label>
+                <label class="wide">Ubicación<input id="siteContactLocation" maxlength="160"></label>
+                <label class="wide">Instagram<input id="siteInstagramUrl" type="url"></label>
+                <label class="wide">Facebook<input id="siteFacebookUrl" type="url"></label>
+                <label class="wide">TikTok<input id="siteTiktokUrl" type="url"></label>
+              </fieldset>
+              <p id="settingsError" class="message error hidden" role="alert"></p>
+              <div class="dialog-actions editor-actions">
+                <button id="resetSettings" class="button secondary" type="button">Restaurar valores</button>
+                <button class="button primary" type="submit">Guardar cambios</button>
+              </div>
+            </form>
           </div>
-        </form>
+          <aside class="preview-card">
+            <div class="preview-head">
+              <div><h3>Vista previa en vivo</h3><p class="muted">Se actualiza mientras editas.</p></div>
+              <button id="previewSelectMode" class="button secondary" type="button" aria-pressed="false">Seleccionar texto en la página</button>
+            </div>
+            <iframe id="sitePreview" src="../index.html?adminPreview=1" title="Vista previa del sitio" loading="eager"></iframe>
+            <p id="previewStatus" class="field-help">Selecciona un texto para llevar su campo de edición al panel.</p>
+          </aside>
+        </div>
       </section>
 
       <section class="content-card admin-panel" data-panel="orders">

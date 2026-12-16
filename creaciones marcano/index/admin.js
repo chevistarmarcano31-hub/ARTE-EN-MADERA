@@ -11,29 +11,109 @@
   let reviews = [];
   let users = [];
   let settings = {};
+  let previewSelectMode = false;
   let orderChannel = null;
 
   const DEFAULT_SETTINGS = {
+    logoImage: 'logo.png',
+    brandName: 'Arte en Madera',
+    brandSubtitle: 'Enrique Marcano',
+    navHomeLabel: 'Inicio',
+    navProductsLabel: 'Productos',
+    navAboutLabel: 'Nosotros',
+    navQuoteLabel: 'Cotización',
+    navLaserLabel: 'Grabados láser',
+    pageTitle: 'Arte en Madera · Muebles artesanales',
+    metaDescription: 'Muebles artesanales en madera por Enrique Marcano. El Manglillo, Península de Macanao.',
+    metaKeywords: 'muebles, madera, artesanía, grabados láser',
     heroBadge: 'Hecho a mano',
     heroTitle: 'Arte en <em>madera</em> para tu hogar',
     heroDescription: 'Piezas únicas elaboradas por Enrique Marcano con maderas nobles.',
     heroButtonText: 'Hacer cotización',
     heroImage: 'hero.jpg',
+    quoteEyebrow: 'Atención personalizada',
+    quoteTitle: 'Cotización y grabados láser',
+    quoteDescription: 'Cuéntanos qué necesitas y prepara tu solicitud.',
+    quotePiecesTitle: 'Cotización de piezas',
+    quotePiecesDescription: 'Solicita presupuesto para muebles y piezas personalizadas',
+    quoteLaserTitle: 'Grabados láser',
+    quoteLaserDescription: 'Personaliza nombres, fechas y diseños',
     catalogEyebrow: 'Colección',
     catalogTitle: 'Productos destacados',
+    categoryLabels: { mesa: 'Mesas', silla: 'Sillas', decoracion: 'Decoración', cocina: 'Cocina', 'grabados-laser': 'Grabados láser' },
+    recentEyebrow: 'Tu historial',
+    recentTitle: 'Vistos recientemente',
     aboutEyebrow: 'Historia',
     aboutTitle: 'Pasión por la carpintería',
     aboutDescription: '',
     footerDescription: 'Muebles y decoración en madera natural.',
     contactName: 'Enrique Marcano',
-    contactPhone: '0416-4961565',
+    contactPhone: '0426-9899285',
     contactPhoneRaw: '+584269899285',
     contactLocation: 'El Manglillo, Península de Macanao',
+    footerContactTitle: 'Contacto',
+    footerCopyright: '© 2018 Arte en Madera',
     whatsappNumber: '584269899285',
     instagramUrl: 'https://www.instagram.com/arte_en_madera18/',
     facebookUrl: 'https://www.facebook.com/profile.php?id=61584149860653',
-    tiktokUrl: 'https://www.tiktok.com/@arte.en.madera.18?lang=es-419'
+    tiktokUrl: 'https://www.tiktok.com/@arte.en.madera.18?lang=es-419',
+    themePrimary: '#6b4226',
+    themeDark: '#352217',
+    themeAccent: '#c99b5b',
+    themeBackground: '#faf7f2',
+    themeCard: '#ffffff',
+    themeDarkPrimary: '#c9a26b',
+    themeDarkText: '#f2e8dc',
+    themeDarkAccent: '#d4a86a',
+    themeDarkBackground: '#17120e',
+    themeDarkCard: '#241b15',
+    contentWidth: 1180,
+    buttonRadius: 12,
+    fontSerif: '"Libre Caslon Condensed","Playfair Display",Georgia,serif',
+    fontSans: 'Inter,system-ui,Arial,sans-serif',
+    sectionOrder: ['inicio', 'cotizaciones', 'productos', 'recientes', 'nosotros'],
+    hiddenSections: []
   };
+  const SETTINGS_FIELDS = {
+    siteLogoImage: 'logoImage', siteBrandName: 'brandName', siteBrandSubtitle: 'brandSubtitle',
+    siteNavHomeLabel: 'navHomeLabel', siteNavProductsLabel: 'navProductsLabel',
+    siteNavAboutLabel: 'navAboutLabel', siteNavQuoteLabel: 'navQuoteLabel', siteNavLaserLabel: 'navLaserLabel',
+    sitePageTitle: 'pageTitle', siteMetaDescription: 'metaDescription', siteMetaKeywords: 'metaKeywords',
+    siteHeroBadge: 'heroBadge', siteHeroTitle: 'heroTitle', siteHeroDescription: 'heroDescription',
+    siteHeroButtonText: 'heroButtonText', siteHeroImage: 'heroImage',
+    siteQuoteEyebrow: 'quoteEyebrow', siteQuoteTitle: 'quoteTitle', siteQuoteDescription: 'quoteDescription',
+    siteQuotePiecesTitle: 'quotePiecesTitle', siteQuotePiecesDescription: 'quotePiecesDescription',
+    siteQuoteLaserTitle: 'quoteLaserTitle', siteQuoteLaserDescription: 'quoteLaserDescription',
+    siteCatalogEyebrow: 'catalogEyebrow', siteCatalogTitle: 'catalogTitle',
+    siteRecentEyebrow: 'recentEyebrow', siteRecentTitle: 'recentTitle',
+    siteAboutEyebrow: 'aboutEyebrow', siteAboutTitle: 'aboutTitle', siteAboutDescription: 'aboutDescription',
+    siteFooterDescription: 'footerDescription', siteFooterContactTitle: 'footerContactTitle',
+    siteFooterCopyright: 'footerCopyright', siteContactName: 'contactName',
+    siteContactPhone: 'contactPhone', siteContactPhoneRaw: 'contactPhoneRaw',
+    siteContactLocation: 'contactLocation', siteWhatsappNumber: 'whatsappNumber',
+    siteInstagramUrl: 'instagramUrl', siteFacebookUrl: 'facebookUrl', siteTiktokUrl: 'tiktokUrl',
+    siteThemePrimary: 'themePrimary', siteThemeDark: 'themeDark', siteThemeAccent: 'themeAccent',
+    siteThemeBackground: 'themeBackground', siteThemeCard: 'themeCard',
+    siteThemeDarkPrimary: 'themeDarkPrimary', siteThemeDarkText: 'themeDarkText',
+    siteThemeDarkAccent: 'themeDarkAccent', siteThemeDarkBackground: 'themeDarkBackground',
+    siteThemeDarkCard: 'themeDarkCard', siteContentWidth: 'contentWidth',
+    siteButtonRadius: 'buttonRadius', siteFontSerif: 'fontSerif', siteFontSans: 'fontSans'
+  };
+  const CATEGORY_FIELDS = {
+    mesa: 'siteCategoryMesa',
+    silla: 'siteCategorySilla',
+    decoracion: 'siteCategoryDecoracion',
+    cocina: 'siteCategoryCocina',
+    'grabados-laser': 'siteCategoryLaser'
+  };
+  const SECTION_LABELS = {
+    inicio: 'Portada',
+    cotizaciones: 'Cotizaciones',
+    productos: 'Productos',
+    recientes: 'Vistos recientemente',
+    nosotros: 'Nosotros'
+  };
+  let sectionOrder = [...DEFAULT_SETTINGS.sectionOrder];
 
   const show = id => views.forEach(view => $(view).classList.toggle('hidden', view !== id));
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -230,42 +310,80 @@
   }
 
   function fillSettings(data = {}) {
-    settings = { ...DEFAULT_SETTINGS, ...data };
-    const fields = {
-      siteHeroBadge: 'heroBadge', siteHeroTitle: 'heroTitle',
-      siteHeroDescription: 'heroDescription', siteHeroButtonText: 'heroButtonText',
-      siteHeroImage: 'heroImage', siteCatalogEyebrow: 'catalogEyebrow',
-      siteCatalogTitle: 'catalogTitle', siteAboutEyebrow: 'aboutEyebrow',
-      siteAboutTitle: 'aboutTitle', siteAboutDescription: 'aboutDescription',
-      siteFooterDescription: 'footerDescription', siteContactName: 'contactName',
-      siteContactPhone: 'contactPhone', siteContactPhoneRaw: 'contactPhoneRaw',
-      siteContactLocation: 'contactLocation', siteWhatsappNumber: 'whatsappNumber',
-      siteInstagramUrl: 'instagramUrl', siteFacebookUrl: 'facebookUrl',
-      siteTiktokUrl: 'tiktokUrl'
+    settings = {
+      ...DEFAULT_SETTINGS,
+      ...data,
+      categoryLabels: { ...DEFAULT_SETTINGS.categoryLabels, ...data.categoryLabels }
     };
-    Object.entries(fields).forEach(([id, key]) => { $(id).value = settings[key] || ''; });
+    Object.entries(SETTINGS_FIELDS).forEach(([id, key]) => { $(id).value = settings[key] ?? ''; });
+    Object.entries(CATEGORY_FIELDS).forEach(([category, id]) => {
+      $(id).value = settings.categoryLabels[category] || DEFAULT_SETTINGS.categoryLabels[category];
+    });
+    sectionOrder = Array.isArray(settings.sectionOrder)
+      ? [...settings.sectionOrder.filter(id => SECTION_LABELS[id]), ...Object.keys(SECTION_LABELS).filter(id => !settings.sectionOrder.includes(id))]
+      : [...DEFAULT_SETTINGS.sectionOrder];
+    settings.hiddenSections = Array.isArray(settings.hiddenSections)
+      ? settings.hiddenSections.filter(id => SECTION_LABELS[id])
+      : [];
+    renderSectionSettings(settings.hiddenSections);
+    updateRangeLabels();
+    sendPreviewSettings();
   }
 
   function collectSettings() {
-    const fields = {
-      siteHeroBadge: 'heroBadge', siteHeroTitle: 'heroTitle',
-      siteHeroDescription: 'heroDescription', siteHeroButtonText: 'heroButtonText',
-      siteHeroImage: 'heroImage', siteCatalogEyebrow: 'catalogEyebrow',
-      siteCatalogTitle: 'catalogTitle', siteAboutEyebrow: 'aboutEyebrow',
-      siteAboutTitle: 'aboutTitle', siteAboutDescription: 'aboutDescription',
-      siteFooterDescription: 'footerDescription', siteContactName: 'contactName',
-      siteContactPhone: 'contactPhone', siteContactPhoneRaw: 'contactPhoneRaw',
-      siteContactLocation: 'contactLocation', siteWhatsappNumber: 'whatsappNumber',
-      siteInstagramUrl: 'instagramUrl', siteFacebookUrl: 'facebookUrl',
-      siteTiktokUrl: 'tiktokUrl'
-    };
-    return Object.fromEntries(Object.entries(fields).map(([id, key]) => [key, $(id).value.trim()]));
+    const data = Object.fromEntries(Object.entries(SETTINGS_FIELDS).map(([id, key]) => {
+      const field = $(id);
+      return [key, field.type === 'range' ? Number(field.value) : field.value.trim()];
+    }));
+    data.categoryLabels = Object.fromEntries(Object.entries(CATEGORY_FIELDS).map(([category, id]) => [category, $(id).value.trim()]));
+    data.sectionOrder = [...$('siteSectionOrder').querySelectorAll('[data-section-id]')].map(item => item.dataset.sectionId);
+    data.hiddenSections = [...$('siteSectionOrder').querySelectorAll('[data-section-visible]:not(:checked)')]
+      .map(input => input.value);
+    return data;
+  }
+
+  function renderSectionSettings(hiddenSections = []) {
+    const hidden = new Set(hiddenSections);
+    $('siteSectionOrder').innerHTML = sectionOrder.map((id, index) => `<li data-section-id="${id}">
+      <label><input type="checkbox" data-section-visible value="${id}" ${hidden.has(id) ? '' : 'checked'}> ${SECTION_LABELS[id]}</label>
+      <div>
+        <button class="small-button" type="button" data-section-move="up" aria-label="Mover ${SECTION_LABELS[id]} arriba" ${index === 0 ? 'disabled' : ''}>↑</button>
+        <button class="small-button" type="button" data-section-move="down" aria-label="Mover ${SECTION_LABELS[id]} abajo" ${index === sectionOrder.length - 1 ? 'disabled' : ''}>↓</button>
+      </div>
+    </li>`).join('');
+  }
+
+  function updateRangeLabels() {
+    $('contentWidthValue').textContent = `${$('siteContentWidth').value} px`;
+    $('buttonRadiusValue').textContent = `${$('siteButtonRadius').value} px`;
+  }
+
+  function sendPreviewSettings() {
+    const frame = $('sitePreview');
+    if (!frame?.contentWindow) return;
+    frame.contentWindow.postMessage({
+      type: 'aem:admin-preview',
+      settings: collectSettings(),
+      selectMode: previewSelectMode
+    }, '*');
+    $('previewStatus').textContent = 'Vista previa conectada. Los cambios se reflejan al instante.';
+  }
+
+  function focusSetting(setting) {
+    let fieldId = Object.entries(SETTINGS_FIELDS).find(([, key]) => key === setting)?.[0];
+    if (!fieldId && setting.startsWith('category.')) fieldId = CATEGORY_FIELDS[setting.slice('category.'.length)];
+    const field = fieldId && $(fieldId);
+    if (!field) return;
+    document.querySelector('[data-tab="content"]').click();
+    field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    field.focus({ preventScroll: true });
+    $('previewStatus').textContent = `Editando: ${field.closest('label')?.firstChild.textContent.trim() || 'elemento seleccionado'}.`;
   }
 
   async function loadDashboardData() {
     const [settingsResult, ordersResult, reviewsResult, usersResult] = await Promise.all([
       client.from('site_settings').select('data').eq('key', 'main').maybeSingle(),
-      client.from('orders').select('id,user_id,customer_name,phone,piece_type,measures,material,description,budget,status,base_amount,shipping,discount,total,admin_notes,reject_reason,reference_files,data,created_at').order('created_at', { ascending: false }),
+      client.from('orders').select('*').order('created_at', { ascending: false }),
       client.from('reviews').select('id,product_id,user_id,data,created_at').order('created_at', { ascending: false }),
       client.from('profiles').select('id,email,display_name,role,created_at').order('created_at', { ascending: false })
     ]);
@@ -380,7 +498,14 @@
       $('loginError').classList.remove('hidden');
       return;
     }
-    client = supabase.createClient(config.url, config.anonKey);
+    client = supabase.createClient(config.url, config.anonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storage: window.localStorage
+      }
+    });
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
     await applySession(data.session);
@@ -445,6 +570,34 @@
       document.querySelectorAll('[data-panel]').forEach(panel => panel.classList.toggle('active', panel.dataset.panel === button.dataset.tab));
     });
   });
+  $('sitePreview').addEventListener('load', sendPreviewSettings);
+  $('settingsForm').addEventListener('input', event => {
+    if (event.target.type === 'range') updateRangeLabels();
+    sendPreviewSettings();
+  });
+  $('settingsForm').addEventListener('change', sendPreviewSettings);
+  $('siteSectionOrder').addEventListener('click', event => {
+    const button = event.target.closest('[data-section-move]');
+    if (!button) return;
+    const item = button.closest('[data-section-id]');
+    const index = sectionOrder.indexOf(item.dataset.sectionId);
+    const nextIndex = index + (button.dataset.sectionMove === 'up' ? -1 : 1);
+    if (nextIndex < 0 || nextIndex >= sectionOrder.length) return;
+    const hidden = [...$('siteSectionOrder').querySelectorAll('[data-section-visible]:not(:checked)')].map(input => input.value);
+    [sectionOrder[index], sectionOrder[nextIndex]] = [sectionOrder[nextIndex], sectionOrder[index]];
+    renderSectionSettings(hidden);
+    sendPreviewSettings();
+  });
+  $('previewSelectMode').addEventListener('click', () => {
+    previewSelectMode = !previewSelectMode;
+    $('previewSelectMode').setAttribute('aria-pressed', String(previewSelectMode));
+    $('previewSelectMode').textContent = previewSelectMode ? 'Desactivar selección' : 'Seleccionar texto en la página';
+    sendPreviewSettings();
+  });
+  window.addEventListener('message', event => {
+    if (event.source !== $('sitePreview').contentWindow || event.data?.type !== 'aem:edit-target') return;
+    focusSetting(String(event.data.setting || ''));
+  });
   if (window.location.hash === '#pedidos') {
     document.querySelector('[data-tab="orders"]')?.click();
   }
@@ -459,6 +612,7 @@
       return;
     }
     settings = data;
+    sendPreviewSettings();
     notify('Contenido de la página actualizado.');
   });
   $('resetSettings').addEventListener('click', () => {
