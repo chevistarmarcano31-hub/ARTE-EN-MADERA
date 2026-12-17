@@ -446,10 +446,16 @@
 
       <div id="furnitureQuoteFields" class="quote-fields">
         <label>Tipo de pieza<input id="quotePieceType" maxlength="80" required placeholder="Ej: mesa, cama, repisa, puerta"></label>
+        <label>Unidad de medida
+          <select id="quoteUnit">
+            <option value="cm">Centímetros (cm)</option>
+            <option value="in">Pulgadas (in)</option>
+          </select>
+        </label>
         <div class="quote-measures">
-          <label>Largo (cm)<input id="quoteLength" type="number" min="0" step="any" inputmode="decimal" required placeholder="Largo"></label>
-          <label>Ancho (cm)<input id="quoteWidth" type="number" min="0" step="any" inputmode="decimal" required placeholder="Ancho"></label>
-          <label>Alto (cm)<input id="quoteHeight" type="number" min="0" step="any" inputmode="decimal" required placeholder="Alto"></label>
+          <label>Largo<input id="quoteLength" type="number" min="0" step="any" inputmode="decimal" required placeholder="Largo"></label>
+          <label>Ancho<input id="quoteWidth" type="number" min="0" step="any" inputmode="decimal" required placeholder="Ancho"></label>
+          <label>Alto<input id="quoteHeight" type="number" min="0" step="any" inputmode="decimal" required placeholder="Alto"></label>
         </div>
         <label>Materiales<input id="quoteFinish" maxlength="120" required placeholder="Ej: cedro, pino, barniz oscuro"></label>
         <label>Detalles<textarea id="quoteNotes" rows="3" maxlength="500" required placeholder="Describe el diseño, acabado, cantidad y fecha estimada"></textarea></label>
@@ -467,14 +473,20 @@
           </select>
         </label>
         <label id="quoteLaserOtherLabel" hidden>Especificar otro trabajo<input id="quoteLaserOther" maxlength="120" placeholder="Describe el tipo de trabajo"></label>
+        <label>Unidad de medida
+          <select id="quoteLaserUnit">
+            <option value="cm">Centímetros (cm)</option>
+            <option value="in">Pulgadas (in)</option>
+          </select>
+        </label>
         <div class="quote-measures">
-          <label>Largo (cm)<input id="quoteLaserLength" type="number" min="0" step="any" inputmode="decimal" placeholder="Largo" required></label>
-          <label>Ancho (cm)<input id="quoteLaserWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="Ancho" required></label>
+          <label>Largo<input id="quoteLaserLength" type="number" min="0" step="any" inputmode="decimal" placeholder="Largo" required></label>
+          <label>Ancho<input id="quoteLaserWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="Ancho" required></label>
           <label>Cantidad<input id="quoteLaserQuantity" type="number" min="1" step="1" value="1" inputmode="numeric" required></label>
         </div>
         <label>Texto, diseño y detalles<textarea id="quoteLaserNotes" rows="4" maxlength="500" required placeholder="Escribe el texto, describe el diseño y el producto a grabar"></textarea></label>
       </div>
-      <label>Imagen de referencia <small class="hnt">Opcional · máx. 5 MB</small>
+      <label>Imagen de referencia <small class="hnt">Opcional · máx. 5 MB · al enviar, elige WhatsApp en el menú de compartir</small>
         <input id="quoteImage" type="file" accept="image/jpeg,image/png,image/webp">
       </label>
       <div id="quoteImagePreview" class="quote-image-preview" hidden></div>
@@ -515,7 +527,15 @@
         </select></label>
         <label>Material preferido *<input id="orderMaterial" required maxlength="80" placeholder="Pino, cedro, samán..."></label>
       </div>
-      <label>Medidas aproximadas *<input id="orderMeasures" required maxlength="100" placeholder="Ancho × alto × fondo en cm"></label>
+      <div class="rw">
+        <label>Medidas aproximadas *<input id="orderMeasures" required maxlength="100" placeholder="Ancho × alto × fondo (ej.: 120 × 80 × 40)"></label>
+        <label>Unidad de medida *
+          <select id="orderMeasureUnit" required>
+            <option value="cm">Centímetros (cm)</option>
+            <option value="in">Pulgadas (in)</option>
+          </select>
+        </label>
+      </div>
       <label>Descripción del diseño y acabado *<textarea id="orderDescription" required rows="4" maxlength="1000" placeholder="Describe el diseño, acabado, color y detalles"></textarea></label>
       <label>Presupuesto aproximado <small class="hnt">Opcional</small><input id="orderBudget" type="number" min="0" step="0.01" placeholder="$"></label>
       <label>Imágenes o videos de referencia <small class="hnt">Opcional · máx. 5 archivos</small>
@@ -632,6 +652,7 @@
     <div class="ft-contact">
       <h4 id="footerContactTitle" data-site-setting="footerContactTitle">Contacto</h4>
       <p><i class="fas fa-user"></i> <span id="contactName" data-site-setting="contactName">Enrique Marcano</span></p>
+      <p id="contactEmailRow" hidden><i class="fas fa-envelope"></i> <a id="contactEmailLink"><span id="contactEmail" data-site-setting="contactEmail"></span></a></p>
       <p><i class="fas fa-phone"></i> <a id="contactPhoneLink" href="tel:+584269899285"><span id="contactPhone" data-site-setting="contactPhone">0426-9899285</span></a></p>
       <p><i class="fas fa-map-marker-alt"></i> <span id="contactLocation" data-site-setting="contactLocation">El Manglillo, Península de Macanao</span></p>
     </div>

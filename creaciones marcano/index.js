@@ -44,6 +44,7 @@ const DEFAULT_SITE_SETTINGS = {
   aboutDescription: '',
   footerDescription: 'Muebles y decoración en madera natural.',
   contactName: 'Enrique Marcano',
+  contactEmail: '',
   contactPhone: '0426-9899285',
   contactPhoneRaw: '+584269899285',
   contactLocation: 'El Manglillo, Península de Macanao',
@@ -221,6 +222,13 @@ const SiteSettings = {
     setText('aboutDescription', this.data.aboutDescription);
     setText('footerDescription', this.data.footerDescription);
     setText('contactName', this.data.contactName);
+    const contactEmail = String(this.data.contactEmail || '').trim();
+    const contactEmailRow = $('contactEmailRow');
+    const validContactEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail);
+    if (contactEmailRow) contactEmailRow.hidden = !validContactEmail;
+    setText('contactEmail', contactEmail);
+    if (validContactEmail) setHref('contactEmailLink', `mailto:${contactEmail}`);
+    else $('contactEmailLink')?.removeAttribute('href');
     setText('contactPhone', this.data.contactPhone);
     setText('contactLocation', this.data.contactLocation);
     setText('footerContactTitle', this.data.footerContactTitle);
@@ -682,22 +690,12 @@ const Reviews = {
 const WA = {
   pending: { phone: '', msg: '' },
   open(phone, message) {
-    this.pending.phone = phone;
+    const number = String(phone).replace(/\D/g, '');
+    this.pending.phone = number;
     this.pending.msg = message;
     const enc = encodeURIComponent(message);
-    const ua = navigator.userAgent;
-    const isAndroid = /Android/i.test(ua);
-    const isIOS = /iPhone|iPad|iPod/i.test(ua);
-    let appHref;
-    if (isAndroid) {
-      appHref = `intent://send?phone=${phone}&text=${enc}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
-    } else if (isIOS) {
-      appHref = `whatsapp://send?phone=${phone}&text=${enc}`;
-    } else {
-      appHref = `https://web.whatsapp.com/send?phone=${phone}&text=${enc}`;
-    }
-    $('waAppBtn').href = appHref;
-    $('waWebBtn').href = `https://web.whatsapp.com/send?phone=${phone}&text=${enc}`;
+    $('waAppBtn').href = `https://wa.me/${number}?text=${enc}`;
+    $('waWebBtn').href = `https://web.whatsapp.com/send?phone=${number}&text=${enc}`;
     UI.mo($('waModal'), 1);
   }
 };
@@ -713,6 +711,8 @@ const CustomOrder = {
     if (!requireLogin('solicitar una pieza a medida')) return;
     $('orderCustomerName').value = St.profile?.display_name || '';
     $('orderPhone').value = '';
+    $('orderMeasures').value = '';
+    $('orderMeasureUnit').value = 'cm';
     $('orderError').textContent = '';
     $('orderFileList').innerHTML = '';
     UI.mo($('customOrderModal'), 1);
@@ -818,7 +818,7 @@ const CustomOrder = {
       customer_name: $('orderCustomerName').value.trim(),
       phone: $('orderPhone').value.trim(),
       piece_type: $('orderPieceType').value,
-      measures: $('orderMeasures').value.trim(),
+      measures: `${$('orderMeasures').value.trim()} ${$('orderMeasureUnit').value === 'in' ? 'pulgadas' : 'cm'}`,
       material: $('orderMaterial').value.trim(),
       description: $('orderDescription').value.trim(),
       budget: $('orderBudget').value ? Number($('orderBudget').value) : null,
@@ -862,6 +862,7 @@ function requestQuote(category) {
   $('quoteCategory').value = category;
   $('quoteProduct').value = '';
   $('quotePieceType').value = '';
+  $('quoteUnit').value = 'cm';
   $('quoteLength').value = '';
   $('quoteWidth').value = '';
   $('quoteHeight').value = '';
@@ -869,6 +870,7 @@ function requestQuote(category) {
   $('quoteFinish').value = '';
   $('quoteNotes').value = '';
   $('quoteLaserType').value = '';
+  $('quoteLaserUnit').value = 'cm';
   $('quoteLaserOther').value = '';
   $('quoteLaserOtherLabel').hidden = true;
   $('quoteLaserOther').disabled = true;
@@ -922,6 +924,29 @@ function previewQuoteImage(event) {
   preview.hidden = false;
 }
 
+function sendQuoteToWhatsApp(message, image) {
+  if (image && typeof navigator.share === 'function'
+    && typeof navigator.canShare === 'function'
+    && navigator.canShare({ files: [image] })) {
+    navigator.share({
+      title: 'Cotización · Arte en Madera',
+      text: message,
+      files: [image]
+    }).catch(error => {
+      if (error.name !== 'AbortError') {
+        UI.toast('No se pudo compartir la imagen. Intenta nuevamente desde un navegador compatible.', 'err');
+      }
+    });
+    return;
+  }
+
+  if (image) {
+    message += `\n\nNo se pudo adjuntar ${image.name} automáticamente. Adjunta la imagen manualmente en WhatsApp.`;
+    UI.toast('Este navegador no permite compartir la imagen automáticamente.', 'err');
+  }
+  window.open(`https://wa.me/${CFG.WA}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+}
+
 function submitQuote(event) {
   event.preventDefault();
   const category = $('quoteCategory').value.trim();
@@ -933,6 +958,8 @@ function submitQuote(event) {
     const other = $('quoteLaserOther').value.trim();
     const length = $('quoteLaserLength').value.trim();
     const width = $('quoteLaserWidth').value.trim();
+    const unit = $('quoteLaserUnit').value;
+    const unitLabel = unit === 'in' ? 'pulgadas' : 'cm';
     const quantity = $('quoteLaserQuantity').value.trim();
     const notes = $('quoteLaserNotes').value.trim();
     if (!type || (type === 'Otro' && !other) || !length || !width || !quantity || !notes) {
@@ -942,17 +969,19 @@ function submitQuote(event) {
     $('quoteQuantity').value = quantity;
     message = `Hola, quisiera solicitar una cotización de grabado láser:\n\n`
       + `Tipo de grabado: ${type === 'Otro' ? `Otro - ${other}` : type}\n`
-      + `Largo: ${length} cm\n`
-      + `Ancho: ${width} cm\n`
+      + `Largo: ${length} ${unitLabel}\n`
+      + `Ancho: ${width} ${unitLabel}\n`
       + `Cantidad: ${quantity}\n`
       + `Texto, diseño y detalles: ${notes}`
-      + `${image ? `\nImagen de referencia: ${image.name} (adjuntar manualmente)` : ''}`
+      + `${image ? `\nImagen de referencia: ${image.name}` : ''}`
       + `\n\n¿Podrían enviarme el costo, disponibilidad y tiempo de elaboración?\n\n📍 El Manglillo, Península de Macanao`;
   } else {
     const pieceType = $('quotePieceType').value.trim();
     const length = $('quoteLength').value.trim();
     const width = $('quoteWidth').value.trim();
     const height = $('quoteHeight').value.trim();
+    const unit = $('quoteUnit').value;
+    const unitLabel = unit === 'in' ? 'pulgadas' : 'cm';
     const finish = $('quoteFinish').value.trim();
     const notes = $('quoteNotes').value.trim();
     if (!pieceType || !length || !width || !height || !finish || !notes) {
@@ -961,14 +990,14 @@ function submitQuote(event) {
     }
     message = `Hola, quisiera solicitar una cotización de piezas:\n\n`
       + `Tipo de pieza: ${pieceType}\n`
-      + `Medidas:\nLargo: ${length} cm\nAncho: ${width} cm\nAlto: ${height} cm\n`
+      + `Medidas:\nLargo: ${length} ${unitLabel}\nAncho: ${width} ${unitLabel}\nAlto: ${height} ${unitLabel}\n`
       + `Materiales: ${finish}\n`
       + `Detalles: ${notes}`
-      + `${image ? `\nImagen de referencia: ${image.name} (adjuntar manualmente)` : ''}`
+      + `${image ? `\nImagen de referencia: ${image.name}` : ''}`
       + `\n\n¿Podrían enviarme el costo, disponibilidad y tiempo de elaboración?\n\n📍 El Manglillo, Península de Macanao`;
   }
   UI.mo($('quoteFormModal'), 0);
-  window.open(`https://wa.me/${CFG.WA}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+  sendQuoteToWhatsApp(message, image);
 }
 
 /* ══════ 🔐 Auth con Supabase ══════ */

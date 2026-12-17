@@ -48,6 +48,7 @@
     aboutDescription: '',
     footerDescription: 'Muebles y decoración en madera natural.',
     contactName: 'Enrique Marcano',
+    contactEmail: '',
     contactPhone: '0426-9899285',
     contactPhoneRaw: '+584269899285',
     contactLocation: 'El Manglillo, Península de Macanao',
@@ -89,6 +90,7 @@
     siteAboutEyebrow: 'aboutEyebrow', siteAboutTitle: 'aboutTitle', siteAboutDescription: 'aboutDescription',
     siteFooterDescription: 'footerDescription', siteFooterContactTitle: 'footerContactTitle',
     siteFooterCopyright: 'footerCopyright', siteContactName: 'contactName',
+    siteContactEmail: 'contactEmail',
     siteContactPhone: 'contactPhone', siteContactPhoneRaw: 'contactPhoneRaw',
     siteContactLocation: 'contactLocation', siteWhatsappNumber: 'whatsappNumber',
     siteInstagramUrl: 'instagramUrl', siteFacebookUrl: 'facebookUrl', siteTiktokUrl: 'tiktokUrl',
@@ -226,7 +228,10 @@
     $('orderDiscount').value = Number(order.discount || 0);
     $('orderAdminNotes').value = order.admin_notes || '';
     $('orderRejectReason').value = order.reject_reason || '';
-    $('completeOrderBtn').hidden = order.status !== 'approved';
+    const status = order.status || data.status || 'pending';
+    $('approveOrderBtn').hidden = status !== 'pending';
+    $('rejectOrderBtn').hidden = status !== 'pending';
+    $('completeOrderBtn').hidden = status !== 'approved';
     $('orderDecisionError').classList.add('hidden');
     updateOrderTotalPreview();
     $('orderDetailDialog').showModal();
@@ -263,13 +268,26 @@
         ? { status, base_amount: 0, shipping: 0, discount: 0, admin_notes: adminNotes, reject_reason: rejectReason }
         : { status, admin_notes: adminNotes };
     const data = { ...(order.data || {}), ...values };
-    const { error } = await client.from('orders').update({ ...values, data }).eq('id', id);
+    const expectedStatus = status === 'completed' ? 'approved' : 'pending';
+    const { data: updatedOrder, error } = await client
+      .from('orders')
+      .update({ ...values, data })
+      .eq('id', id)
+      .eq('status', expectedStatus)
+      .select('*')
+      .maybeSingle();
     if (error) {
       $('orderDecisionError').textContent = `No se pudo actualizar: ${translateError(error.message)}`;
       $('orderDecisionError').classList.remove('hidden');
       return;
     }
-    Object.assign(order, values, { data, total: Math.max(0, values.base_amount + values.shipping - values.discount) });
+    if (!updatedOrder) {
+      $('orderDetailDialog').close();
+      notify('Otro administrador ya actualizó este pedido. Se actualizará la lista.');
+      loadDashboardData().catch(error => notify(`No se pudo actualizar la lista: ${translateError(error.message)}`, true));
+      return;
+    }
+    Object.assign(order, updatedOrder);
     renderOrders();
     renderStats();
     $('orderDetailDialog').close();

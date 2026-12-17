@@ -285,7 +285,8 @@ as $$
 begin
   if tg_op = 'INSERT' then
     insert into public.order_notifications (recipient_id, order_id, type, message)
-    select p.id, new.id, 'new_order', 'Nuevo pedido de carpintería'
+    select p.id, new.id, 'new_order',
+      format('Nuevo pedido #%s: %s', right(new.id, 8), coalesce(nullif(new.piece_type, ''), 'pieza a medida'))
     from public.profiles p
     where p.role = 'root';
   elsif tg_op = 'UPDATE' and new.status is distinct from old.status
@@ -301,6 +302,20 @@ begin
         else 'Tu pedido fue completado'
       end
     );
+
+    insert into public.order_notifications (recipient_id, order_id, type, message)
+    select
+      p.id,
+      new.id,
+      'admin_order_' || new.status,
+      case new.status
+        when 'approved' then format('Pedido aceptado por otro administrador. Total a pagar: $%s', new.total)
+        when 'rejected' then 'Pedido rechazado por otro administrador.'
+        else 'Pedido marcado como completado por otro administrador.'
+      end
+    from public.profiles p
+    where p.role = 'root'
+      and p.id is distinct from auth.uid();
   end;
   return new;
 end;
