@@ -101,6 +101,8 @@ dialog::backdrop { background: #24150d88; }
 .order-detail-info p { margin: 0; }
 .order-detail-info strong { color: #59341f; }
 .order-reference-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; margin-top: 10px; }
+.order-thumb-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.order-thumb-row img, .order-thumb-row video { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--bd); background: var(--soft); }
 .order-reference-grid img,.order-reference-grid video { width: 100%; height: 130px; object-fit: cover; border-radius: 8px; background: #eaded3; }
 .order-reference-grid a { display: block; color: #8b4d29; font-size: .82rem; overflow-wrap: anywhere; }
 .admin-tabs { display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; margin-bottom: 20px; padding-bottom: 4px; }

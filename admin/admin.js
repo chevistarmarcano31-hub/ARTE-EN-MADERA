@@ -202,6 +202,15 @@
         ? Number(order.total || data.total || 0)
         : (data.items || []).reduce((sum, item) => sum + Number(item.price || 0) * (Number(item.quantity) || 1), 0);
       const status = order.status || data.status || 'pending';
+      const files = order.reference_files || data.reference_files || [];
+      const thumbs = files.slice(0, 3).map(file => {
+        const url = escapeHtml(file.url || '');
+        if (!url) return '';
+        if (file.type === 'video') {
+          return `<video src="${url}" muted preload="metadata"></video>`;
+        }
+        return `<img src="${url}" alt="${escapeHtml(file.name || 'Imagen del pedido')}">`;
+      }).join('');
       const statusLabels = {
         pending: 'Pendiente',
         approved: 'Aprobado',
@@ -214,16 +223,18 @@
           <p>${escapeHtml(order.customer_name || data.userEmail || 'Cliente sin correo')} · ${formatDate(order.created_at || data.date)}</p>
           ${custom ? `<p>${escapeHtml(order.piece_type || data.piece_type)} · ${escapeHtml(order.measures || data.measures || 'Sin medidas')}</p>` : ''}
           ${items}
+          ${thumbs ? `<div class="order-thumb-row">${thumbs}</div>` : ''}
           <p><strong>Total: $${total.toLocaleString('en-US')} · ${statusLabels[status] || status}</strong></p>
         </div>
         <div class="data-actions">
-          ${custom
-            ? `<button class="button primary" data-review-order="${escapeHtml(order.id)}" type="button">Revisar pedido</button>`
-            : `<select class="status-select" data-order-status="${escapeHtml(order.id)}" aria-label="Estado del pedido">
+          <button class="button primary" data-review-order="${escapeHtml(order.id)}" type="button">${custom ? 'Revisar / Cotizar' : 'Ver / Cotizar'}</button>
+          ${!custom
+            ? `<select class="status-select" data-order-status="${escapeHtml(order.id)}" aria-label="Estado del pedido">
                 ${['pending', 'approved', 'rejected', 'completed'].map(value =>
                   `<option value="${value}" ${status === value ? 'selected' : ''}>${statusLabels[value]}</option>`
                 ).join('')}
-              </select>`}
+              </select>`
+            : ''}
         </div>
       </article>`;
     }).join('') || '<p class="empty">No hay pedidos registrados.</p>';
