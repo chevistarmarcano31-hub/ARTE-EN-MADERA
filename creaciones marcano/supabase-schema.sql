@@ -656,19 +656,6 @@ on conflict (id) do update
   set role = 'root',
       display_name = coalesce(nullif(public.profiles.display_name, ''), excluded.display_name);
 
--- 10. PRODUCTOS DEMO (SOLO SI NO EXISTEN)
-insert into public.products (id, data)
-values
-  (
-    'demo-2',
-    '{"id":"demo-2","title":"Juego de 4 Sillas Rústicas","category":"silla","price":180,"oldPrice":null,"images":["https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80"],"image":"https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80","tags":["nuevo"],"available":true,"material":"Pino tratado","measures":"45 × 45 × 90 cm (c/u)","shipping":"Envío local","description":"Set de 4 sillas individuales con asiento de madera pulida y respaldo alto."}'::jsonb
-  ),
-  (
-    'demo-4',
-    '{"id":"demo-4","title":"Espejo con Marco de Madera","category":"decoracion","price":95,"oldPrice":null,"images":["https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80"],"image":"https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80","tags":["nuevo"],"available":true,"material":"Samán","measures":"60 × 90 cm","shipping":"Envío gratis","description":"Espejo decorativo con marco tallado a mano, ideal para recibidores."}'::jsonb
-  )
-on conflict (id) do nothing;
-
 -- 11. BUCKET DE STORAGE PARA IMAGENES DE PRODUCTOS
 insert into storage.buckets (id, name, public)
 values ('products', 'products', true)

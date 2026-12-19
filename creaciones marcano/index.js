@@ -310,38 +310,6 @@ if (ADMIN_PREVIEW) {
   }, true);
 }
 
-/* ══════ Productos DEMO (fallback offline) ══════ */
-const DEMO = [
-  {
-    id: 'demo-1', title: 'Mesa de Playa Plegable', category: 'decoracion',
-    price: 45, oldPrice: 60, material: 'Pino tratado',
-    measures: '60 × 40 × 25 cm', shipping: 'Envío a todo el país',
-    description: 'Mesa plegable ideal para la playa, camping o el hogar. Con porta-vasos integrado para 2 bebidas.',
-    tags: ['nuevo', 'oferta', 'destacado'], available: true,
-    image: 'mesa-playa.jpg',
-    images: ['mesa-playa.jpg']
-  },
-
-  {
-    id: 'demo-2', title: 'Juego de 4 Sillas Rústicas', category: 'silla',
-    price: 180, material: 'Pino tratado',
-    measures: '45 × 45 × 90 cm (c/u)', shipping: 'Envío local',
-    description: 'Set de 4 sillas individuales con asiento de madera pulida y respaldo alto.',
-    tags: ['nuevo'], available: true,
-    image: 'https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80',
-    images: ['https://images.unsplash.com/photo-1503602642458-232111445657?w=800&q=80']
-  },
-  {
-    id: 'demo-4', title: 'Espejo con Marco de Madera', category: 'decoracion',
-    price: 95, material: 'Samán', measures: '60 × 90 cm',
-    shipping: 'Envío gratis',
-    description: 'Espejo decorativo con marco tallado a mano, ideal para recibidores.',
-    tags: ['nuevo'], available: true,
-    image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80',
-    images: ['https://images.unsplash.com/photo-1618220179428-22790b461013?w=800&q=80']
-  }
-];
-
 const loadCropper = () => new Promise((resolve, reject) => {
   if (window.Cropper) return resolve(window.Cropper);
   if (!document.querySelector('link[data-cropper]')) {
@@ -1694,14 +1662,6 @@ function updateStarInput() {
   });
 }
 
-function useDemoIfEmpty() {
-  if (St.prod.length > 0) return;
-  St.prod = DEMO.slice();
-  LS.set('aem_products', St.prod);
-  St._lastRenderKey = '';
-  render();
-}
-
 async function init() {
   try {
     Theme.init();
@@ -1710,7 +1670,10 @@ async function init() {
       St.prod = [];
       LS.set('aem_products', St.prod);
     } else {
-      St.prod = LS.get('aem_products');
+      St.prod = LS.get('aem_products').filter(product =>
+        !String(product.id || '').startsWith('demo-')
+      );
+      LS.set('aem_products', St.prod);
       normalizeProducts(St.prod);
     }
 
@@ -1744,17 +1707,13 @@ async function init() {
     if (Cloud.on) {
       await Cloud.pullSettings();
       await Cloud.pullReviews();
-      Cloud.pull().then(() => {
-        if (St.prod.length === 0) useDemoIfEmpty();
-      });
+      Cloud.pull();
       setInterval(() => {
         if (document.visibilityState === 'visible') Cloud.pull();
       }, CFG.SYNC_MS);
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) Cloud.pull();
       }, { passive: true });
-    } else {
-      useDemoIfEmpty();
     }
   } catch (err) {
     console.error('❌ Error en init:', err);
@@ -1809,8 +1768,6 @@ D.form.addEventListener('submit', async e => {
     const i = St.prod.findIndex(x => String(x.id) === String(St.editId));
     if (i > -1) St.prod[i] = data;
   } else {
-    const onlyDemo = St.prod.every(x => String(x.id).startsWith('demo-'));
-    if (onlyDemo) St.prod = [];
     St.prod.push(data);
   }
 
