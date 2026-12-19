@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#352217">
+  <title>Administración · Arte en Madera</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css?v=3">
+  <link rel="icon" href="../creaciones%20marcano/logo.png">
+</head>
+<body>
+  <main class="app-shell">
+    <section id="loadingView" class="state-card">
+      <p>Comprobando acceso...</p>
+    </section>
+
+    <section id="loginView" class="state-card hidden">
+      <div class="brand">Arte <em>en</em> Madera</div>
+      <h1>Panel administrativo</h1>
+      <p>Inicia sesión con una cuenta autorizada.</p>
+      <form id="loginForm" class="stack">
+        <label>Correo
+          <input id="email" type="email" autocomplete="email" required>
+        </label>
+        <label>Contraseña
+          <input id="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="button primary" type="submit">Iniciar sesión</button>
+        <p id="loginError" class="message error hidden" role="alert"></p>
+      </form>
+      <a class="back-link" href="../creaciones%20marcano/index.html">Volver a la página</a>
+    </section>
+
+    <section id="deniedView" class="state-card hidden">
+      <h1>Acceso no autorizado</h1>
+      <p>Esta cuenta no tiene permisos de administración.</p>
+      <button id="deniedLogout" class="button secondary" type="button">Cerrar sesión</button>
+      <a class="back-link" href="../creaciones%20marcano/index.html">Volver a la página</a>
+    </section>
+
+    <section id="adminView" class="hidden">
+      <header class="topbar">
+        <div>
+          <div class="brand">Arte <em>en</em> Madera</div>
+          <p class="muted">Panel administrativo completo</p>
+        </div>
+        <div class="top-actions">
+          <button id="themeToggle" class="button secondary" type="button">Modo oscuro</button>
+          <a class="button secondary" href="../creaciones%20marcano/index.html">Ver página</a>
+          <button id="logout" class="button secondary" type="button">Cerrar sesión</button>
+        </div>
+      </header>
+
+      <div id="notice" class="message hidden" role="status"></div>
+      <nav class="admin-tabs" aria-label="Secciones del panel">
+        <button type="button" class="tab active" data-tab="overview">Resumen</button>
+        <button type="button" class="tab" data-tab="products">Productos</button>
+        <button type="button" class="tab" data-tab="content">Personalizar sitio</button>
+        <button type="button" class="tab" data-tab="orders">Pedidos</button>
+        <button type="button" class="tab" data-tab="reviews">Reseñas</button>
+        <button type="button" class="tab" data-tab="users">Usuarios</button>
+      </nav>
+
+      <section class="stats admin-panel active" data-panel="overview">
+        <article><span>Total</span><strong id="totalCount">0</strong></article>
+        <article><span>Disponibles</span><strong id="availableCount">0</strong></article>
+        <article><span>Agotados</span><strong id="unavailableCount">0</strong></article>
+        <article><span>Pedidos</span><strong id="ordersCount">0</strong></article>
+        <article><span>Reseñas</span><strong id="reviewsCount">0</strong></article>
+        <article><span>Usuarios</span><strong id="usersCount">0</strong></article>
+      </section>
+
+      <section class="content-card admin-panel" data-panel="products">
+        <div class="section-head">
+          <div>
+            <h2>Productos</h2>
+            <p class="muted">Administra el catálogo que aparece en la página.</p>
+          </div>
+          <button id="newProduct" class="button primary" type="button">+ Nuevo producto</button>
+        </div>
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Buscar por nombre o categoría...">
+          <select id="availabilityFilter">
+            <option value="all">Todos</option>
+            <option value="available">Disponibles</option>
+            <option value="unavailable">Agotados</option>
+          </select>
+        </div>
+        <div id="products" class="product-list"></div>
+        <p id="emptyState" class="empty hidden">No hay productos que coincidan con la búsqueda.</p>
+      </section>
+
+      <section class="content-card admin-panel" data-panel="content">
+        <div class="section-head">
+          <div>
+            <h2>Personaliza tu sitio</h2>
+            <p class="muted">Cambia contenido y diseño, y revisa los cambios en la vista previa.</p>
+          </div>
+        </div>
+        <div class="editor-workspace">
+          <div class="editor-controls">
+            <form id="settingsForm" class="settings-form">
+              <fieldset>
+                <legend>Identidad y buscadores</legend>
+                <label>Nombre del sitio<input id="siteBrandName" maxlength="80"></label>
+                <label>Nombre o firma<input id="siteBrandSubtitle" maxlength="80"></label>
+                <label class="wide">Título del navegador<input id="sitePageTitle" maxlength="120"></label>
+                <label class="wide">Descripción para buscadores<textarea id="siteMetaDescription" rows="2" maxlength="300"></textarea></label>
+                <label class="wide">Palabras clave<input id="siteMetaKeywords" maxlength="300"></label>
+              </fieldset>
+              <fieldset>
+                <legend>Imágenes</legend>
+                <label class="wide">URL o ruta del logo<input id="siteLogoImage" type="text" maxlength="500" placeholder="logo.png o https://..."></label>
+                <label class="wide">URL o ruta de la foto principal<input id="siteHeroImage" type="text" maxlength="500" placeholder="hero.jpg o https://..."></label>
+                <p class="field-help wide">Para fotos de productos, abre la pestaña Productos y edita el producto.</p>
+              </fieldset>
+              <fieldset>
+                <legend>Menú de navegación</legend>
+                <label>Inicio<input id="siteNavHomeLabel" maxlength="40"></label>
+                <label>Productos<input id="siteNavProductsLabel" maxlength="40"></label>
+                <label>Nosotros<input id="siteNavAboutLabel" maxlength="40"></label>
+                <label>Cotización<input id="siteNavQuoteLabel" maxlength="40"></label>
+                <label>Grabados láser<input id="siteNavLaserLabel" maxlength="40"></label>
+              </fieldset>
+              <fieldset>
+                <legend>Portada</legend>
+                <label>Etiqueta<input id="siteHeroBadge" maxlength="60"></label>
+                <label>Texto del botón<input id="siteHeroButtonText" maxlength="60"></label>
+                <label class="wide">Título<input id="siteHeroTitle" maxlength="160"></label>
+                <label class="wide">Descripción<textarea id="siteHeroDescription" rows="2" maxlength="300"></textarea></label>
+              </fieldset>
+              <fieldset>
+                <legend>Cotizaciones</legend>
+                <label>Etiqueta de sección<input id="siteQuoteEyebrow" maxlength="60"></label>
+                <label>Título de sección<input id="siteQuoteTitle" maxlength="100"></label>
+                <label class="wide">Descripción de sección<textarea id="siteQuoteDescription" rows="2" maxlength="300"></textarea></label>
+                <label>Título para piezas<input id="siteQuotePiecesTitle" maxlength="80"></label>
+                <label class="wide">Descripción para piezas<textarea id="siteQuotePiecesDescription" rows="2" maxlength="200"></textarea></label>
+                <label>Título para grabados láser<input id="siteQuoteLaserTitle" maxlength="80"></label>
+                <label class="wide">Descripción para grabados<textarea id="siteQuoteLaserDescription" rows="2" maxlength="200"></textarea></label>
+              </fieldset>
+              <fieldset>
+                <legend>Catálogo</legend>
+                <label>Etiqueta del catálogo<input id="siteCatalogEyebrow" maxlength="60"></label>
+                <label>Título del catálogo<input id="siteCatalogTitle" maxlength="100"></label>
+                <label>Mesas<input id="siteCategoryMesa" maxlength="40"></label>
+                <label>Sillas<input id="siteCategorySilla" maxlength="40"></label>
+                <label>Decoración<input id="siteCategoryDecoracion" maxlength="40"></label>
+                <label>Cocina<input id="siteCategoryCocina" maxlength="40"></label>
+                <label>Grabados láser<input id="siteCategoryLaser" maxlength="40"></label>
+              </fieldset>
+              <fieldset>
+                <legend>Secciones visibles y orden</legend>
+                <p class="field-help wide">Activa las secciones que quieres mostrar. Usa las flechas para cambiar el orden.</p>
+                <ol id="siteSectionOrder" class="section-order wide"></ol>
+              </fieldset>
+              <fieldset>
+                <legend>Diseño · modo claro</legend>
+                <label>Color principal<input id="siteThemePrimary" type="color"></label>
+                <label>Texto principal<input id="siteThemeDark" type="color"></label>
+                <label>Color de acento<input id="siteThemeAccent" type="color"></label>
+                <label>Fondo de página<input id="siteThemeBackground" type="color"></label>
+                <label>Fondo de tarjetas<input id="siteThemeCard" type="color"></label>
+              </fieldset>
+              <fieldset>
+                <legend>Diseño · modo oscuro</legend>
+                <label>Color principal<input id="siteThemeDarkPrimary" type="color"></label>
+                <label>Texto principal<input id="siteThemeDarkText" type="color"></label>
+                <label>Color de acento<input id="siteThemeDarkAccent" type="color"></label>
+                <label>Fondo de página<input id="siteThemeDarkBackground" type="color"></label>
+                <label>Fondo de tarjetas<input id="siteThemeDarkCard" type="color"></label>
+              </fieldset>
+              <fieldset>
+                <legend>Tipografía y distribución</legend>
+                <label>Fuente de títulos
+                  <select id="siteFontSerif">
+                    <option value="&quot;Libre Caslon Condensed&quot;,&quot;Playfair Display&quot;,Georgia,serif">Libre Caslon Condensed</option>
+                    <option value="Georgia,serif">Georgia</option>
+                    <option value="&quot;Times New Roman&quot;,serif">Times New Roman</option>
+                  </select>
+                </label>
+                <label>Fuente general
+                  <select id="siteFontSans">
+                    <option value="Inter,system-ui,Arial,sans-serif">Inter</option>
+                    <option value="Arial,sans-serif">Arial</option>
+                    <option value="system-ui,Arial,sans-serif">Sistema</option>
+                  </select>
+                </label>
+                <label>Ancho del contenido<input id="siteContentWidth" type="range" min="880" max="1500" step="20"><output id="contentWidthValue"></output></label>
+                <label>Redondeo de botones y tarjetas<input id="siteButtonRadius" type="range" min="0" max="32" step="1"><output id="buttonRadiusValue"></output></label>
+              </fieldset>
+              <fieldset>
+                <legend>Nosotros y pie de página</legend>
+                <label>Etiqueta de nosotros<input id="siteAboutEyebrow" maxlength="60"></label>
+                <label>Título de nosotros<input id="siteAboutTitle" maxlength="100"></label>
+                <label class="wide">Descripción de nosotros<textarea id="siteAboutDescription" rows="3" maxlength="500"></textarea></label>
+                <label>Etiqueta de vistos recientemente<input id="siteRecentEyebrow" maxlength="60"></label>
+                <label>Título de vistos recientemente<input id="siteRecentTitle" maxlength="100"></label>
+                <label>Título de contacto<input id="siteFooterContactTitle" maxlength="80"></label>
+                <label>Texto de copyright<input id="siteFooterCopyright" maxlength="120"></label>
+                <label class="wide">Descripción del pie de página<textarea id="siteFooterDescription" rows="2" maxlength="300"></textarea></label>
+              </fieldset>
+              <fieldset>
+                <legend>Contacto y redes</legend>
+                <label>Nombre<input id="siteContactName" maxlength="80"></label>
+                <label>Correo de contacto<input id="siteContactEmail" type="email" maxlength="254" autocomplete="email" placeholder="nombre@dominio.com"></label>
+                <label>Teléfono visible<input id="siteContactPhone" maxlength="30"></label>
+                <label>Teléfono para enlaces<input id="siteContactPhoneRaw" maxlength="30"></label>
+                <label>WhatsApp (solo números)<input id="siteWhatsappNumber" maxlength="20"></label>
+                <label class="wide">Ubicación<input id="siteContactLocation" maxlength="160"></label>
+                <label class="wide">Instagram<input id="siteInstagramUrl" type="url"></label>
+                <label class="wide">Facebook<input id="siteFacebookUrl" type="url"></label>
+                <label class="wide">TikTok<input id="siteTiktokUrl" type="url"></label>
+              </fieldset>
+              <p id="settingsError" class="message error hidden" role="alert"></p>
+              <div class="dialog-actions editor-actions">
+                <button id="resetSettings" class="button secondary" type="button">Restaurar valores</button>
+                <button class="button primary" type="submit">Guardar cambios</button>
+              </div>
+            </form>
+          </div>
+          <aside class="preview-card">
+            <div class="preview-head">
+              <div><h3>Vista previa en vivo</h3><p class="muted">Se actualiza mientras editas.</p></div>
+              <button id="previewSelectMode" class="button secondary" type="button" aria-pressed="false">Seleccionar texto en la página</button>
+            </div>
+            <iframe id="sitePreview" src="../creaciones%20marcano/index.html?adminPreview=1" title="Vista previa del sitio" loading="eager"></iframe>
+            <p id="previewStatus" class="field-help">Selecciona un texto para llevar su campo de edición al panel.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="content-card admin-panel" data-panel="orders">
+        <div class="section-head">
+          <div><h2>Pedidos</h2><p class="muted">Consulta y actualiza el estado de los pedidos.</p></div>
+        </div>
+        <div id="adminOrders" class="data-list"></div>
+      </section>
+
+      <section class="content-card admin-panel" data-panel="reviews">
+        <div class="section-head">
+          <div><h2>Reseñas</h2><p class="muted">Modera las reseñas publicadas por los clientes.</p></div>
+        </div>
+        <div id="adminReviews" class="data-list"></div>
+      </section>
+
+      <section class="content-card admin-panel" data-panel="users">
+        <div class="section-head">
+          <div><h2>Usuarios</h2><p class="muted">Consulta cuentas y administra permisos.</p></div>
+        </div>
+        <div id="adminUsers" class="data-list"></div>
+      </section>
+
+    </section>
+  </main>
+
+  <dialog id="productDialog">
+    <form id="productForm" class="dialog-card">
+      <div class="section-head">
+        <h2 id="dialogTitle">Nuevo producto</h2>
+        <button id="closeDialog" class="icon-button" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <input id="productId" type="hidden">
+      <div class="form-grid">
+        <label class="wide">Nombre *
+          <input id="title" maxlength="100" required>
+        </label>
+        <label>Categoría *
+          <select id="category" required>
+            <option value="">Seleccionar</option>
+            <option value="mesa">Mesa</option>
+            <option value="silla">Silla</option>
+            <option value="decoracion">Decoración</option>
+            <option value="cocina">Cocina</option>
+            <option value="grabados-laser">Grabados láser</option>
+          </select>
+        </label>
+        <label>Precio *
+          <input id="price" type="number" min="0" step="0.01" required>
+        </label>
+        <label>Precio anterior
+          <input id="oldPrice" type="number" min="0" step="0.01">
+        </label>
+        <label>Imagen principal (URL)
+          <input id="image" type="url" placeholder="https://...">
+        </label>
+        <label class="wide">Agregar imágenes desde el dispositivo
+          <input id="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple>
+          <small class="field-help">Puedes seleccionar varias imágenes. Máximo 10 MB por archivo.</small>
+        </label>
+        <label class="wide">Descripción
+          <textarea id="description" rows="3" maxlength="1000"></textarea>
+        </label>
+        <label>Material
+          <input id="material" maxlength="80">
+        </label>
+        <label>Medidas
+          <input id="measures" maxlength="120">
+        </label>
+        <label>Envío
+          <input id="shipping" maxlength="120">
+        </label>
+      </div>
+      <div class="checks">
+        <label><input id="available" type="checkbox" checked> Disponible</label>
+        <label><input id="tagNew" type="checkbox"> Nuevo</label>
+        <label><input id="tagOffer" type="checkbox"> Oferta</label>
+        <label><input id="tagFeatured" type="checkbox"> Destacado</label>
+      </div>
+      <p id="formError" class="message error hidden" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="cancelDialog" class="button secondary" type="button">Cancelar</button>
+        <button class="button primary" type="submit">Guardar producto</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="orderDetailDialog">
+    <form id="orderDecisionForm" class="dialog-card">
+      <div class="section-head">
+        <h2 id="orderDialogTitle">Detalle del pedido</h2>
+        <button id="closeOrderDialog" class="icon-button" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <input id="orderDialogId" type="hidden">
+      <div id="orderDetailInfo" class="order-detail-info"></div>
+      <div class="form-grid">
+        <label>Monto base *<input id="orderBaseAmount" type="number" min="0" step="0.01" required></label>
+        <label>Envío<input id="orderShipping" type="number" min="0" step="0.01" value="0"></label>
+        <label>Descuento<input id="orderDiscount" type="number" min="0" step="0.01" value="0"></label>
+        <label>Total calculado<input id="orderTotalPreview" type="text" readonly></label>
+        <label class="wide">Notas para el cliente<textarea id="orderAdminNotes" rows="3" maxlength="800"></textarea></label>
+        <label class="wide">Motivo del rechazo<textarea id="orderRejectReason" rows="3" maxlength="800"></textarea></label>
+      </div>
+      <p id="orderDecisionError" class="message error hidden" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="rejectOrderBtn" class="button danger-button" type="button">Rechazar pedido</button>
+        <button id="completeOrderBtn" class="button secondary" type="button" hidden>Marcar completado</button>
+        <button id="approveOrderBtn" class="button primary" type="submit">Aceptar pedido</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="supabase.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="admin.js?v=2"></script>
+</body>
+</html>

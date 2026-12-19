@@ -1175,6 +1175,15 @@ function updateUserButton() {
   const histC = $('udHistCount');
   if (favC) favC.textContent = St.favs.length;
   if (histC) histC.textContent = St.recent.length;
+
+  const sessionAction = $('udLogoutBtn');
+  if (sessionAction) {
+    const signedIn = Boolean(St.user);
+    sessionAction.innerHTML = signedIn
+      ? '<i class="fas fa-sign-out-alt"></i> Cerrar sesión'
+      : '<i class="fas fa-sign-in-alt"></i> Iniciar sesión';
+    sessionAction.classList.toggle('ud-danger', signedIn);
+  }
 }
 
 function openUserDrop() {
@@ -2125,7 +2134,8 @@ $('udHistBtn')?.addEventListener('click', () => {
 $('udLogoutBtn')?.addEventListener('click', () => {
   closeUserDrop();
   if (!St.user) {
-    UI.toast('No hay sesión activa', 'err');
+    switchAuthTab('login');
+    UI.mo(D.loginM, 1);
     return;
   }
   UI.ask('¿Cerrar sesión?', async () => {
@@ -2587,11 +2597,12 @@ const Profile = {
         const customDetails = o.piece_type ? `
           <div class="order-item"><span>Pieza</span><span>${esc(o.piece_type)}</span></div>
           <div class="order-item"><span>Medidas</span><span>${esc(o.measures)}</span></div>
-          <div class="order-item"><span>Estado</span><span>${esc({ pending: 'Pendiente', approved: 'Aprobado', rejected: 'Rechazado', completed: 'Completado' }[o.status] || o.status)}</span></div>
           ${o.admin_notes ? `<p style="font-size:.82rem;margin:.4rem 0 0">${esc(o.admin_notes)}</p>` : ''}
           ${o.reject_reason ? `<p style="font-size:.82rem;margin:.4rem 0 0;color:#c0392b">${esc(o.reject_reason)}</p>` : ''}
         ` : '';
-        const tot = o.piece_type ? Number(o.total || 0) : (o.items || []).reduce((s, i) => s + i.price * i.quantity, 0);
+        const status = { pendiente: 'Pendiente', pending: 'Pendiente', approved: 'Aprobado', rejected: 'Rechazado', completed: 'Completado' }[o.status] || o.status || 'Pendiente';
+        const itemTotal = (o.items || []).reduce((s, i) => s + i.price * i.quantity, 0);
+        const tot = Number(o.total || 0) || itemTotal;
         return `<div class="order-card">
           <div class="order-card-header">
             <b>Pedido #${String(o.id).slice(-6)}</b>
@@ -2599,6 +2610,7 @@ const Profile = {
           </div>
           ${items}
           ${customDetails}
+          <div class="order-item"><span>Estado</span><span>${esc(status)}</span></div>
           <div class="order-total"><span>Total</span><strong>${fp(tot)}</strong></div>
         </div>`;
       }).join('');

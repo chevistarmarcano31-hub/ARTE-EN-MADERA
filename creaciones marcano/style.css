@@ -38,7 +38,7 @@ input,select,textarea{font-size:16px!important}
 .card,.cit{contain:layout paint}
 
 /* â•â•â•â•â•â•â• TOPBAR â•â•â•â•â•â•â• */
-.topbar{position:sticky;top:0;z-index:20;background:var(--c);box-shadow:0 2px 12px rgba(0,0,0,.06);padding-top:var(--safe-t);transition:background .2s}
+.topbar{position:sticky;top:0;z-index:20;background:#111;box-shadow:0 2px 12px rgba(0,0,0,.25);padding-top:var(--safe-t);transition:background .2s}
 header{background:transparent;box-shadow:none;padding-top:0}
 .hd{display:flex;align-items:center;gap:1rem;min-height:64px;padding:.5rem 0}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--md);flex:1;min-width:0}
@@ -47,8 +47,12 @@ header{background:transparent;box-shadow:none;padding-top:0}
 .logo b{font-family:var(--font-serif);font-size:1.15rem;color:var(--md);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;letter-spacing:.01em}
 .logo b em{color:var(--g);font-style:italic}
 .logo small{display:block;font-size:.6rem;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--hint);margin-top:2px;font-family:var(--font-sans)}
+.topbar .logo b{color:#fff}
+.topbar .logo small{color:#c99b5b}
 .hda{display:flex;gap:.4rem;align-items:center}
 .ic{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:1.05rem;color:var(--md);border-radius:50%;position:relative}
+.topbar .ic{color:#f7e9d1}
+.topbar .ic:active{background:#2a211a}
 .ic:active{background:var(--soft)}
 .menu-ic{background:var(--m);color:var(--c)}
 [data-theme="dark"] .menu-ic{color:#17120e}
@@ -799,16 +803,21 @@ body.admin-mode .cac{display:flex!important}
   .hda{order:1;flex:0 0 auto;margin-left:auto}
 
   .drawer{position:static;transform:none!important;width:100%;height:auto;box-shadow:none;background:var(--card);border-top:1px solid var(--soft);padding:0;flex-direction:row;overflow:visible;order:0;display:flex;justify-content:center}
+  .topbar .drawer{background:#111;border-top-color:#30251f}
   .ov{display:none!important}
   .dr-head{display:none}
   .dr-menu{display:flex;flex-direction:row;align-items:center;gap:1.5rem;padding:.35rem 5%;flex:none;justify-content:center;margin:0 auto}
   .dr-menu li{border:0;position:relative}
   .dr-menu .sp,.dr-menu li.soc{display:none}
   .dr-menu a,.dr-menu .st{padding:.75rem .25rem;font-size:1rem;width:auto}
+  .topbar .dr-menu a,.topbar .dr-menu .st{color:#f7e9d1}
+  .topbar .dr-menu a i:first-child,.topbar .dr-menu .st i:first-child{color:#c99b5b}
   .dr-menu .sub{position:absolute;top:100%;right:0;background:var(--card);min-width:180px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);max-height:none;overflow:visible;padding:.4rem 0;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;margin-top:.5rem;pointer-events:none;z-index:5}
+  .topbar .dr-menu .sub{background:#111;border:1px solid #30251f}
   .dr-menu .hs:hover .sub,.dr-menu .hs:focus-within .sub{opacity:1;visibility:visible;pointer-events:auto}
   .dr-menu .sub li{border:0}
   .dr-menu .sub a{padding:.7rem 1.2rem;font-size:.88rem;width:100%}
+  .topbar .dr-menu .sub a{color:#d9cbbd}
   .dr-menu .ar{display:none}
   .menu-ic{display:none}
 

@@ -48,6 +48,11 @@
           <i class="fas fa-heart"></i><span id="favCount" class="cnt">0</span>
         </button>
 
+        <!-- Historial -->
+        <button id="histBtn" class="ic" aria-label="Vistos recientemente">
+          <i class="fas fa-clock-rotate-left"></i><span id="histCount" class="cnt">0</span>
+        </button>
+
         <!-- Tema -->
         <button id="themeBtn" class="ic" aria-label="Cambiar tema"><i class="fas fa-moon"></i></button>
 
@@ -80,10 +85,15 @@
                 <span class="ud-badge" id="udFavCount">0</span>
               </button>
 
+              <button type="button" class="ud-item" id="udHistBtn">
+                <i class="fas fa-clock-rotate-left"></i> Vistos recientemente
+                <span class="ud-badge" id="udHistCount">0</span>
+              </button>
+
               <div class="ud-sep"></div>
 
-              <button type="button" class="ud-item ud-danger" id="udLogoutBtn">
-                <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+              <button type="button" class="ud-item" id="udLogoutBtn">
+                <i class="fas fa-sign-in-alt"></i> Iniciar sesión
               </button>
             </div>
           </div>
@@ -133,6 +143,7 @@
       <li class="sp"></li>
 
       <li><button id="favBtnM" class="st" type="button"><i class="fas fa-heart"></i> Favoritos <span class="cnt2" id="favCountM">0</span></button></li>
+      <li><button id="histBtnM" class="st" type="button"><i class="fas fa-clock-rotate-left"></i> Vistos recientemente <span class="cnt2" id="histCountM">0</span></button></li>
 
       <li class="sp"></li>
       <li><button id="cartBtnM" class="st" type="button"><i class="fas fa-shopping-cart"></i> Carrito <span class="cnt2" id="cartCountM">0</span></button></li>

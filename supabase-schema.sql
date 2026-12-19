@@ -654,12 +654,10 @@ values
   )
 on conflict (id) do nothing;
 
--- 11. OPCIONAL: BUCKET DE STORAGE PARA IMAGENES DE PRODUCTOS
--- Descomenta si vas a subir imagenes a Supabase Storage en lugar de usar URLs externas.
-/*
+-- 11. BUCKET DE STORAGE PARA IMAGENES DE PRODUCTOS
 insert into storage.buckets (id, name, public)
 values ('products', 'products', true)
-on conflict (id) do nothing;
+on conflict (id) do update set public = true;
 
 drop policy if exists "Public read products bucket" on storage.objects;
 create policy "Public read products bucket"
@@ -680,7 +678,6 @@ drop policy if exists "Root can delete products" on storage.objects;
 create policy "Root can delete products"
   on storage.objects for delete to authenticated
   using (bucket_id = 'products' and public.is_root());
-*/
 
 -- 12. VERIFICACION FINAL
 select
