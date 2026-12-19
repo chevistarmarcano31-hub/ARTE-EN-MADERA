@@ -1792,7 +1792,14 @@ function addCart(id) {
   if (i) i.quantity++;
   else St.cart.push({
     id: p.id, title: cap(p.title), price: +p.price || 0,
-    image: imgs(p)[0] || PH, quantity: 1
+    image: imgs(p)[0] || PH, quantity: 1,
+    category: p.category || '',
+    material: p.material || '',
+    measures: p.measures || '',
+    height: p.height ?? null,
+    width: p.width ?? null,
+    length: p.length ?? null,
+    description: p.description || ''
   });
   Save.cart(); renderCart(); openCart();
   UI.toast(`${cap(p.title)} agregado`);
@@ -2283,10 +2290,23 @@ $('checkoutBtn').addEventListener('click', async () => {
     UI.toast('Pedido guardado localmente, pero no se pudo sincronizar', 'err');
   }
 
-  const txt = St.cart.map(i => `• ${cap(i.title)} x${i.quantity} = ${fp(i.price * i.quantity)}`).join('\n');
+  const txt = St.cart.map(i => {
+    const product = St.prod.find(p => String(p.id) === String(i.id)) || i;
+    const dimensions = [product.length, product.width, product.height]
+      .some(value => value != null && value !== '')
+      ? `Medidas: Largo ${product.length ?? '-'} cm · Ancho ${product.width ?? '-'} cm · Alto ${product.height ?? '-'} cm`
+      : product.measures ? `Medidas: ${product.measures}` : '';
+    const characteristics = [
+      product.category ? `Categoría: ${cap(product.category)}` : '',
+      product.material ? `Material: ${product.material}` : '',
+      dimensions,
+      product.description ? `Detalles: ${product.description}` : ''
+    ].filter(Boolean).join('\n');
+    return `• ${cap(i.title)}\n${characteristics ? `${characteristics}\n` : ''}Precio unitario: ${fp(i.price)}\nCantidad: ${i.quantity}\nSubtotal: ${fp(i.price * i.quantity)}`;
+  }).join('\n\n');
   const cliente = St.profile?.display_name || St.user?.email || '';
   const clienteTxt = cliente ? `\n\nCliente: ${cliente}` : '';
-  const msg = `¡Hola! Quiero hacer un pedido:\n\n${txt}\n\nTOTAL: ${fp(tot)}${clienteTxt}\n\n📍 Entrega en El Manglillo, Península de Macanao`;
+  const msg = `NOTA DE ENTREGA\n\n${txt}\n\nTOTAL A PAGAR: ${fp(tot)}${clienteTxt}\n\n📍 Entrega en El Manglillo, Península de Macanao\n\n🌐 https://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
 
   WA.open(CFG.WA, msg);
   St.cart = [];
