@@ -1065,8 +1065,12 @@ const Auth = {
 
   async logout() {
     if (!HAS_SB) return;
-    await SB.auth.signOut();
+    const { error } = await SB.auth.signOut();
+    if (error) throw error;
     this._clear();
+    updateUserButton();
+    updateAdminUI();
+    closeUserDrop();
   },
 
   async resetPassword(email) {
@@ -2096,9 +2100,15 @@ $('udLogoutBtn')?.addEventListener('click', () => {
     return;
   }
   UI.ask('¿Cerrar sesión?', async () => {
-    await Auth.logout();
+    try {
+      await Auth.logout();
+    } catch (error) {
+      UI.toast(translateError(error.message), 'err');
+      return;
+    }
     updateUserButton();
     updateAdminUI();
+    closeUserDrop();
     UI.toast('Sesión cerrada');
   });
 });
