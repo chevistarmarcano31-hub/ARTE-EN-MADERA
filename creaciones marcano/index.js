@@ -942,7 +942,7 @@ function submitQuote(event) {
       + `Cantidad: ${quantity}\n`
       + `Texto, diseño y detalles: ${notes}`
       + `${image ? `\nImagen de referencia: ${image.name}` : ''}`
-      + `\n\n¿Podrían enviarme el costo, disponibilidad y tiempo de elaboración?\n\n📍 El Manglillo, Península de Macanao\n\n🌐 https://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
+      + `\n\n¿Podrían enviarme el costo, disponibilidad y tiempo de elaboración?\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
   } else {
     const pieceType = $('quotePieceType').value.trim();
     const length = $('quoteLength').value.trim();
@@ -962,7 +962,7 @@ function submitQuote(event) {
       + `Materiales: ${finish}\n`
       + `Detalles: ${notes}`
       + `${image ? `\nImagen de referencia: ${image.name}` : ''}`
-      + `\n\n¿Podrían enviarme el costo, disponibilidad y tiempo de elaboración?\n\n📍 El Manglillo, Península de Macanao\n\n🌐 https://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
+      + `\n\n¿Podrían enviarme el costo, disponibilidad y tiempo de elaboración?\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
   }
   UI.mo($('quoteFormModal'), 0);
   sendQuoteToWhatsApp(message, image);
