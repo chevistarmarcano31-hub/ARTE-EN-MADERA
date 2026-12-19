@@ -3,6 +3,7 @@
 body { margin: 0; min-height: 100vh; }
 button, input, select, textarea { font: inherit; }
 button, .button { cursor: pointer; }
+.theme-toggle { position: fixed; top: 16px; right: 16px; z-index: 10000; box-shadow: 0 5px 18px #35221722; }
 .app-shell { width: min(1400px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 56px; }
 .hidden { display: none !important; }
 .state-card { width: min(430px, 100%); margin: 10vh auto 0; padding: 34px; background: #fff; border-radius: 18px; box-shadow: 0 12px 35px #35221718; }
@@ -98,6 +99,41 @@ dialog::backdrop { background: #24150d88; }
 .data-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .status-select { width: auto; min-width: 150px; }
 .role-select { width: auto; min-width: 130px; }
+
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] body { background: #17120e; color: #f2e8dc; }
+:root[data-theme="dark"] .state-card,
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .stats article,
+:root[data-theme="dark"] .content-card,
+:root[data-theme="dark"] dialog,
+:root[data-theme="dark"] .editor-actions,
+:root[data-theme="dark"] .preview-card,
+:root[data-theme="dark"] .section-order li,
+:root[data-theme="dark"] .data-row,
+:root[data-theme="dark"] .product-row { background: #241b15; border-color: #4b392c; color: #f2e8dc; }
+:root[data-theme="dark"] .topbar { background: linear-gradient(135deg, #241b15, #352217); }
+:root[data-theme="dark"] .muted,
+:root[data-theme="dark"] .field-help,
+:root[data-theme="dark"] .product-meta,
+:root[data-theme="dark"] .data-row p,
+:root[data-theme="dark"] label,
+:root[data-theme="dark"] .icon-button { color: #cbbbac; }
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] .small-button,
+:root[data-theme="dark"] .tab,
+:root[data-theme="dark"] .preview-card iframe { background: #17120e; color: #f2e8dc; border-color: #5a4637; }
+:root[data-theme="dark"] .secondary,
+:root[data-theme="dark"] .section-order li,
+:root[data-theme="dark"] .order-detail-info { background: #352217; color: #f2e8dc; }
+:root[data-theme="dark"] .tab.active { background: #c99b5b; color: #17120e; border-color: #c99b5b; }
+:root[data-theme="dark"] .preview-head h3,
+:root[data-theme="dark"] .order-detail-info strong,
+:root[data-theme="dark"] .settings-form legend { color: #d4a86a; }
+:root[data-theme="dark"] .message { background: #29472d; color: #d8efd8; }
+:root[data-theme="dark"] .message.error { background: #542722; color: #ffd4cc; }
 @media (max-width: 650px) {
   .app-shell { width: min(100% - 20px, 1120px); padding-top: 20px; }
   .topbar, .section-head { align-items: flex-start; flex-direction: column; }

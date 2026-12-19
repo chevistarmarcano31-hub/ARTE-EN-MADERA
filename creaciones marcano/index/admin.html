@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#352217">
   <title>Administración · Arte en Madera</title>
-  <link rel="stylesheet" href="style/admin.css">
+  <link rel="stylesheet" href="style/admin.css?v=dark2">
 </head>
 <body>
+  <button id="themeToggle" class="theme-toggle button secondary" type="button">Modo oscuro</button>
   <main class="app-shell">
     <section id="loadingView" class="state-card">
       <p>Comprobando acceso...</p>
@@ -282,6 +283,10 @@
         <label>Imagen principal (URL)
           <input id="image" type="url" placeholder="https://...">
         </label>
+        <label class="wide">Agregar imágenes desde el dispositivo
+          <input id="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple>
+          <small class="field-help">Puedes seleccionar varias imágenes. Máximo 10 MB por archivo.</small>
+        </label>
         <label class="wide">Descripción
           <textarea id="description" rows="3" maxlength="1000"></textarea>
         </label>
@@ -336,6 +341,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../supabase-config.js"></script>
-  <script src="admin.js"></script>
+  <script src="admin.js?v=dark2"></script>
 </body>
 </html>

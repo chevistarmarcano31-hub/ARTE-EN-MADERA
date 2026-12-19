@@ -13,6 +13,41 @@
   let settings = {};
   let previewSelectMode = false;
   let orderChannel = null;
+  const THEME_KEY = 'admin-theme';
+
+  function ensureThemeToggle() {
+    let toggle = $('themeToggle');
+    if (toggle) return toggle;
+    toggle = document.createElement('button');
+    toggle.id = 'themeToggle';
+    toggle.className = 'theme-toggle button secondary';
+    toggle.type = 'button';
+    document.body.prepend(toggle);
+    return toggle;
+  }
+
+  function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#17120e' : '#352217');
+    const toggle = ensureThemeToggle();
+    if (toggle) {
+      toggle.textContent = isDark ? 'Modo claro' : 'Modo oscuro';
+      toggle.setAttribute('aria-label', isDark ? 'Activar modo claro' : 'Activar modo oscuro');
+    }
+  }
+
+  function initializeTheme() {
+    ensureThemeToggle();
+    const saved = window.localStorage.getItem(THEME_KEY);
+    const theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(theme);
+    ensureThemeToggle()?.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      window.localStorage.setItem(THEME_KEY, next);
+      applyTheme(next);
+    });
+  }
 
   const DEFAULT_SETTINGS = {
     logoImage: 'logo.png',
@@ -456,6 +491,7 @@
     $('price').value = product.price ?? '';
     $('oldPrice').value = product.oldPrice ?? '';
     $('image').value = product.image || product.images?.[0] || '';
+    $('imageFiles').value = '';
     $('description').value = product.description || '';
     $('material').value = product.material || '';
     $('measures').value = product.measures || '';
@@ -473,6 +509,28 @@
     $('productDialog').showModal();
   }
 
+  async function uploadProductImages(id, files) {
+    const urls = [];
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) {
+        throw new Error(`${file.name} no es una imagen válida.`);
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        throw new Error(`${file.name} supera el límite de 10 MB.`);
+      }
+      const extension = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : 'jpg';
+      const path = `${id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+      const { error } = await client.storage.from('products').upload(path, file, {
+        cacheControl: '3600',
+        upsert: false
+      });
+      if (error) throw error;
+      const { data } = client.storage.from('products').getPublicUrl(path);
+      urls.push(data.publicUrl);
+    }
+    return urls;
+  }
+
   async function saveProduct(event) {
     event.preventDefault();
     const id = $('productId').value || `product-${Date.now()}`;
@@ -481,14 +539,30 @@
     if ($('tagOffer').checked) tags.push('oferta');
     if ($('tagFeatured').checked) tags.push('destacado');
     const image = $('image').value.trim();
+    const files = [...$('imageFiles').files];
+    const existingProduct = products.find(product => product.id === id);
+    const existingImages = existingProduct?.images?.length
+      ? existingProduct.images
+      : existingProduct?.image ? [existingProduct.image] : [];
+    let uploadedImages = [];
+    $('formError').classList.add('hidden');
+    try {
+      uploadedImages = await uploadProductImages(id, files);
+    } catch (error) {
+      $('formError').textContent = `No se pudo subir la imagen: ${translateError(error.message)}`;
+      $('formError').classList.remove('hidden');
+      return;
+    }
+    const images = image
+      ? [image, ...existingImages.filter(url => url !== image), ...uploadedImages]
+      : [...existingImages, ...uploadedImages];
     const data = {
       id, title: $('title').value.trim(), category: $('category').value,
       price: Number($('price').value), oldPrice: $('oldPrice').value ? Number($('oldPrice').value) : null,
-      image, images: image ? [image] : [], tags, available: $('available').checked,
+      image: images[0] || '', images, tags, available: $('available').checked,
       description: $('description').value.trim(), material: $('material').value.trim(),
       measures: $('measures').value.trim(), shipping: $('shipping').value.trim()
     };
-    $('formError').classList.add('hidden');
     const { error } = await client.from('products').upsert({ id, data }, { onConflict: 'id' });
     if (error) {
       $('formError').textContent = `No se pudo guardar: ${translateError(error.message)}`;
@@ -510,6 +584,7 @@
   }
 
   async function initialize() {
+    initializeTheme();
     if (!supabase || !config?.url || config.url.includes('TU-PROYECTO')) {
       show('loginView');
       $('loginError').textContent = 'Configura Supabase antes de usar el panel.';
