@@ -494,7 +494,11 @@
     $('imageFiles').value = '';
     $('description').value = product.description || '';
     $('material').value = product.material || '';
-    $('measures').value = product.measures || '';
+    $('height').value = product.height ?? '';
+    $('width').value = product.width ?? '';
+    $('length').value = product.length ?? '';
+    $('measures').value = product.extraMeasures
+      || (product.height == null && product.width == null && product.length == null ? product.measures || '' : '');
     $('shipping').value = product.shipping || '';
     $('available').checked = product.available !== false;
     $('tagNew').checked = (product.tags || []).includes('nuevo');
@@ -556,12 +560,24 @@
     const images = image
       ? [image, ...existingImages.filter(url => url !== image), ...uploadedImages]
       : [...existingImages, ...uploadedImages];
+    const height = $('height').value.trim();
+    const width = $('width').value.trim();
+    const length = $('length').value.trim();
+    const extraMeasures = $('measures').value.trim();
+    const dimensions = [length, width, height].filter(Boolean);
+    const measures = dimensions.length
+      ? `Largo: ${length || '-'} cm · Ancho: ${width || '-'} cm · Alto: ${height || '-'} cm${extraMeasures ? ` · ${extraMeasures}` : ''}`
+      : extraMeasures;
     const data = {
       id, title: $('title').value.trim(), category: $('category').value,
       price: Number($('price').value), oldPrice: $('oldPrice').value ? Number($('oldPrice').value) : null,
       image: images[0] || '', images, tags, available: $('available').checked,
       description: $('description').value.trim(), material: $('material').value.trim(),
-      measures: $('measures').value.trim(), shipping: $('shipping').value.trim()
+      height: height ? Number(height) : null,
+      width: width ? Number(width) : null,
+      length: length ? Number(length) : null,
+      extraMeasures,
+      measures, shipping: $('shipping').value.trim()
     };
     const { error } = await client.from('products').upsert({ id, data }, { onConflict: 'id' });
     if (error) {

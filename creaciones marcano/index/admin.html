@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#352217">
   <title>Administración · Arte en Madera</title>
-  <link rel="stylesheet" href="style/admin.css?v=dark2">
+  <link rel="stylesheet" href="style/admin.css?v=dimensions1">
 </head>
 <body>
   <button id="themeToggle" class="theme-toggle button secondary" type="button">Modo oscuro</button>
@@ -293,7 +293,16 @@
         <label>Material
           <input id="material" maxlength="80">
         </label>
-        <label>Medidas
+        <label>Alto (cm)
+          <input id="height" type="number" min="0" step="0.01">
+        </label>
+        <label>Ancho (cm)
+          <input id="width" type="number" min="0" step="0.01">
+        </label>
+        <label>Largo (cm)
+          <input id="length" type="number" min="0" step="0.01">
+        </label>
+        <label>Medidas adicionales
           <input id="measures" maxlength="120">
         </label>
         <label>Envío
@@ -341,6 +350,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../supabase-config.js"></script>
-  <script src="admin.js?v=dark2"></script>
+  <script src="admin.js?v=dimensions1"></script>
 </body>
 </html>
