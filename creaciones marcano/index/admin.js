@@ -217,7 +217,8 @@
         <div class="data-actions">
           ${custom
             ? `<button class="button primary" data-review-order="${escapeHtml(order.id)}" type="button">Revisar pedido</button>`
-            : `<select class="status-select" data-order-status="${escapeHtml(order.id)}" aria-label="Estado del pedido">
+            : `<button class="button secondary" data-confirm-order="${escapeHtml(order.id)}" type="button">Confirmar al cliente</button>
+              <select class="status-select" data-order-status="${escapeHtml(order.id)}" aria-label="Estado del pedido">
                 ${['pending', 'approved', 'rejected', 'completed'].map(value =>
                   `<option value="${value}" ${status === value ? 'selected' : ''}>${statusLabels[value]}</option>`
                 ).join('')}
@@ -280,6 +281,57 @@
     const message = approved
       ? `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue aprobado.\n\nTotal a pagar: $${total.toLocaleString('en-US')}${order.admin_notes ? `\nNotas: ${order.admin_notes}` : ''}`
       : `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue rechazado.${order.reject_reason ? `\nMotivo: ${order.reject_reason}` : ''}`;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+  }
+
+  async function confirmOrderToClient(id) {
+    const order = orders.find(item => item.id === id);
+    if (!order) return;
+    const data = order.data || {};
+    let phone = String(order.phone || data.phone || '').replace(/\D/g, '');
+    if (!phone) {
+      const entered = window.prompt('Número de WhatsApp del cliente (incluye el código de país):');
+      if (!entered) return;
+      phone = entered.replace(/\D/g, '');
+    }
+    if (phone.startsWith('0')) phone = `58${phone.slice(1)}`;
+    else if (phone.length === 10 && phone.startsWith('4')) phone = `58${phone}`;
+    if (phone.length < 10) {
+      notify('Ingresa un número de WhatsApp válido.', true);
+      return;
+    }
+
+    const items = data.items || [];
+    const rows = items.map(item => {
+      const product = products.find(value => String(value.id) === String(item.id)) || item;
+      const dimensions = [product.length, product.width, product.height]
+        .some(value => value != null && value !== '')
+        ? `Medidas: Largo ${product.length ?? '-'} cm · Ancho ${product.width ?? '-'} cm · Alto ${product.height ?? '-'} cm`
+        : product.measures ? `Medidas: ${product.measures}` : '';
+      const details = [
+        product.category ? `Categoría: ${String(product.category).charAt(0).toUpperCase()}${String(product.category).slice(1)}` : '',
+        product.material ? `Material: ${product.material}` : '',
+        dimensions,
+        product.description ? `Detalles: ${product.description}` : ''
+      ].filter(Boolean).join('\n');
+      const quantity = Number(item.quantity) || 1;
+      const price = Number(item.price) || 0;
+      return `• ${item.title}\n${details ? `${details}\n` : ''}Precio unitario: $${price.toLocaleString('en-US')}\nCantidad: ${quantity}\nSubtotal: $${(price * quantity).toLocaleString('en-US')}`;
+    }).join('\n\n');
+    const total = items.reduce((sum, item) =>
+      sum + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0);
+    const message = `NOTA DE ENTREGA\n\n${rows}\n\nTOTAL A PAGAR: $${total.toLocaleString('en-US')}\n\nCliente: ${order.customer_name || data.userEmail || 'Cliente'}\n\n📍 Entrega en El Manglillo, Península de Macanao\n\n🌐 https://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
+
+    if (!order.phone || !data.phone) {
+      const updatedData = { ...data, phone };
+      const { error } = await client.from('orders').update({ phone, data: updatedData }).eq('id', order.id);
+      if (error) {
+        notify(`No se pudo guardar el teléfono: ${translateError(error.message)}`, true);
+        return;
+      }
+      order.phone = phone;
+      order.data = updatedData;
+    }
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
   }
 
@@ -740,6 +792,8 @@
     notify('Estado del pedido actualizado.');
   });
   $('adminOrders').addEventListener('click', event => {
+    const confirm = event.target.closest('[data-confirm-order]');
+    if (confirm) confirmOrderToClient(confirm.dataset.confirmOrder);
     const button = event.target.closest('[data-review-order]');
     if (button) openOrderDetail(button.dataset.reviewOrder);
   });
