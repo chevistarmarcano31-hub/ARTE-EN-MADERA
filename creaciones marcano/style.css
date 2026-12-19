@@ -940,6 +940,19 @@ body.admin-mode .cac{display:flex!important}
 
 @media (max-width: 640px) {
   .user-dropdown{right:-4px;min-width:240px;}
+  .hd{gap:.35rem;min-height:58px;padding:.35rem 0;}
+  .logo{gap:7px;}
+  .logo img{width:40px;height:40px;}
+  .logo b{font-size:1rem;}
+  .logo small{font-size:.48rem;letter-spacing:1.4px;}
+  .hda{gap:0;}
+  .hda .ic{width:34px;height:34px;font-size:.92rem;}
+  .hda .cnt{top:-3px;right:-3px;min-width:16px;height:16px;font-size:.58rem;}
+  #histBtn{display:none;}
+  .hero{padding:2rem 5%;}
+  .hero h1{font-size:clamp(1.9rem,9vw,2.35rem);}
+  .hero p{font-size:.95rem;}
+  .hero img{max-height:280px;}
 }
 @media (min-width: 900px) {
   .hda{gap:.35rem;}

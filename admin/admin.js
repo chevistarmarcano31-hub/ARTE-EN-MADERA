@@ -291,9 +291,13 @@
     if (phone.startsWith('0')) phone = `58${phone.slice(1)}`;
     if (!phone) return;
     const total = Number(order.total || 0);
+    const files = order.reference_files || (order.data && order.data.reference_files) || [];
+    const refs = files.length
+      ? `\n\nReferencias:\n${files.map(file => `• ${file.url}`).join('\n')}`
+      : '';
     const message = approved
-      ? `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue aprobado.\n\nTotal a pagar: $${total.toLocaleString('en-US')}${order.admin_notes ? `\nNotas: ${order.admin_notes}` : ''}`
-      : `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue rechazado.${order.reject_reason ? `\nMotivo: ${order.reject_reason}` : ''}`;
+      ? `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue aprobado.\n\nTotal a pagar: $${total.toLocaleString('en-US')}${order.admin_notes ? `\nNotas: ${order.admin_notes}` : ''}${refs}`
+      : `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue rechazado.${order.reject_reason ? `\nMotivo: ${order.reject_reason}` : ''}${refs}`;
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
   }
 
