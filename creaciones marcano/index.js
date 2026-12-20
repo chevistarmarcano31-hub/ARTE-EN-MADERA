@@ -1059,7 +1059,13 @@ async function submitQuote(event) {
       };
       quoteRecord.data = { ...quoteRecord, userEmail: user ? user.email : '' };
       delete quoteRecord.data.data;
-      await SB.from('orders').insert(quoteRecord);
+      const { error: insertErr } = await SB.from('orders').insert(quoteRecord);
+      if (insertErr) {
+        console.warn('No se pudo guardar la cotización en Supabase:', insertErr);
+        if (!user) UI.toast('Inicia sesión para registrar la cotización en el panel');
+      } else {
+        UI.toast('Cotización registrada');
+      }
     } catch (err) {
       console.warn('No se pudo guardar la cotización en Supabase:', err);
     }
