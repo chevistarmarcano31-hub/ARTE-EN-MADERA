@@ -306,16 +306,10 @@
     if (!order) return;
     const data = order.data || {};
     let phone = String(order.phone || data.phone || '').replace(/\D/g, '');
-    if (!phone) {
-      const entered = window.prompt('Número de WhatsApp del cliente (incluye el código de país):');
-      if (!entered) return;
-      phone = entered.replace(/\D/g, '');
-    }
     if (phone.startsWith('0')) phone = `58${phone.slice(1)}`;
     else if (phone.length === 10 && phone.startsWith('4')) phone = `58${phone}`;
-    if (phone.length < 10) {
-      notify('Ingresa un número de WhatsApp válido.', true);
-      return;
+    if (phone && phone.length < 10) {
+      phone = '';
     }
 
     const items = data.items || [];
@@ -339,17 +333,10 @@
       sum + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0);
     const message = `NOTA DE ENTREGA\n\n${rows}\n\nTOTAL A PAGAR: $${total.toLocaleString('en-US')}\n\nCliente: ${order.customer_name || data.userEmail || 'Cliente'}\n\n📍 Entrega en El Manglillo, Península de Macanao\n\n🌐 https://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
 
-    if (!order.phone || !data.phone) {
-      const updatedData = { ...data, phone };
-      const { error } = await client.from('orders').update({ phone, data: updatedData }).eq('id', order.id);
-      if (error) {
-        notify(`No se pudo guardar el teléfono: ${translateError(error.message)}`, true);
-        return;
-      }
-      order.phone = phone;
-      order.data = updatedData;
-    }
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    const waUrl = phone
+      ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, '_blank', 'noopener');
   }
 
   async function saveOrderDecision(status) {
