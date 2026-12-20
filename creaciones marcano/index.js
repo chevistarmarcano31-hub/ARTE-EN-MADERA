@@ -193,7 +193,36 @@ const SiteSettings = {
     setHTML('heroTitle', this.data.heroTitle);
     setText('heroDescription', this.data.heroDescription);
     setText('heroButtonText', this.data.heroButtonText);
-    setImage('heroImage', this.data.heroImage);
+    const heroMedia = String(this.data.heroImage || 'hero.jpg').trim();
+    const isHeroVideo = /\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i.test(heroMedia);
+    const heroImgEl = $('heroImage');
+    if (heroImgEl) {
+      let heroVidEl = $('heroVideo');
+      if (isHeroVideo) {
+        heroImgEl.style.display = 'none';
+        if (!heroVidEl) {
+          heroVidEl = document.createElement('video');
+          heroVidEl.id = 'heroVideo';
+          heroVidEl.autoplay = true;
+          heroVidEl.muted = true;
+          heroVidEl.loop = true;
+          heroVidEl.playsInline = true;
+          heroVidEl.className = heroImgEl.className;
+          heroVidEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
+          heroImgEl.parentNode.insertBefore(heroVidEl, heroImgEl.nextSibling);
+        }
+        if (heroVidEl.getAttribute('src') !== heroMedia) heroVidEl.setAttribute('src', heroMedia);
+      } else {
+        if (heroVidEl) heroVidEl.remove();
+        heroImgEl.style.display = '';
+        setImage('heroImage', heroMedia);
+      }
+    }
+    const rootStyle = document.documentElement.style;
+    if (this.data.topbarBg) rootStyle.setProperty('--topbar-bg', this.data.topbarBg);
+    if (this.data.topbarBgDark) rootStyle.setProperty('--topbar-bg-dark', this.data.topbarBgDark);
+    if (this.data.menuBg) rootStyle.setProperty('--menu-bg', this.data.menuBg);
+    if (this.data.menuBgDark) rootStyle.setProperty('--menu-bg-dark', this.data.menuBgDark);
     ['siteLogoTop', 'siteLogoMenu', 'siteLogoFooter'].forEach(id => setImage(id, this.data.logoImage));
     setText('quoteEyebrow', this.data.quoteEyebrow);
     setText('quoteTitle', this.data.quoteTitle);

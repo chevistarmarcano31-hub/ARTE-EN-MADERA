@@ -110,12 +110,17 @@
     fontSerif: '"Libre Caslon Condensed","Playfair Display",Georgia,serif',
     fontSans: 'Inter,system-ui,Arial,sans-serif',
     sectionOrder: ['inicio', 'cotizaciones', 'productos', 'recientes', 'nosotros'],
-    hiddenSections: []
+    hiddenSections: [],
+    topbarBg: '#111111',
+    topbarBgDark: '#111111',
+    menuBg: '#ffffff',
+    menuBgDark: '#241b15'
   };
   const SETTINGS_FIELDS = {
     siteLogoImage: 'logoImage', siteBrandName: 'brandName', siteBrandSubtitle: 'brandSubtitle',
     siteNavHomeLabel: 'navHomeLabel', siteNavProductsLabel: 'navProductsLabel',
     siteNavAboutLabel: 'navAboutLabel', siteNavQuoteLabel: 'navQuoteLabel', siteNavLaserLabel: 'navLaserLabel',
+    siteTopbarBg: 'topbarBg', siteTopbarBgDark: 'topbarBgDark', siteMenuBg: 'menuBg', siteMenuBgDark: 'menuBgDark',
     sitePageTitle: 'pageTitle', siteMetaDescription: 'metaDescription', siteMetaKeywords: 'metaKeywords',
     siteHeroBadge: 'heroBadge', siteHeroTitle: 'heroTitle', siteHeroDescription: 'heroDescription',
     siteHeroButtonText: 'heroButtonText', siteHeroImage: 'heroImage',
@@ -821,6 +826,37 @@
     if (edit) openProduct(products.find(product => product.id === edit.dataset.edit));
     if (remove) deleteProduct(remove.dataset.delete);
   });
+  async function uploadSiteMedia(file, prefix, targetInputId) {
+    if (!file || !client) return;
+    const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+    const path = `site/${prefix}-${Date.now()}.${ext}`;
+    notify('Subiendo archivo...');
+    const { error } = await client.storage.from('products').upload(path, file, {
+      cacheControl: '3600',
+      upsert: true
+    });
+    if (error) {
+      notify(`No se pudo subir el archivo: ${translateError(error.message)}`, true);
+      return;
+    }
+    const { data } = client.storage.from('products').getPublicUrl(path);
+    if (data && data.publicUrl) {
+      $(targetInputId).value = data.publicUrl;
+      $(targetInputId).dispatchEvent(new Event('input', { bubbles: true }));
+      notify('Archivo subido. Pulsa "Guardar cambios" para publicarlo.');
+    }
+  }
+
+  $('siteLogoFile').addEventListener('change', event => {
+    const file = event.target.files && event.target.files[0];
+    if (file) uploadSiteMedia(file, 'logo', 'siteLogoImage');
+  });
+
+  $('siteHeroFile').addEventListener('change', event => {
+    const file = event.target.files && event.target.files[0];
+    if (file) uploadSiteMedia(file, 'hero', 'siteHeroImage');
+  });
+
   initialize().catch(error => {
     console.error('Error al iniciar administración:', error);
     show('loginView');

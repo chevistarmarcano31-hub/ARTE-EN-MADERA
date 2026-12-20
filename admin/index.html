@@ -114,16 +114,22 @@
               <fieldset>
                 <legend>Imágenes</legend>
                 <label class="wide">URL o ruta del logo<input id="siteLogoImage" type="text" maxlength="500" placeholder="logo.png o https://..."></label>
-                <label class="wide">URL o ruta de la foto principal<input id="siteHeroImage" type="text" maxlength="500" placeholder="hero.jpg o https://..."></label>
+                <label class="wide">Subir logo desde tu equipo<input id="siteLogoFile" type="file" accept="image/*"></label>
+                <label class="wide">URL o ruta de la foto o video principal (Hero)<input id="siteHeroImage" type="text" maxlength="500" placeholder="hero.jpg, video.mp4 o https://..."></label>
+                <label class="wide">Subir imagen o video para el Hero<input id="siteHeroFile" type="file" accept="image/*,video/*"></label>
                 <p class="field-help wide">Para fotos de productos, abre la pestaña Productos y edita el producto.</p>
               </fieldset>
               <fieldset>
-                <legend>Menú de navegación</legend>
+                <legend>Menú de navegación y barra</legend>
                 <label>Inicio<input id="siteNavHomeLabel" maxlength="40"></label>
                 <label>Productos<input id="siteNavProductsLabel" maxlength="40"></label>
                 <label>Nosotros<input id="siteNavAboutLabel" maxlength="40"></label>
                 <label>Cotización<input id="siteNavQuoteLabel" maxlength="40"></label>
                 <label>Grabados láser<input id="siteNavLaserLabel" maxlength="40"></label>
+                <label>Barra superior (claro)<input id="siteTopbarBg" type="color" value="#111111"></label>
+                <label>Barra superior (oscuro)<input id="siteTopbarBgDark" type="color" value="#111111"></label>
+                <label>Barra del menú (claro)<input id="siteMenuBg" type="color" value="#ffffff"></label>
+                <label>Barra del menú (oscuro)<input id="siteMenuBgDark" type="color" value="#241b15"></label>
               </fieldset>
               <fieldset>
                 <legend>Portada</legend>
