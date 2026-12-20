@@ -959,11 +959,15 @@ function sendQuoteToWhatsApp(message, image) {
   window.open(`https://wa.me/${CFG.WA}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
 }
 
-function submitQuote(event) {
+async function submitQuote(event) {
   event.preventDefault();
   const category = $('quoteCategory').value.trim();
   const image = $('quoteImage').files[0];
   let message;
+  let quotePiece = '';
+  let quoteMeasures = '';
+  let quoteMaterial = '';
+  let quoteNotes = '';
 
   if (category === 'Grabados láser') {
     const type = $('quoteLaserType').value.trim();
@@ -979,13 +983,16 @@ function submitQuote(event) {
       return;
     }
     $('quoteQuantity').value = quantity;
+    quotePiece = `Grabado láser: ${type === 'Otro' ? `Otro - ${other}` : type}`;
+    quoteMeasures = `${length} × ${width} ${unitLabel} (Cantidad: ${quantity})`;
+    quoteMaterial = 'Grabado láser';
+    quoteNotes = notes;
     message = `Hola, quisiera solicitar una cotización de grabado láser:\n\n`
       + `Tipo de grabado: ${type === 'Otro' ? `Otro - ${other}` : type}\n`
       + `Largo: ${length} ${unitLabel}\n`
       + `Ancho: ${width} ${unitLabel}\n`
       + `Cantidad: ${quantity}\n`
       + `Texto, diseño y detalles: ${notes}`
-      + `${image ? `\nImagen de referencia: ${image.name}` : ''}`
       + `\n\n¿Podrían enviarme el costo, disponibilidad y tiempo de elaboración?\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
   } else {
     const pieceType = $('quotePieceType').value.trim();
@@ -1000,14 +1007,64 @@ function submitQuote(event) {
       $('quoteFormError').textContent = 'Completa el tipo de pieza, largo, ancho, alto, materiales y detalles';
       return;
     }
+    quotePiece = pieceType;
+    quoteMeasures = `${length} × ${width} × ${height} ${unitLabel}`;
+    quoteMaterial = finish;
+    quoteNotes = notes;
     message = `Hola, quisiera solicitar una cotización de piezas:\n\n`
       + `Tipo de pieza: ${pieceType}\n`
       + `Medidas:\nLargo: ${length} ${unitLabel}\nAncho: ${width} ${unitLabel}\nAlto: ${height} ${unitLabel}\n`
       + `Materiales: ${finish}\n`
       + `Detalles: ${notes}`
-      + `${image ? `\nImagen de referencia: ${image.name}` : ''}`
       + `\n\n¿Podrían enviarme el costo, disponibilidad y tiempo de elaboración?\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
   }
+
+  let uploadedFiles = [];
+  if (HAS_SB && SB) {
+    try {
+      const quoteId = crypto.randomUUID();
+      if (image) {
+        const ext = (image.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        const path = `quotes/${quoteId}-${Date.now()}.${ext}`;
+        const { error: upErr } = await SB.storage.from('order-references').upload(path, image, { upsert: true });
+        if (!upErr) {
+          const { data: pub } = SB.storage.from('order-references').getPublicUrl(path);
+          if (pub && pub.publicUrl) {
+            uploadedFiles.push({ name: image.name, url: pub.publicUrl, path, type: 'image' });
+            message += `\n\nImagen de referencia:\n${pub.publicUrl}`;
+          }
+        }
+      }
+      const user = St.user || null;
+      const profile = St.profile || {};
+      const quoteRecord = {
+        id: quoteId,
+        user_id: user ? user.id : null,
+        customer_name: profile.full_name || (user && (user.user_metadata?.full_name || user.email)) || 'Cliente',
+        phone: profile.phone || '',
+        piece_type: quotePiece,
+        measures: quoteMeasures,
+        material: quoteMaterial,
+        description: quoteNotes,
+        budget: null,
+        status: 'pending',
+        base_amount: 0,
+        shipping: 0,
+        discount: 0,
+        total: 0,
+        admin_notes: '',
+        reject_reason: '',
+        reference_files: uploadedFiles,
+        data: {}
+      };
+      quoteRecord.data = { ...quoteRecord, userEmail: user ? user.email : '' };
+      delete quoteRecord.data.data;
+      await SB.from('orders').insert(quoteRecord);
+    } catch (err) {
+      console.warn('No se pudo guardar la cotización en Supabase:', err);
+    }
+  }
+
   UI.mo($('quoteFormModal'), 0);
   sendQuoteToWhatsApp(message, image);
 }

@@ -241,7 +241,13 @@
 
       <section class="content-card admin-panel" data-panel="orders">
         <div class="section-head">
-          <div><h2>Pedidos</h2><p class="muted">Consulta y actualiza el estado de los pedidos.</p></div>
+          <div><h2>Pedidos y cotizaciones</h2><p class="muted">Filtra entre pedidos con precio establecido y cotizaciones por aprobar.</p></div>
+        </div>
+        <div id="orderFilters" class="admin-tabs" role="tablist" aria-label="Filtrar pedidos y cotizaciones">
+          <button type="button" class="tab active" data-order-filter="all">Todos</button>
+          <button type="button" class="tab" data-order-filter="orders">Pedidos</button>
+          <button type="button" class="tab" data-order-filter="quotes">Cotizaciones</button>
+          <button type="button" class="tab" data-order-filter="pending">Pendientes</button>
         </div>
         <div id="adminOrders" class="data-list"></div>
       </section>

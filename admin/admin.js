@@ -206,8 +206,19 @@
     return `${custom ? 'Cotización' : 'Pedido'} #${num}`;
   }
 
+  let activeOrderFilter = 'all';
+
   function renderOrders() {
-    $('adminOrders').innerHTML = orders.map(order => {
+    const filteredOrders = orders.filter(order => {
+      const data = order.data || {};
+      const custom = Boolean(order.piece_type || data.piece_type);
+      const status = order.status || data.status || 'pending';
+      if (activeOrderFilter === 'orders') return !custom;
+      if (activeOrderFilter === 'quotes') return custom;
+      if (activeOrderFilter === 'pending') return status === 'pending';
+      return true;
+    });
+    $('adminOrders').innerHTML = filteredOrders.map(order => {
       const data = order.data || {};
       const custom = Boolean(order.piece_type || data.piece_type);
       const items = (data.items || []).map(item =>
@@ -217,7 +228,11 @@
         ? Number(order.total || data.total || 0)
         : (data.items || []).reduce((sum, item) => sum + Number(item.price || 0) * (Number(item.quantity) || 1), 0);
       const status = order.status || data.status || 'pending';
-      const files = order.reference_files || data.reference_files || [];
+      const files = (order.reference_files && order.reference_files.length)
+        ? order.reference_files
+        : (data.reference_files && data.reference_files.length)
+          ? data.reference_files
+          : (data.items || []).filter(i => i.image).map(i => ({ url: i.image, name: i.title, type: 'image' }));
       const thumbs = files.slice(0, 3).map(file => {
         const url = escapeHtml(file.url || '');
         if (!url) return '';
@@ -269,7 +284,11 @@
     const order = orders.find(item => item.id === id);
     if (!order) return;
     const data = order.data || {};
-    const files = order.reference_files || data.reference_files || [];
+    const files = (order.reference_files && order.reference_files.length)
+      ? order.reference_files
+      : (data.reference_files && data.reference_files.length)
+        ? data.reference_files
+        : (data.items || []).filter(item => item.image).map(item => ({ url: item.image, name: item.title, type: 'image' }));
     const refs = files.map(file => {
       const url = escapeHtml(file.url || '');
       if (file.type === 'video') {
@@ -878,6 +897,16 @@
       notify('Archivo subido. Pulsa "Guardar cambios" para publicarlo.');
     }
   }
+
+  $('orderFilters').addEventListener('click', event => {
+    const btn = event.target.closest('[data-order-filter]');
+    if (!btn) return;
+    activeOrderFilter = btn.dataset.orderFilter;
+    $('orderFilters').querySelectorAll('[data-order-filter]').forEach(el =>
+      el.classList.toggle('active', el === btn)
+    );
+    renderOrders();
+  });
 
   $('siteLogoFile').addEventListener('change', event => {
     const file = event.target.files && event.target.files[0];
