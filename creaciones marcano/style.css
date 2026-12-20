@@ -59,7 +59,7 @@ header{background:transparent;box-shadow:none;padding-top:0}
 .ic:active{background:var(--soft)}
 .menu-ic{background:var(--m);color:var(--c)}
 [data-theme="dark"] .menu-ic{color:#17120e}
-.cnt{position:absolute;top:0;right:0;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:var(--g);color:#fff;font-size:.65rem;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--c)}
+.cnt{position:absolute;top:0;right:0;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:var(--g);color:#fff;font-size:.65rem;font-weight:700;display:flex;align-items:center;justify-content:center;border:0}
 
 /* â•â•â•â•â•â•â• MENÃš LATERAL â•â•â•â•â•â•â• */
 .ov{position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
