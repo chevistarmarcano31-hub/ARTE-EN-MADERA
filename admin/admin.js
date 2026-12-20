@@ -196,6 +196,16 @@
     ? new Date(value).toLocaleString('es-VE', { dateStyle: 'medium', timeStyle: 'short' })
     : 'Sin fecha';
 
+  function getOrderLabel(order) {
+    const isCustom = o => Boolean(o.piece_type || (o.data && o.data.piece_type));
+    const custom = isCustom(order);
+    const sameType = orders
+      .filter(o => isCustom(o) === custom)
+      .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+    const num = Math.max(1, sameType.findIndex(o => o.id === order.id) + 1);
+    return `${custom ? 'Cotización' : 'Pedido'} #${num}`;
+  }
+
   function renderOrders() {
     $('adminOrders').innerHTML = orders.map(order => {
       const data = order.data || {};
@@ -222,14 +232,16 @@
         rejected: 'Rechazado',
         completed: 'Completado'
       };
+      const clientLabel = order.customer_name || data.customer_name || data.userEmail || 'Cliente';
+      const contactLabel = order.phone || data.phone || data.social || '';
       return `<article class="data-row">
         <div>
-          <h3>Pedido #${escapeHtml(String(order.id).slice(-8))}</h3>
-          <p>${escapeHtml(order.customer_name || data.userEmail || 'Cliente sin correo')} · ${formatDate(order.created_at || data.date)}</p>
+          <h3>${escapeHtml(getOrderLabel(order))}</h3>
+          <p>${escapeHtml(clientLabel)}${contactLabel ? ` · ${escapeHtml(contactLabel)}` : ''} · ${formatDate(order.created_at || data.date)}</p>
           ${custom ? `<p>${escapeHtml(order.piece_type || data.piece_type)} · ${escapeHtml(order.measures || data.measures || 'Sin medidas')}</p>` : ''}
           ${items}
           ${thumbs ? `<div class="order-thumb-row">${thumbs}</div>` : ''}
-          <p><strong>Total: $${total.toLocaleString('en-US')} · ${statusLabels[status] || status}</strong></p>
+          <p><strong>${custom && total === 0 ? 'Cotización pendiente de monto' : `Total: $${total.toLocaleString('en-US')}`} · ${statusLabels[status] || status}</strong></p>
         </div>
         <div class="data-actions">
           <button class="button primary" data-review-order="${escapeHtml(order.id)}" type="button">${custom ? 'Revisar / Cotizar' : 'Ver / Cotizar'}</button>
@@ -266,18 +278,38 @@
       return `<div><img src="${url}" alt="${escapeHtml(file.name || 'Referencia')}"><a href="${url}" target="_blank" rel="noopener">${escapeHtml(file.name || 'Imagen')}</a></div>`;
     }).join('');
 
+    const custom = Boolean(order.piece_type || data.piece_type);
+    const items = data.items || [];
+    const itemsTotal = items.reduce((sum, item) => sum + Number(item.price || 0) * (Number(item.quantity) || 1), 0);
+    const clientName = order.customer_name || data.customer_name || data.userEmail || 'Cliente';
+    const contact = order.phone || data.phone || data.social || data.userEmail || 'No indicado';
+
     $('orderDialogId').value = order.id;
-    $('orderDialogTitle').textContent = `Pedido #${String(order.id).slice(-8)}`;
-    $('orderDetailInfo').innerHTML = `
-      <p><strong>Cliente:</strong> ${escapeHtml(order.customer_name || data.customer_name || 'Sin nombre')}</p>
-      <p><strong>Teléfono:</strong> ${escapeHtml(order.phone || data.phone || 'Sin teléfono')}</p>
-      <p><strong>Pieza:</strong> ${escapeHtml(order.piece_type || data.piece_type || 'Sin especificar')}</p>
-      <p><strong>Medidas:</strong> ${escapeHtml(order.measures || data.measures || 'Sin medidas')}</p>
-      <p><strong>Material:</strong> ${escapeHtml(order.material || data.material || 'Sin especificar')}</p>
-      <p><strong>Descripción:</strong> ${escapeHtml(order.description || data.description || 'Sin descripción')}</p>
-      <p><strong>Presupuesto aproximado:</strong> ${order.budget != null ? `$${Number(order.budget).toLocaleString('en-US')}` : 'No indicado'}</p>
-      ${refs ? `<div class="order-reference-grid">${refs}</div>` : '<p>Sin archivos de referencia.</p>'}`;
-    $('orderBaseAmount').value = Number(order.base_amount || 0);
+    $('orderDialogTitle').textContent = getOrderLabel(order);
+    if (custom) {
+      $('orderDetailInfo').innerHTML = `
+        <p><strong>Cliente:</strong> ${escapeHtml(clientName)}</p>
+        <p><strong>Teléfono / Red social:</strong> ${escapeHtml(contact)}</p>
+        <p><strong>Pieza:</strong> ${escapeHtml(order.piece_type || data.piece_type || 'Sin especificar')}</p>
+        <p><strong>Medidas:</strong> ${escapeHtml(order.measures || data.measures || 'Sin medidas')}</p>
+        <p><strong>Material:</strong> ${escapeHtml(order.material || data.material || 'Sin especificar')}</p>
+        <p><strong>Descripción:</strong> ${escapeHtml(order.description || data.description || 'Sin descripción')}</p>
+        <p><strong>Presupuesto aproximado:</strong> ${order.budget != null ? `$${Number(order.budget).toLocaleString('en-US')}` : 'No indicado'}</p>
+        ${refs ? `<div class="order-reference-grid">${refs}</div>` : '<p>Sin archivos de referencia.</p>'}`;
+      $('orderBaseAmount').value = Number(order.base_amount || 0);
+    } else {
+      const itemsHtml = items.map(item =>
+        `<p>• ${escapeHtml(item.title)} × ${Number(item.quantity) || 1} — $${(Number(item.price || 0) * (Number(item.quantity) || 1)).toLocaleString('en-US')}</p>`
+      ).join('') || '<p>Sin productos.</p>';
+      $('orderDetailInfo').innerHTML = `
+        <p><strong>Cliente:</strong> ${escapeHtml(clientName)}</p>
+        <p><strong>Teléfono / Red social:</strong> ${escapeHtml(contact)}</p>
+        <p><strong>Productos del pedido:</strong></p>
+        ${itemsHtml}
+        <p><strong>Total establecido:</strong> $${itemsTotal.toLocaleString('en-US')}</p>
+        ${refs ? `<div class="order-reference-grid">${refs}</div>` : ''}`;
+      $('orderBaseAmount').value = Number(order.base_amount || itemsTotal || 0);
+    }
     $('orderShipping').value = Number(order.shipping || 0);
     $('orderDiscount').value = Number(order.discount || 0);
     $('orderAdminNotes').value = order.admin_notes || '';
@@ -336,7 +368,7 @@
     }).join('\n\n');
     const total = items.reduce((sum, item) =>
       sum + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0);
-    const message = `NOTA DE ENTREGA\n\n${rows}\n\nTOTAL A PAGAR: $${total.toLocaleString('en-US')}\n\nCliente: ${order.customer_name || data.userEmail || 'Cliente'}\n\n📍 Entrega en El Manglillo, Península de Macanao\n\n🌐 https://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
+    const message = `NOTA DE ENTREGA\n\n${rows}\n\nTOTAL A PAGAR: $${total.toLocaleString('en-US')}\n\nCliente: ${order.customer_name || data.userEmail || 'Cliente'}\n\nEntrega en El Manglillo, Península de Macanao\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
 
     const waUrl = phone
       ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`

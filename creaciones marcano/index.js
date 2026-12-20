@@ -2350,7 +2350,7 @@ $('checkoutBtn').addEventListener('click', async () => {
   }).join('\n\n');
   const cliente = St.profile?.display_name || St.user?.email || '';
   const clienteTxt = cliente ? `\n\nCliente: ${cliente}` : '';
-  const msg = `NOTA DE ENTREGA\n\n${txt}\n\nTOTAL A PAGAR: ${fp(tot)}${clienteTxt}\n\n📍 Entrega en El Manglillo, Península de Macanao\n\n🌐 https://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
+  const msg = `NOTA DE ENTREGA\n\n${txt}\n\nTOTAL A PAGAR: ${fp(tot)}${clienteTxt}\n\nEntrega en El Manglillo, Península de Macanao\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
 
   WA.open(CFG.WA, msg);
   St.cart = [];
