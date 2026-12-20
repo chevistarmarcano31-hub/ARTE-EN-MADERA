@@ -47,6 +47,10 @@ h2 { margin-bottom: 4px; font-size: 1.5rem; }
 .stack, .form-grid { display: grid; gap: 16px; }
 label { display: grid; gap: 6px; font-weight: 600; color: #594536; }
 input, select, textarea { width: 100%; border: 1px solid #d8c9bc; border-radius: 9px; padding: 11px 12px; background: #fff; color: #352217; }
+input[type="file"] { padding: 8px 10px; cursor: pointer; }
+input[type="file"]::file-selector-button { margin-right: 12px; border: 0; border-radius: 8px; padding: 8px 14px; background: var(--m); color: #fff; font-weight: 700; cursor: pointer; transition: filter .2s; }
+input[type="file"]::file-selector-button:hover { filter: brightness(.92); }
+:root[data-theme="dark"] input[type="file"]::file-selector-button { color: #17120e; }
 input:focus, select:focus, textarea:focus { outline: 3px solid #d8a77a66; border-color: #a96335; }
 .button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; border: 0; border-radius: 12px; padding: 11px 16px; text-decoration: none; font-weight: 700; transition: background-color .2s, transform .15s; }
 .primary { background: var(--m); color: #fff; }

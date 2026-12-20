@@ -108,6 +108,21 @@ const PRICE_NF = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2
 });
 const fp = p => '$' + PRICE_NF.format(Number(p) || 0);
+let vesRate = 0;
+const fpBs = p => (vesRate > 0 ? `Bs. ${PRICE_NF.format((Number(p) || 0) * vesRate)}` : '');
+async function loadVesRate() {
+  try {
+    const res = await fetch('https://ve.dolarapi.com/v1/dolares/oficial');
+    if (!res.ok) return;
+    const data = await res.json();
+    const oficial = Number(data && (data.promedio || data.venta || data.compra));
+    if (oficial > 0) {
+      vesRate = oficial + 5;
+      if (typeof render === 'function') render();
+    }
+  } catch (_) {}
+}
+loadVesRate();
 
 const PH = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect fill="#e9e1d7" width="400" height="400"/><text x="50%" y="50%" fill="#8b7d6b" font-size="20" text-anchor="middle" dy=".3em">Sin imagen</text></svg>'
@@ -1320,8 +1335,8 @@ function buildCard(p, isRecent) {
       </div>
       <p>${esc(p.description || '')}</p>
       ${dsc > 0 && !out
-        ? `<div class="pr"><span class="prc">${fp(p.price)}</span><span class="old">${fp(p.oldPrice)}</span></div>`
-        : `<span class="prc">${fp(p.price)}</span>`}
+        ? `<div class="pr"><span class="prc">${fp(p.price)}${vesRate > 0 ? ` <small class="prc-bs">(${fpBs(p.price)})</small>` : ''}</span><span class="old">${fp(p.oldPrice)}</span></div>`
+        : `<span class="prc">${fp(p.price)}${vesRate > 0 ? ` <small class="prc-bs">(${fpBs(p.price)})</small>` : ''}</span>`}
       ${isRecent
         ? ''
         : out
@@ -1492,7 +1507,7 @@ const Detail = {
           </span>
         </div>
         <div class="detail-price-box">
-          <span class="detail-price">${fp(p.price)}</span>
+          <span class="detail-price">${fp(p.price)}${vesRate > 0 ? ` <small class="prc-bs">(${fpBs(p.price)})</small>` : ''}</span>
           ${p.oldPrice && dsc > 0 && !out ? `<span class="detail-old">${fp(p.oldPrice)}</span>` : ''}
           ${dsc > 0 && !out ? `<span class="detail-discount">-${dsc}%</span>` : ''}
         </div>
