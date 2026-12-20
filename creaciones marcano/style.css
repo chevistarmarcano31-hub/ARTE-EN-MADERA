@@ -351,7 +351,7 @@ header{background:transparent;box-shadow:none;padding-top:0}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
 .mb{width:100%;max-height:92vh;overflow-y:auto;background:var(--c);border-radius:24px 24px 0 0;animation:up .3s ease;padding-bottom:var(--safe-b);position:relative}
-.mb.sm{max-width:100%;overflow:visible;max-height:none}
+.mb.sm{max-width:100%;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .hdle{width:44px;height:5px;background:var(--bd);border-radius:10px;margin:10px auto 4px}
 .mh{display:flex;justify-content:space-between;align-items:center;padding:.8rem 1.2rem 1rem;border-bottom:1px solid var(--soft);position:sticky;top:0;background:var(--c);z-index:2;border-radius:20px 20px 0 0}
 .mh h2{font-size:1.3rem;color:var(--md);font-family:var(--font-serif);letter-spacing:.005em}
