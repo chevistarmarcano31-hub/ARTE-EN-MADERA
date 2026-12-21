@@ -248,6 +248,7 @@
           <button type="button" class="tab" data-order-filter="orders">Pedidos</button>
           <button type="button" class="tab" data-order-filter="quotes">Cotizaciones</button>
           <button type="button" class="tab" data-order-filter="pending">Pendientes</button>
+          <button type="button" class="tab" data-order-filter="archived">Archivados</button>
         </div>
         <div id="adminOrders" class="data-list"></div>
       </section>
@@ -348,6 +349,7 @@
       </div>
       <p id="orderDecisionError" class="message error hidden" role="alert"></p>
       <div class="dialog-actions">
+        <button id="archiveOrderBtn" class="button secondary" type="button">Archivar</button>
         <button id="rejectOrderBtn" class="button danger-button" type="button">Rechazar pedido</button>
         <button id="completeOrderBtn" class="button secondary" type="button" hidden>Marcar completado</button>
         <button id="approveOrderBtn" class="button primary" type="submit">Aceptar pedido</button>

@@ -1025,10 +1025,15 @@ async function submitQuote(event) {
       const quoteId = crypto.randomUUID();
       if (image) {
         const ext = (image.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-        const path = `quotes/${quoteId}-${Date.now()}.${ext}`;
-        const { error: upErr } = await SB.storage.from('order-references').upload(path, image, { upsert: true });
+        const path = `${St.user ? `${St.user.id}/` : 'quotes/'}${quoteId}-${Date.now()}.${ext}`;
+        let bucket = 'order-references';
+        let { error: upErr } = await SB.storage.from(bucket).upload(path, image, { upsert: true });
+        if (upErr) {
+          bucket = 'products';
+          ({ error: upErr } = await SB.storage.from(bucket).upload(path, image, { upsert: true }));
+        }
         if (!upErr) {
-          const { data: pub } = SB.storage.from('order-references').getPublicUrl(path);
+          const { data: pub } = SB.storage.from(bucket).getPublicUrl(path);
           if (pub && pub.publicUrl) {
             uploadedFiles.push({ name: image.name, url: pub.publicUrl, path, type: 'image' });
             message += `\n\nImagen de referencia:\n${pub.publicUrl}`;

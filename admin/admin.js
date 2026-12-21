@@ -213,6 +213,9 @@
       const data = order.data || {};
       const custom = Boolean(order.piece_type || data.piece_type);
       const status = order.status || data.status || 'pending';
+      const isArchived = Boolean(data.archived);
+      if (activeOrderFilter === 'archived') return isArchived;
+      if (isArchived) return false;
       if (activeOrderFilter === 'orders') return !custom;
       if (activeOrderFilter === 'quotes') return custom;
       if (activeOrderFilter === 'pending') return status === 'pending';
@@ -897,6 +900,22 @@
       notify('Archivo subido. Pulsa "Guardar cambios" para publicarlo.');
     }
   }
+
+  $('archiveOrderBtn').addEventListener('click', async () => {
+    const id = $('orderDialogId').value;
+    const order = orders.find(item => item.id === id);
+    if (!order) return;
+    const data = { ...(order.data || {}), archived: !(order.data && order.data.archived) };
+    const { error } = await client.from('orders').update({ data }).eq('id', order.id);
+    if (error) {
+      notify(`No se pudo archivar: ${translateError(error.message)}`, true);
+      return;
+    }
+    order.data = data;
+    $('orderDetailDialog').close();
+    renderOrders();
+    notify(data.archived ? 'Elemento archivado.' : 'Elemento restaurado.');
+  });
 
   $('orderFilters').addEventListener('click', event => {
     const btn = event.target.closest('[data-order-filter]');
