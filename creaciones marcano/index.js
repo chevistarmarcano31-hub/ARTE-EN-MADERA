@@ -936,26 +936,7 @@ function previewQuoteImage(event) {
   preview.hidden = false;
 }
 
-function sendQuoteToWhatsApp(message, image) {
-  if (image && typeof navigator.share === 'function'
-    && typeof navigator.canShare === 'function'
-    && navigator.canShare({ files: [image] })) {
-    navigator.share({
-      title: 'Cotización · Arte en Madera',
-      text: message,
-      files: [image]
-    }).catch(error => {
-      if (error.name !== 'AbortError') {
-        UI.toast('No se pudo compartir la imagen. Intenta nuevamente desde un navegador compatible.', 'err');
-      }
-    });
-    return;
-  }
-
-  if (image) {
-    message += `\n\nNo se pudo adjuntar ${image.name} automáticamente. Adjunta la imagen manualmente en WhatsApp.`;
-    UI.toast('Este navegador no permite compartir la imagen automáticamente.', 'err');
-  }
+function sendQuoteToWhatsApp(message) {
   window.open(`https://wa.me/${CFG.WA}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
 }
 
@@ -2801,6 +2782,15 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', init);
 } else {
   init();
+}
+
+if ($('ordersBtnM')) {
+  $('ordersBtnM').addEventListener('click', async () => {
+    if (typeof Drawer !== 'undefined' && Drawer.close) Drawer.close();
+    if (typeof SB !== 'undefined' && SB.loadOrders) await SB.loadOrders();
+    if (typeof Orders !== 'undefined' && Orders.render) Orders.render();
+    UI.mo($('ordersModal'), 1);
+  });
 }
 
 })();

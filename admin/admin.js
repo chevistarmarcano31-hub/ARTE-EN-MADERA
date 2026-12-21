@@ -227,8 +227,14 @@
       const items = (data.items || []).map(item =>
         `<p>${escapeHtml(item.title)} × ${Number(item.quantity) || 1} · $${Number(item.price || 0).toLocaleString('en-US')}</p>`
       ).join('');
+      const customTotal = Math.max(
+        0,
+        Number(order.base_amount ?? data.base_amount ?? 0)
+        + Number(order.shipping ?? data.shipping ?? 0)
+        - Number(order.discount ?? data.discount ?? 0)
+      );
       const total = custom
-        ? Number(order.total || data.total || 0)
+        ? Number(order.total || data.total || customTotal)
         : (data.items || []).reduce((sum, item) => sum + Number(item.price || 0) * (Number(item.quantity) || 1), 0);
       const status = order.status || data.status || 'pending';
       const files = (order.reference_files && order.reference_files.length)

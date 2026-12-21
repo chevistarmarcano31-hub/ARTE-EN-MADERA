@@ -810,6 +810,8 @@ body.admin-mode .cac{display:flex!important}
   .hda{order:1;flex:0 0 auto;margin-left:auto}
 
   .drawer{position:static;transform:none!important;width:100%;height:auto;box-shadow:none;background:var(--menu-bg,var(--card));border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);padding:.25rem .75rem;flex-direction:row;flex-wrap:wrap;overflow:visible;order:0;display:flex;justify-content:center}
+  .prc-bs{display:inline-block;font-family:var(--font-sans);font-size:.72rem;font-weight:600;color:var(--mut);margin-left:4px;vertical-align:middle}
+.desk-hide{display:none!important}
   [data-theme="dark"] .drawer{background:var(--menu-bg-dark,var(--card))}
   .topbar .drawer{background:#111;border-top-color:#30251f}
   .ov{display:none!important}
