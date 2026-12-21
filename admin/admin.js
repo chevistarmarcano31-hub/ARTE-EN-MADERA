@@ -269,14 +269,12 @@
         </div>
         <div class="data-actions">
           <button class="button primary" data-review-order="${escapeHtml(order.id)}" type="button">${custom ? 'Revisar / Cotizar' : 'Ver / Cotizar'}</button>
-          ${!custom
-            ? `<button class="button secondary" data-confirm-order="${escapeHtml(order.id)}" type="button">Confirmar al cliente</button>
-              <select class="status-select" data-order-status="${escapeHtml(order.id)}" aria-label="Estado del pedido">
-                ${['pending', 'approved', 'rejected', 'completed'].map(value =>
-                  `<option value="${value}" ${status === value ? 'selected' : ''}>${statusLabels[value]}</option>`
-                ).join('')}
-              </select>`
-            : ''}
+          ${!custom ? `<button class="button secondary" data-confirm-order="${escapeHtml(order.id)}" type="button">Confirmar al cliente</button>` : ''}
+          <select class="status-select" data-order-status="${escapeHtml(order.id)}" aria-label="${custom ? 'Estado de la cotización' : 'Estado del pedido'}">
+            ${['pending', 'approved', 'rejected', 'completed'].map(value =>
+              `<option value="${value}" ${status === value ? 'selected' : ''}>${statusLabels[value]}</option>`
+            ).join('')}
+          </select>
         </div>
       </article>`;
     }).join('') || '<p class="empty">No hay pedidos registrados.</p>';
@@ -343,6 +341,9 @@
     $('orderAdminNotes').value = order.admin_notes || '';
     $('orderRejectReason').value = order.reject_reason || '';
     const status = order.status || data.status || 'pending';
+    $('approveOrderBtn').textContent = custom ? 'Aceptar cotización' : 'Aceptar pedido';
+    $('rejectOrderBtn').textContent = custom ? 'Rechazar cotización' : 'Rechazar pedido';
+    $('completeOrderBtn').textContent = custom ? 'Marcar cotización completada' : 'Marcar completado';
     $('approveOrderBtn').hidden = status !== 'pending';
     $('rejectOrderBtn').hidden = status !== 'pending';
     $('completeOrderBtn').hidden = status !== 'approved';
@@ -447,7 +448,13 @@
     renderOrders();
     renderStats();
     $('orderDetailDialog').close();
-    notify(status === 'approved' ? 'Pedido aprobado.' : 'Pedido rechazado.');
+    const isQuote = Boolean(order.piece_type || order.data?.piece_type);
+    const messages = {
+      approved: isQuote ? 'Cotización aprobada.' : 'Pedido aprobado.',
+      rejected: isQuote ? 'Cotización rechazada.' : 'Pedido rechazado.',
+      completed: isQuote ? 'Cotización completada.' : 'Pedido completado.'
+    };
+    notify(messages[status]);
     if (status === 'approved' || status === 'rejected') openOrderWhatsApp(order, status === 'approved');
   }
 
@@ -838,11 +845,36 @@
     if (!select) return;
     const order = orders.find(item => item.id === select.dataset.orderStatus);
     if (!order) return;
-    const data = { ...(order.data || {}), status: select.value };
-    const { error } = await client.from('orders').update({ status: select.value, data }).eq('id', order.id);
-    if (error) { notify(`No se pudo actualizar: ${translateError(error.message)}`, true); return; }
+    const previousStatus = order.status || order.data?.status || 'pending';
+    const custom = Boolean(order.piece_type || order.data?.piece_type);
+    if (custom && select.value === 'approved' && Number(order.base_amount ?? order.data?.base_amount ?? 0) <= 0) {
+      select.value = previousStatus;
+      openOrderDetail(order.id);
+      $('orderDecisionError').textContent = 'Asigna un monto antes de aprobar la cotización.';
+      $('orderDecisionError').classList.remove('hidden');
+      return;
+    }
+    const status = select.value;
+    const data = { ...(order.data || {}), status };
+    const { data: updatedOrder, error } = await client
+      .from('orders')
+      .update({ status, data })
+      .eq('id', order.id)
+      .select('id')
+      .maybeSingle();
+    if (error || !updatedOrder) {
+      select.value = previousStatus;
+      const message = error
+        ? translateError(error.message)
+        : 'No se encontró el pedido o no tienes permisos para actualizarlo.';
+      notify(`No se pudo actualizar: ${message}`, true);
+      return;
+    }
+    order.status = status;
     order.data = data;
-    notify('Estado del pedido actualizado.');
+    renderOrders();
+    renderStats();
+    notify(`Estado ${custom ? 'de la cotización' : 'del pedido'} actualizado.`);
   });
   $('adminOrders').addEventListener('click', event => {
     const confirm = event.target.closest('[data-confirm-order]');

@@ -486,14 +486,55 @@ const Cloud = {
   async upsert(product) {
     if (!this.on) return { ok: false, error: 'Sin Supabase' };
     if (!St.isRoot) return { ok: false, error: 'Solo el administrador puede realizar esta acción' };
+    const uploadedPaths = [];
     try {
       const { id, ...rest } = product;
+      const sourceImages = Array.isArray(product.images) && product.images.length
+        ? product.images
+        : product.image ? [product.image] : [];
+      const images = [];
+      for (const source of sourceImages) {
+        if (typeof source !== 'string' || !source.startsWith('data:image/')) {
+          images.push(source);
+          continue;
+        }
+        const response = await fetch(source);
+        const image = await response.blob();
+        const extension = (image.type.split('/')[1] || 'jpg').split('+')[0];
+        const folder = String(id).replace(/[^a-zA-Z0-9_-]/g, '_');
+        const path = `${folder}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await SB.storage.from('products').upload(path, image, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: image.type
+        });
+        if (uploadError) throw uploadError;
+        uploadedPaths.push(path);
+        const { data: publicImage } = SB.storage.from('products').getPublicUrl(path);
+        if (!publicImage?.publicUrl) throw new Error('No se pudo obtener la URL de la imagen');
+        images.push(publicImage.publicUrl);
+      }
+      if (sourceImages.length) {
+        rest.images = images;
+        rest.image = images[0] || '';
+      }
       const { error } = await SB
         .from('products')
         .upsert({ id, data: rest }, { onConflict: 'id' });
       if (error) throw error;
-      return { ok: true };
+      return {
+        ok: true,
+        product: { ...product, ...(sourceImages.length ? { images, image: images[0] || '' } : {}) }
+      };
     } catch (e) {
+      if (uploadedPaths.length) {
+        try {
+          const { error: cleanupError } = await SB.storage.from('products').remove(uploadedPaths);
+          if (cleanupError) console.warn('No se pudieron limpiar imágenes del producto:', cleanupError);
+        } catch (cleanupError) {
+          console.warn('No se pudieron limpiar imágenes del producto:', cleanupError);
+        }
+      }
       console.warn('☁️ No se pudo guardar el producto:', translateError(e.message));
       return { ok: false, error: translateError(e.message) };
     }
@@ -942,6 +983,14 @@ function sendQuoteToWhatsApp(message) {
 
 async function submitQuote(event) {
   event.preventDefault();
+  const errorEl = $('quoteFormError');
+  errorEl.textContent = '';
+  if (!HAS_SB || !SB) {
+    errorEl.textContent = 'El servicio de cotizaciones no está disponible';
+    return;
+  }
+  if (!requireLogin('solicitar una cotización')) return;
+
   const category = $('quoteCategory').value.trim();
   const image = $('quoteImage').files[0];
   let message;
@@ -1001,60 +1050,62 @@ async function submitQuote(event) {
   }
 
   let uploadedFiles = [];
-  if (HAS_SB && SB) {
-    try {
-      const quoteId = crypto.randomUUID();
-      if (image) {
-        const ext = (image.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-        const path = `${St.user ? `${St.user.id}/` : 'quotes/'}${quoteId}-${Date.now()}.${ext}`;
-        let bucket = 'order-references';
-        let { error: upErr } = await SB.storage.from(bucket).upload(path, image, { upsert: true });
-        if (upErr) {
-          bucket = 'products';
-          ({ error: upErr } = await SB.storage.from(bucket).upload(path, image, { upsert: true }));
-        }
-        if (!upErr) {
-          const { data: pub } = SB.storage.from(bucket).getPublicUrl(path);
-          if (pub && pub.publicUrl) {
-            uploadedFiles.push({ name: image.name, url: pub.publicUrl, path, type: 'image' });
-            message += `\n\nImagen de referencia:\n${pub.publicUrl}`;
-          }
-        }
+  try {
+    const quoteId = crypto.randomUUID();
+    if (image) {
+      const ext = (image.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const path = `${St.user.id}/${quoteId}-${Date.now()}.${ext}`;
+      const { error: uploadError } = await SB.storage
+        .from('order-references')
+        .upload(path, image, { upsert: true, contentType: image.type });
+      if (uploadError) throw uploadError;
+      const { data: pub } = SB.storage.from('order-references').getPublicUrl(path);
+      if (pub && pub.publicUrl) {
+        uploadedFiles.push({ name: image.name, url: pub.publicUrl, path, type: 'image' });
+        message += `\n\nImagen de referencia:\n${pub.publicUrl}`;
       }
-      const user = St.user || null;
-      const profile = St.profile || {};
-      const quoteRecord = {
-        id: quoteId,
-        user_id: user ? user.id : null,
-        customer_name: profile.full_name || (user && (user.user_metadata?.full_name || user.email)) || 'Cliente',
-        phone: profile.phone || '',
-        piece_type: quotePiece,
-        measures: quoteMeasures,
-        material: quoteMaterial,
-        description: quoteNotes,
-        budget: null,
-        status: 'pending',
-        base_amount: 0,
-        shipping: 0,
-        discount: 0,
-        total: 0,
-        admin_notes: '',
-        reject_reason: '',
-        reference_files: uploadedFiles,
-        data: {}
-      };
-      quoteRecord.data = { ...quoteRecord, userEmail: user ? user.email : '' };
-      delete quoteRecord.data.data;
-      const { error: insertErr } = await SB.from('orders').insert(quoteRecord);
-      if (insertErr) {
-        console.warn('No se pudo guardar la cotización en Supabase:', insertErr);
-        if (!user) UI.toast('Inicia sesión para registrar la cotización en el panel');
-      } else {
-        UI.toast('Cotización registrada');
-      }
-    } catch (err) {
-      console.warn('No se pudo guardar la cotización en Supabase:', err);
     }
+    const user = St.user;
+    const profile = St.profile || {};
+    const quoteRecord = {
+      id: quoteId,
+      user_id: user.id,
+      customer_name: profile.full_name || user.user_metadata?.full_name || user.email || 'Cliente',
+      phone: profile.phone || '',
+      piece_type: quotePiece,
+      measures: quoteMeasures,
+      material: quoteMaterial,
+      description: quoteNotes,
+      budget: null,
+      status: 'pending',
+      base_amount: 0,
+      shipping: 0,
+      discount: 0,
+      total: 0,
+      admin_notes: '',
+      reject_reason: '',
+      reference_files: uploadedFiles,
+      data: {}
+    };
+    quoteRecord.data = { ...quoteRecord, userEmail: user.email || '' };
+    delete quoteRecord.data.data;
+    const { error: insertError } = await SB.from('orders').insert(quoteRecord);
+    if (insertError) throw insertError;
+    UI.toast('Cotización registrada');
+  } catch (error) {
+    if (uploadedFiles.length) {
+      try {
+        const { error: cleanupError } = await SB.storage
+          .from('order-references')
+          .remove(uploadedFiles.map(file => file.path));
+        if (cleanupError) console.warn('No se pudo limpiar el archivo de la cotización:', cleanupError);
+      } catch (cleanupError) {
+        console.warn('No se pudo limpiar el archivo de la cotización:', cleanupError);
+      }
+    }
+    console.warn('No se pudo guardar la cotización en Supabase:', error);
+    errorEl.textContent = translateError(error.message);
+    return;
   }
 
   UI.mo($('quoteFormModal'), 0);
@@ -1853,26 +1904,34 @@ D.form.addEventListener('submit', async e => {
     description: $('pDesc').value.trim()
   };
 
-  /* Guardar en Supabase primero */
-  const res = await Cloud.upsert(data);
-  if (!res.ok) {
-    UI.toast('Error al guardar: ' + (res.error || 'desconocido'), 'err');
-    return;
-  }
+  const submitButton = D.form.querySelector('button[type="submit"]');
+  const submitLabel = submitButton.textContent;
+  submitButton.disabled = true;
+  submitButton.textContent = 'Guardando...';
+  try {
+    const res = await Cloud.upsert(data);
+    if (!res.ok) {
+      UI.toast('Error al guardar: ' + (res.error || 'desconocido'), 'err');
+      return;
+    }
+    const savedProduct = res.product || data;
 
-  /* Actualizar caché local */
-  if (wasEdit) {
-    const i = St.prod.findIndex(x => String(x.id) === String(St.editId));
-    if (i > -1) St.prod[i] = data;
-  } else {
-    St.prod.push(data);
-  }
+    if (wasEdit) {
+      const i = St.prod.findIndex(x => String(x.id) === String(St.editId));
+      if (i > -1) St.prod[i] = savedProduct;
+    } else {
+      St.prod.push(savedProduct);
+    }
 
-  Save.products();
-  render();
-  UI.mo(D.modal, 0);
-  St.imgs = []; St.editId = null;
-  UI.toast(wasEdit ? 'Actualizado' : 'Agregado');
+    Save.products();
+    render();
+    UI.mo(D.modal, 0);
+    St.imgs = []; St.editId = null;
+    UI.toast(wasEdit ? 'Actualizado' : 'Agregado');
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = submitLabel;
+  }
 });
 
 /* ══════ Carrito ══════ */
@@ -2358,6 +2417,8 @@ $('closeCartBtn').addEventListener('click', closeCart);
 $('cartBackdrop').addEventListener('click', closeCart);
 
 $('checkoutBtn').addEventListener('click', async () => {
+  const checkoutButton = $('checkoutBtn');
+  if (checkoutButton.disabled) return;
   if (!requireLogin('finalizar el pedido')) return;
   if (!St.cart.length) { UI.toast('Carrito vacío', 'err'); return; }
   const hasOut = St.cart.some(i => {
@@ -2366,44 +2427,52 @@ $('checkoutBtn').addEventListener('click', async () => {
   });
   if (hasOut) { UI.toast('Quita los productos agotados', 'err'); return; }
 
-  const tot = St.cart.reduce((s, i) => s + i.price * i.quantity, 0);
-  const order = {
-    id: Date.now(),
-    date: new Date().toISOString(),
-    userEmail: St.user?.email || null,
-    items: [...St.cart],
-    status: 'pendiente'
-  };
-  const orders = LS.get('aem_orders');
-  orders.push(order);
-  LS.set('aem_orders', orders);
+  const originalLabel = checkoutButton.innerHTML;
+  checkoutButton.disabled = true;
+  checkoutButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
   try {
-    await Cloud.createOrder(order);
-  } catch (error) {
-    UI.toast('Pedido guardado localmente, pero no se pudo sincronizar', 'err');
+    const tot = St.cart.reduce((s, i) => s + i.price * i.quantity, 0);
+    const order = {
+      id: Date.now(),
+      date: new Date().toISOString(),
+      userEmail: St.user?.email || null,
+      items: [...St.cart],
+      status: 'pendiente'
+    };
+    const orders = LS.get('aem_orders');
+    orders.push(order);
+    LS.set('aem_orders', orders);
+    try {
+      await Cloud.createOrder(order);
+    } catch (error) {
+      UI.toast('Pedido guardado localmente, pero no se pudo sincronizar', 'err');
+    }
+
+    const txt = St.cart.map(i => {
+      const product = St.prod.find(p => String(p.id) === String(i.id)) || i;
+      const dimensions = [product.length, product.width, product.height]
+        .some(value => value != null && value !== '')
+        ? `Medidas: Largo ${product.length ?? '-'} cm · Ancho ${product.width ?? '-'} cm · Alto ${product.height ?? '-'} cm`
+        : product.measures ? `Medidas: ${product.measures}` : '';
+      const characteristics = [
+        product.category ? `Categoría: ${cap(product.category)}` : '',
+        product.material ? `Material: ${product.material}` : '',
+        dimensions,
+        product.description ? `Detalles: ${product.description}` : ''
+      ].filter(Boolean).join('\n');
+      return `• ${cap(i.title)}\n${characteristics ? `${characteristics}\n` : ''}Precio unitario: ${fp(i.price)}\nCantidad: ${i.quantity}\nSubtotal: ${fp(i.price * i.quantity)}`;
+    }).join('\n\n');
+    const cliente = St.profile?.display_name || St.user?.email || '';
+    const clienteTxt = cliente ? `\n\nCliente: ${cliente}` : '';
+    const msg = `NOTA DE ENTREGA\n\n${txt}\n\nTOTAL A PAGAR: ${fp(tot)}${clienteTxt}\n\nEntrega en El Manglillo, Península de Macanao\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
+
+    WA.open(CFG.WA, msg);
+    St.cart = [];
+    Save.cart(); renderCart(); closeCart();
+  } finally {
+    checkoutButton.disabled = false;
+    checkoutButton.innerHTML = originalLabel;
   }
-
-  const txt = St.cart.map(i => {
-    const product = St.prod.find(p => String(p.id) === String(i.id)) || i;
-    const dimensions = [product.length, product.width, product.height]
-      .some(value => value != null && value !== '')
-      ? `Medidas: Largo ${product.length ?? '-'} cm · Ancho ${product.width ?? '-'} cm · Alto ${product.height ?? '-'} cm`
-      : product.measures ? `Medidas: ${product.measures}` : '';
-    const characteristics = [
-      product.category ? `Categoría: ${cap(product.category)}` : '',
-      product.material ? `Material: ${product.material}` : '',
-      dimensions,
-      product.description ? `Detalles: ${product.description}` : ''
-    ].filter(Boolean).join('\n');
-    return `• ${cap(i.title)}\n${characteristics ? `${characteristics}\n` : ''}Precio unitario: ${fp(i.price)}\nCantidad: ${i.quantity}\nSubtotal: ${fp(i.price * i.quantity)}`;
-  }).join('\n\n');
-  const cliente = St.profile?.display_name || St.user?.email || '';
-  const clienteTxt = cliente ? `\n\nCliente: ${cliente}` : '';
-  const msg = `NOTA DE ENTREGA\n\n${txt}\n\nTOTAL A PAGAR: ${fp(tot)}${clienteTxt}\n\nEntrega en El Manglillo, Península de Macanao\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
-
-  WA.open(CFG.WA, msg);
-  St.cart = [];
-  Save.cart(); renderCart(); closeCart();
 });
 
 $('closeWaModal').addEventListener('click', () => UI.mo($('waModal'), 0));
