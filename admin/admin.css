@@ -130,6 +130,12 @@ dialog::backdrop { background: #24150d88; }
 .section-order input[type="checkbox"] { width: 18px; height: 18px; accent-color: #8b4d29; }
 .section-order .small-button { min-width: 38px; font-size: 1.05rem; }
 .section-order .small-button:disabled { opacity: .4; cursor: default; }
+.hero-media-url-row { display: flex; align-items: end; gap: 10px; }
+.hero-media-url-row label { flex: 1; min-width: 0; }
+.hero-media-url-row .small-button { min-height: 42px; white-space: nowrap; }
+.hero-media-info { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.hero-media-info small { color: var(--mut); overflow-wrap: anywhere; }
+.hero-media-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .preview-card { position: sticky; top: 16px; min-width: 0; padding: 14px; border: 1px solid #e5d8ca; border-radius: 18px; background: #f6f1eb; box-shadow: 0 8px 25px #3522170d; }
 .preview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .preview-head h3 { margin: 0; font: 700 1.1rem Georgia,serif; color: #352217; }
@@ -182,6 +188,7 @@ dialog::backdrop { background: #24150d88; }
 :root[data-theme="dark"] .message.error { background: #542722; color: #ffd4cc; }
 @media (max-width: 1050px) {
   .editor-workspace { grid-template-columns: 1fr; }
+  .hero-media-url-row { align-items: stretch; flex-direction: column; }
   .preview-card { position: static; order: -1; }
   .preview-card iframe { height: 65vh; min-height: 460px; }
 }

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=3">
+  <link rel="stylesheet" href="admin.css?v=4">
   <link rel="icon" href="https://arte-en-madera.vercel.app/creaciones%20marcano/logo.png">
 </head>
 <body>
@@ -115,8 +115,6 @@
                 <legend>Imágenes</legend>
                 <label class="wide">URL o ruta del logo<input id="siteLogoImage" type="text" maxlength="500" placeholder="logo.png o https://..."></label>
                 <label class="wide">Subir logo desde tu equipo<input id="siteLogoFile" type="file" accept="image/*"></label>
-                <label class="wide">URL o ruta de la foto o video principal (Hero)<input id="siteHeroImage" type="text" maxlength="500" placeholder="hero.jpg, video.mp4 o https://..."></label>
-                <label class="wide">Subir imagen o video para el Hero<input id="siteHeroFile" type="file" accept="image/*,video/*"></label>
                 <p class="field-help wide">Para fotos de productos, abre la pestaña Productos y edita el producto.</p>
               </fieldset>
               <fieldset>
@@ -126,7 +124,7 @@
                 <label>Nosotros<input id="siteNavAboutLabel" maxlength="40"></label>
                 <label>Cotización<input id="siteNavQuoteLabel" maxlength="40"></label>
                 <label>Grabados láser<input id="siteNavLaserLabel" maxlength="40"></label>
-                <label>Barra superior (claro)<input id="siteTopbarBg" type="color" value="#111111"></label>
+                <label>Barra superior (claro)<input id="siteTopbarBg" type="color" value="#faf7f2"></label>
                 <label>Barra superior (oscuro)<input id="siteTopbarBgDark" type="color" value="#111111"></label>
                 <label>Barra del menú (claro)<input id="siteMenuBg" type="color" value="#ffffff"></label>
                 <label>Barra del menú (oscuro)<input id="siteMenuBgDark" type="color" value="#241b15"></label>
@@ -137,6 +135,15 @@
                 <label>Texto del botón<input id="siteHeroButtonText" maxlength="60"></label>
                 <label class="wide">Título<input id="siteHeroTitle" maxlength="160"></label>
                 <label class="wide">Descripción<textarea id="siteHeroDescription" rows="2" maxlength="300"></textarea></label>
+                <label class="wide">Subir imágenes o videos<input id="siteHeroFiles" type="file" accept="image/*,video/*" multiple></label>
+                <div class="hero-media-url-row wide">
+                  <label>Agregar URL o ruta de imagen/video<input id="siteHeroUrl" type="text" maxlength="1000" placeholder="https://.../imagen.jpg o video.mp4"></label>
+                  <button id="siteHeroAddUrl" class="small-button" type="button">Agregar URL</button>
+                </div>
+                <label>Intervalo entre medios (segundos)<input id="siteHeroInterval" type="number" min="2" max="60" step="1" required></label>
+                <ol id="siteHeroMediaList" class="section-order hero-media-list wide"></ol>
+                <p class="field-help wide">Los videos se reproducen sin sonido. Pulsa «Guardar cambios» para publicar la portada.</p>
+                <input id="siteHeroImage" type="hidden">
               </fieldset>
               <fieldset>
                 <legend>Cotizaciones</legend>
@@ -359,6 +366,6 @@
 
   <script src="supabase.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="admin.js?v=quote-status1"></script>
+  <script src="admin.js?v=hero-carousel1"></script>
 </body>
 </html>

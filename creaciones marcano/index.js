@@ -16,6 +16,8 @@ const DEFAULT_SITE_SETTINGS = {
   heroDescription: 'Piezas únicas elaboradas por Enrique Marcano con maderas nobles.',
   heroButtonText: 'Hacer cotización',
   heroImage: 'hero.jpg',
+  heroMediaItems: [],
+  heroInterval: 5,
   logoImage: 'logo.png',
   brandName: 'Arte en Madera',
   brandSubtitle: 'Enrique Marcano',
@@ -64,6 +66,10 @@ const DEFAULT_SITE_SETTINGS = {
   themeDarkAccent: '#d4a86a',
   themeDarkBackground: '#17120e',
   themeDarkCard: '#241b15',
+  topbarBg: '#faf7f2',
+  topbarBgDark: '#111111',
+  menuBg: '#ffffff',
+  menuBgDark: '#241b15',
   contentWidth: 1180,
   buttonRadius: 12,
   fontSerif: '"Libre Caslon Condensed","Playfair Display",Georgia,serif',
@@ -175,15 +181,87 @@ const effectiveTags = p => {
   return t;
 };
 
+const HeroMedia = {
+  timer: null,
+  signature: '',
+  apply(sources, intervalSeconds, fallbackSource) {
+    const image = $('heroImage');
+    if (!image) return;
+    const media = Array.isArray(sources)
+      ? sources.filter(source => typeof source === 'string' && source.trim()).map(source => source.trim())
+      : [];
+    if (!media.length) media.push(String(fallbackSource || 'hero.jpg').trim());
+    const interval = Math.min(60, Math.max(2, Math.round(Number(intervalSeconds) || 5)));
+    const signature = JSON.stringify([media, interval]);
+    if (signature === this.signature) return;
+    this.signature = signature;
+    window.clearInterval(this.timer);
+
+    let index = 0;
+    const show = source => {
+      let video = $('heroVideo');
+      if (/\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i.test(source)) {
+        if (!video) {
+          video = document.createElement('video');
+          video.id = 'heroVideo';
+          video.autoplay = true;
+          video.muted = true;
+          video.defaultMuted = true;
+          video.loop = true;
+          video.playsInline = true;
+          video.preload = 'metadata';
+          video.setAttribute('aria-label', 'Video de portada');
+          image.insertAdjacentElement('afterend', video);
+        }
+        image.style.display = 'none';
+        video.style.display = '';
+        if (video.getAttribute('src') !== source) {
+          video.setAttribute('src', source);
+          video.load();
+        }
+        video.play().catch(error => console.warn('No se pudo reproducir el video de portada:', error));
+      } else {
+        if (video) {
+          video.pause();
+          video.remove();
+        }
+        image.style.display = '';
+        if (image.getAttribute('src') !== source) image.setAttribute('src', source);
+      }
+    };
+
+    show(media[index]);
+    if (media.length > 1) {
+      this.timer = window.setInterval(() => {
+        index = (index + 1) % media.length;
+        show(media[index]);
+      }, interval * 1000);
+    }
+  }
+};
+
 const SiteSettings = {
   data: { ...DEFAULT_SITE_SETTINGS },
   apply(settings = this.data) {
-    this.data = {
+    const siteSettings = {
       ...DEFAULT_SITE_SETTINGS,
       ...settings,
-      ...(adminPreviewSettings || {}),
+      ...(adminPreviewSettings || {})
+    };
+    const isLegacyDarkDefault = value => /^#(?:111|111111)$/i.test(String(value || '').trim());
+    if (isLegacyDarkDefault(siteSettings.topbarBg) && isLegacyDarkDefault(siteSettings.topbarBgDark)) {
+      siteSettings.topbarBg = DEFAULT_SITE_SETTINGS.topbarBg;
+    }
+    this.data = {
+      ...siteSettings,
       categoryLabels: { ...DEFAULT_SITE_SETTINGS.categoryLabels, ...settings.categoryLabels, ...(adminPreviewSettings?.categoryLabels || {}) }
     };
+    const configuredHeroMedia = Array.isArray(adminPreviewSettings?.heroMediaItems)
+      ? adminPreviewSettings.heroMediaItems
+      : Array.isArray(settings.heroMediaItems) && settings.heroMediaItems.length
+        ? settings.heroMediaItems
+        : [this.data.heroImage || DEFAULT_SITE_SETTINGS.heroImage];
+    this.data.heroMediaItems = configuredHeroMedia.filter(item => typeof item === 'string' && item.trim());
     const setText = (id, value) => { const el = $(id); if (el) el.textContent = value; };
     const setHTML = (id, value) => { const el = $(id); if (el) el.innerHTML = value; };
     const setHref = (id, value) => { const el = $(id); if (el) el.href = value; };
@@ -208,31 +286,7 @@ const SiteSettings = {
     setHTML('heroTitle', this.data.heroTitle);
     setText('heroDescription', this.data.heroDescription);
     setText('heroButtonText', this.data.heroButtonText);
-    const heroMedia = String(this.data.heroImage || 'hero.jpg').trim();
-    const isHeroVideo = /\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i.test(heroMedia);
-    const heroImgEl = $('heroImage');
-    if (heroImgEl) {
-      let heroVidEl = $('heroVideo');
-      if (isHeroVideo) {
-        heroImgEl.style.display = 'none';
-        if (!heroVidEl) {
-          heroVidEl = document.createElement('video');
-          heroVidEl.id = 'heroVideo';
-          heroVidEl.autoplay = true;
-          heroVidEl.muted = true;
-          heroVidEl.loop = true;
-          heroVidEl.playsInline = true;
-          heroVidEl.className = heroImgEl.className;
-          heroVidEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
-          heroImgEl.parentNode.insertBefore(heroVidEl, heroImgEl.nextSibling);
-        }
-        if (heroVidEl.getAttribute('src') !== heroMedia) heroVidEl.setAttribute('src', heroMedia);
-      } else {
-        if (heroVidEl) heroVidEl.remove();
-        heroImgEl.style.display = '';
-        setImage('heroImage', heroMedia);
-      }
-    }
+    HeroMedia.apply(this.data.heroMediaItems, this.data.heroInterval, this.data.heroImage);
     const rootStyle = document.documentElement.style;
     if (this.data.topbarBg) rootStyle.setProperty('--topbar-bg', this.data.topbarBg);
     if (this.data.topbarBgDark) rootStyle.setProperty('--topbar-bg-dark', this.data.topbarBgDark);
@@ -328,6 +382,22 @@ const SiteSettings = {
       const section = $(id);
       if (section) section.dataset.siteHidden = hiddenSections.includes(id) ? 'true' : 'false';
     });
+    const sectionNavLabels = {
+      inicio: 'navHomeLabel',
+      cotizaciones: 'navQuoteLabel',
+      productos: 'navProductsLabel',
+      nosotros: 'navAboutLabel'
+    };
+    Object.entries(sectionNavLabels).forEach(([sectionId, labelId]) => {
+      const navItem = $(labelId)?.closest('li');
+      if (navItem) navItem.dataset.siteHidden = hiddenSections.includes(sectionId) ? 'true' : 'false';
+    });
+    const hideRecent = hiddenSections.includes('recientes') ? 'true' : 'false';
+    ['histBtn', 'histBtnM', 'udHistBtn'].forEach(id => {
+      const control = $(id);
+      if (!control) return;
+      (id === 'histBtnM' ? control.closest('li') : control).dataset.siteHidden = hideRecent;
+    });
     CFG.WA = String(this.data.whatsappNumber || CFG.WA).replace(/\D/g, '');
   }
 };
@@ -354,21 +424,32 @@ if (ADMIN_PREVIEW) {
   }, true);
 }
 
-const loadCropper = () => new Promise((resolve, reject) => {
-  if (window.Cropper) return resolve(window.Cropper);
-  if (!document.querySelector('link[data-cropper]')) {
-    const css = document.createElement('link');
+const loadCropper = async () => {
+  let css = document.querySelector('link[data-cropper]');
+  if (!css) {
+    css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css';
     css.dataset.cropper = '1';
     document.head.appendChild(css);
   }
-  const s = document.createElement('script');
-  s.src = 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js';
-  s.onload = () => resolve(window.Cropper);
-  s.onerror = reject;
-  document.head.appendChild(s);
-});
+  if (!css.sheet) {
+    await new Promise((resolve, reject) => {
+      css.addEventListener('load', resolve, { once: true });
+      css.addEventListener('error', reject, { once: true });
+    });
+  }
+  if (window.Cropper) return window.Cropper;
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js';
+    script.onload = () => window.Cropper
+      ? resolve(window.Cropper)
+      : reject(new Error('No se pudo inicializar el editor de imágenes'));
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+};
 
 const St = {
   prod: [], cart: [], imgs: [],
@@ -1404,7 +1485,6 @@ function buildCard(p, isRecent) {
       <img src="${esc(main)}" loading="lazy" decoding="async" onerror="this.src='${PH}'" alt="${esc(title)}">
       ${out ? `<span class="badge-out">Agotado</span>` : ''}
       ${!out && tg.length ? `<div class="tt">${tg.map(t => `<span class="tg2 ${t}">${t}</span>`).join('')}</div>` : ''}
-      ${!out && dsc > 0 ? `<span class="bds">-${dsc}%</span>` : ''}
       ${multi ? `<span class="imn"><i class="fas fa-images"></i> ${im.length}</span>` : ''}
 
       <div class="card-actions">
@@ -1434,9 +1514,13 @@ function buildCard(p, isRecent) {
         </span>
       </div>
       <p>${esc(p.description || '')}</p>
-      ${dsc > 0 && !out
-        ? `<div class="pr"><span class="prc">${fp(p.price)}${vesRate > 0 ? ` <small class="prc-bs">(${fpBs(p.price)})</small>` : ''}</span><span class="old">${fp(p.oldPrice)}</span></div>`
-        : `<span class="prc">${fp(p.price)}${vesRate > 0 ? ` <small class="prc-bs">(${fpBs(p.price)})</small>` : ''}</span>`}
+      <div class="pr">
+        <div class="pr-main">
+          <span class="prc">${fp(p.price)}</span>
+          ${dsc > 0 && !out ? `<span class="price-discount">-${dsc}%</span><span class="old">${fp(p.oldPrice)}</span>` : ''}
+        </div>
+        ${vesRate > 0 ? `<small class="prc-bs">(${fpBs(p.price)})</small>` : ''}
+      </div>
       ${isRecent
         ? ''
         : out
@@ -1576,6 +1660,7 @@ const Detail = {
   render() {
     const p = this.p; if (!p) return;
     const isRoot = St.isRoot;
+    const categoryLabel = SiteSettings.data.categoryLabels[p.category] || p.category;
     const im = imgs(p), tg = effectiveTags(p);
     const dsc = calcDiscount(p);
     const title = cap(p.title);
@@ -1607,9 +1692,11 @@ const Detail = {
           </span>
         </div>
         <div class="detail-price-box">
-          <span class="detail-price">${fp(p.price)}${vesRate > 0 ? ` <small class="prc-bs">(${fpBs(p.price)})</small>` : ''}</span>
-          ${p.oldPrice && dsc > 0 && !out ? `<span class="detail-old">${fp(p.oldPrice)}</span>` : ''}
-          ${dsc > 0 && !out ? `<span class="detail-discount">-${dsc}%</span>` : ''}
+          <div class="detail-price-main">
+            <span class="detail-price">${fp(p.price)}</span>
+            ${dsc > 0 && !out ? `<span class="detail-discount">-${dsc}%</span><span class="detail-old">${fp(p.oldPrice)}</span>` : ''}
+          </div>
+          ${vesRate > 0 ? `<small class="prc-bs">(${fpBs(p.price)})</small>` : ''}
         </div>
         <div class="detail-feats">
           ${p.material ? `<div><i class="fas fa-tree"></i> Material: <strong>${esc(p.material)}</strong></div>` : ''}
@@ -1710,9 +1797,16 @@ async function processImg() {
         try { await loadCropper(); }
         catch { UI.toast('No se pudo cargar el editor', 'err'); return; }
       }
-      if (St.cropper) St.cropper.destroy();
-      St.cropper = new Cropper(D.cropImg, { viewMode: 1, autoCropArea: 0.9, background: false });
+      if (St.cropper) {
+        St.cropper.destroy();
+        St.cropper = null;
+      }
       UI.mo(D.cropM, 1);
+      requestAnimationFrame(() => {
+        if (D.cropM.classList.contains('open')) {
+          St.cropper = new Cropper(D.cropImg, { viewMode: 1, autoCropArea: 0.9, background: false });
+        }
+      });
     };
   };
   r.readAsDataURL(f);

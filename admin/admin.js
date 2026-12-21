@@ -11,6 +11,7 @@
   let reviews = [];
   let users = [];
   let settings = {};
+  let heroMediaItems = [];
   let previewSelectMode = false;
   let orderChannel = null;
   const THEME_KEY = 'admin-theme';
@@ -68,6 +69,8 @@
     heroDescription: 'Piezas únicas elaboradas por Enrique Marcano con maderas nobles.',
     heroButtonText: 'Hacer cotización',
     heroImage: 'hero.jpg',
+    heroMediaItems: [],
+    heroInterval: 5,
     quoteEyebrow: 'Atención personalizada',
     quoteTitle: 'Cotización y grabados láser',
     quoteDescription: 'Cuéntanos qué necesitas y prepara tu solicitud.',
@@ -111,7 +114,7 @@
     fontSans: 'Inter,system-ui,Arial,sans-serif',
     sectionOrder: ['inicio', 'cotizaciones', 'productos', 'recientes', 'nosotros'],
     hiddenSections: [],
-    topbarBg: '#111111',
+    topbarBg: '#faf7f2',
     topbarBgDark: '#111111',
     menuBg: '#ffffff',
     menuBgDark: '#241b15'
@@ -123,7 +126,7 @@
     siteTopbarBg: 'topbarBg', siteTopbarBgDark: 'topbarBgDark', siteMenuBg: 'menuBg', siteMenuBgDark: 'menuBgDark',
     sitePageTitle: 'pageTitle', siteMetaDescription: 'metaDescription', siteMetaKeywords: 'metaKeywords',
     siteHeroBadge: 'heroBadge', siteHeroTitle: 'heroTitle', siteHeroDescription: 'heroDescription',
-    siteHeroButtonText: 'heroButtonText', siteHeroImage: 'heroImage',
+    siteHeroButtonText: 'heroButtonText', siteHeroImage: 'heroImage', siteHeroInterval: 'heroInterval',
     siteQuoteEyebrow: 'quoteEyebrow', siteQuoteTitle: 'quoteTitle', siteQuoteDescription: 'quoteDescription',
     siteQuotePiecesTitle: 'quotePiecesTitle', siteQuotePiecesDescription: 'quotePiecesDescription',
     siteQuoteLaserTitle: 'quoteLaserTitle', siteQuoteLaserDescription: 'quoteLaserDescription',
@@ -497,6 +500,10 @@
       categoryLabels: { ...DEFAULT_SETTINGS.categoryLabels, ...data.categoryLabels }
     };
     Object.entries(SETTINGS_FIELDS).forEach(([id, key]) => { $(id).value = settings[key] ?? ''; });
+    heroMediaItems = Array.isArray(data.heroMediaItems) && data.heroMediaItems.length
+      ? data.heroMediaItems.filter(item => typeof item === 'string' && item.trim())
+      : [String(data.heroImage || settings.heroImage || '').trim()].filter(Boolean);
+    renderHeroMediaItems();
     Object.entries(CATEGORY_FIELDS).forEach(([category, id]) => {
       $(id).value = settings.categoryLabels[category] || DEFAULT_SETTINGS.categoryLabels[category];
     });
@@ -514,8 +521,10 @@
   function collectSettings() {
     const data = Object.fromEntries(Object.entries(SETTINGS_FIELDS).map(([id, key]) => {
       const field = $(id);
-      return [key, field.type === 'range' ? Number(field.value) : field.value.trim()];
+      return [key, field.type === 'range' || field.type === 'number' ? Number(field.value) : field.value.trim()];
     }));
+    data.heroMediaItems = [...heroMediaItems];
+    data.heroImage = heroMediaItems[0] || '';
     data.categoryLabels = Object.fromEntries(Object.entries(CATEGORY_FIELDS).map(([category, id]) => [category, $(id).value.trim()]));
     data.sectionOrder = [...$('siteSectionOrder').querySelectorAll('[data-section-id]')].map(item => item.dataset.sectionId);
     data.hiddenSections = [...$('siteSectionOrder').querySelectorAll('[data-section-visible]:not(:checked)')]
@@ -532,6 +541,21 @@
         <button class="small-button" type="button" data-section-move="down" aria-label="Mover ${SECTION_LABELS[id]} abajo" ${index === sectionOrder.length - 1 ? 'disabled' : ''}>↓</button>
       </div>
     </li>`).join('');
+  }
+
+  function renderHeroMediaItems() {
+    $('siteHeroImage').value = heroMediaItems[0] || '';
+    $('siteHeroMediaList').innerHTML = heroMediaItems.map((url, index) => {
+      const label = String(url).split(/[?#]/)[0].split('/').pop() || url;
+      return `<li>
+        <div class="hero-media-info"><strong>Medio ${index + 1}</strong><small>${escapeHtml(label)}</small></div>
+        <div class="hero-media-actions">
+          <button class="small-button" type="button" data-hero-media-action="up" data-hero-media-index="${index}" aria-label="Mover medio ${index + 1} arriba" ${index === 0 ? 'disabled' : ''}>↑</button>
+          <button class="small-button" type="button" data-hero-media-action="down" data-hero-media-index="${index}" aria-label="Mover medio ${index + 1} abajo" ${index === heroMediaItems.length - 1 ? 'disabled' : ''}>↓</button>
+          <button class="small-button danger" type="button" data-hero-media-action="remove" data-hero-media-index="${index}" aria-label="Quitar medio ${index + 1}" ${heroMediaItems.length === 1 ? 'disabled' : ''}>Quitar</button>
+        </div>
+      </li>`;
+    }).join('') || '<li class="empty">Agrega al menos una imagen o video.</li>';
   }
 
   function updateRangeLabels() {
@@ -809,6 +833,43 @@
     renderSectionSettings(hidden);
     sendPreviewSettings();
   });
+  $('siteHeroMediaList').addEventListener('click', event => {
+    const button = event.target.closest('[data-hero-media-action]');
+    if (!button) return;
+    const index = Number(button.dataset.heroMediaIndex);
+    if (!Number.isInteger(index) || index < 0 || index >= heroMediaItems.length) return;
+    if (button.dataset.heroMediaAction === 'remove') {
+      if (heroMediaItems.length < 2) return;
+      heroMediaItems.splice(index, 1);
+    } else {
+      const nextIndex = index + (button.dataset.heroMediaAction === 'up' ? -1 : 1);
+      if (nextIndex < 0 || nextIndex >= heroMediaItems.length) return;
+      [heroMediaItems[index], heroMediaItems[nextIndex]] = [heroMediaItems[nextIndex], heroMediaItems[index]];
+    }
+    renderHeroMediaItems();
+    sendPreviewSettings();
+  });
+  $('siteHeroAddUrl').addEventListener('click', () => {
+    const url = $('siteHeroUrl').value.trim();
+    if (!url) {
+      notify('Escribe una URL o ruta antes de agregarla.', true);
+      return;
+    }
+    let protocol;
+    try { protocol = new URL(url, window.location.href).protocol; }
+    catch {
+      notify('La URL o ruta no es válida.', true);
+      return;
+    }
+    if (!['http:', 'https:', 'file:'].includes(protocol)) {
+      notify('Usa una URL http/https o una ruta de archivo.', true);
+      return;
+    }
+    heroMediaItems.push(url);
+    $('siteHeroUrl').value = '';
+    renderHeroMediaItems();
+    sendPreviewSettings();
+  });
   $('previewSelectMode').addEventListener('click', () => {
     previewSelectMode = !previewSelectMode;
     $('previewSelectMode').setAttribute('aria-pressed', String(previewSelectMode));
@@ -918,24 +979,66 @@
     if (edit) openProduct(products.find(product => product.id === edit.dataset.edit));
     if (remove) deleteProduct(remove.dataset.delete);
   });
-  async function uploadSiteMedia(file, prefix, targetInputId) {
-    if (!file || !client) return;
+  async function uploadSiteMediaFile(file, prefix) {
+    if (!file) return null;
+    if (!client) {
+      notify('No hay conexión con el almacenamiento. Inicia sesión nuevamente.', true);
+      return null;
+    }
     const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
-    const path = `site/${prefix}-${Date.now()}.${ext}`;
-    notify('Subiendo archivo...');
-    const { error } = await client.storage.from('products').upload(path, file, {
-      cacheControl: '3600',
-      upsert: true
-    });
+    const path = `site/${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    notify(`Subiendo ${file.name}...`);
+    let error;
+    try {
+      ({ error } = await client.storage.from('products').upload(path, file, {
+        cacheControl: '3600',
+        upsert: true
+      }));
+    } catch (uploadError) {
+      notify(`No se pudo subir el archivo: ${translateError(uploadError.message)}`, true);
+      return null;
+    }
     if (error) {
       notify(`No se pudo subir el archivo: ${translateError(error.message)}`, true);
-      return;
+      return null;
     }
     const { data } = client.storage.from('products').getPublicUrl(path);
-    if (data && data.publicUrl) {
-      $(targetInputId).value = data.publicUrl;
-      $(targetInputId).dispatchEvent(new Event('input', { bubbles: true }));
-      notify('Archivo subido. Pulsa "Guardar cambios" para publicarlo.');
+    if (!data?.publicUrl) {
+      notify('El archivo se subió, pero no se pudo obtener su URL pública.', true);
+      return null;
+    }
+    return data.publicUrl;
+  }
+
+  async function uploadSiteMedia(file, prefix, targetInputId) {
+    const publicUrl = await uploadSiteMediaFile(file, prefix);
+    if (!publicUrl) return;
+    $(targetInputId).value = publicUrl;
+    $(targetInputId).dispatchEvent(new Event('input', { bubbles: true }));
+    notify('Archivo subido. Pulsa "Guardar cambios" para publicarlo.');
+  }
+
+  async function uploadHeroMediaFiles(files) {
+    let uploaded = 0;
+    let failed = false;
+    for (const file of files) {
+      if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+        notify(`${file.name} no es una imagen ni un video.`, true);
+        failed = true;
+        break;
+      }
+      const publicUrl = await uploadSiteMediaFile(file, 'hero');
+      if (!publicUrl) {
+        failed = true;
+        break;
+      }
+      heroMediaItems.push(publicUrl);
+      uploaded += 1;
+    }
+    if (uploaded) {
+      renderHeroMediaItems();
+      sendPreviewSettings();
+      if (!failed) notify('Medios subidos. Pulsa "Guardar cambios" para publicarlos.');
     }
   }
 
@@ -970,9 +1073,10 @@
     if (file) uploadSiteMedia(file, 'logo', 'siteLogoImage');
   });
 
-  $('siteHeroFile').addEventListener('change', event => {
-    const file = event.target.files && event.target.files[0];
-    if (file) uploadSiteMedia(file, 'hero', 'siteHeroImage');
+  $('siteHeroFiles').addEventListener('change', event => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    uploadHeroMediaFiles(files);
   });
 
   initialize().catch(error => {
