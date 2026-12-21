@@ -166,6 +166,20 @@
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[char]));
+  const normalizeWhatsAppNumber = value => {
+    let number = String(value || '').replace(/\D/g, '');
+    if (number.startsWith('00')) number = number.slice(2);
+    if (number.startsWith('0')) number = `58${number.slice(1)}`;
+    else if (number.length === 10 && number.startsWith('4')) number = `58${number}`;
+    return number.length >= 10 && number.length <= 15 ? number : '';
+  };
+  const openWhatsAppChat = (url, popup = null) => {
+    const chatWindow = popup && !popup.closed ? popup : window.open('', '_blank');
+    if (!chatWindow) return false;
+    chatWindow.opener = null;
+    chatWindow.location.href = url;
+    return true;
+  };
   const productData = row => ({ ...(row.data || {}), id: row.id });
   const translateError = message => {
     const text = String(message || '').toLowerCase();
@@ -355,10 +369,13 @@
     $('orderDetailDialog').showModal();
   }
 
-  function openOrderWhatsApp(order, approved) {
-    let phone = String(order.phone || '').replace(/\D/g, '');
-    if (phone.startsWith('0')) phone = `58${phone.slice(1)}`;
-    if (!phone) return;
+  function openOrderWhatsApp(order, approved, popup = null) {
+    const phone = normalizeWhatsAppNumber(order.phone) || normalizeWhatsAppNumber(order.data?.phone);
+    if (!phone) {
+      if (popup && !popup.closed) popup.close();
+      notify('El cliente no tiene un número de teléfono válido.', true);
+      return false;
+    }
     const total = Number(order.total || 0);
     const files = order.reference_files || (order.data && order.data.reference_files) || [];
     const refs = files.length
@@ -367,18 +384,19 @@
     const message = approved
       ? `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue aprobado.\n\nTotal a pagar: $${total.toLocaleString('en-US')}${order.admin_notes ? `\nNotas: ${order.admin_notes}` : ''}${refs}`
       : `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue rechazado.${order.reject_reason ? `\nMotivo: ${order.reject_reason}` : ''}${refs}`;
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    const opened = openWhatsAppChat(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, popup);
+    if (!opened) notify('El navegador bloqueó WhatsApp. Permite ventanas emergentes e inténtalo de nuevo.', true);
+    return opened;
   }
 
   async function confirmOrderToClient(id) {
     const order = orders.find(item => item.id === id);
     if (!order) return;
     const data = order.data || {};
-    let phone = String(order.phone || data.phone || '').replace(/\D/g, '');
-    if (phone.startsWith('0')) phone = `58${phone.slice(1)}`;
-    else if (phone.length === 10 && phone.startsWith('4')) phone = `58${phone}`;
-    if (phone && phone.length < 10) {
-      phone = '';
+    const phone = normalizeWhatsAppNumber(order.phone) || normalizeWhatsAppNumber(data.phone);
+    if (!phone) {
+      notify('El cliente no tiene un número de teléfono válido.', true);
+      return;
     }
 
     const items = data.items || [];
@@ -402,22 +420,24 @@
       sum + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0);
     const message = `NOTA DE ENTREGA\n\n${rows}\n\nTOTAL A PAGAR: $${total.toLocaleString('en-US')}\n\nCliente: ${order.customer_name || data.userEmail || 'Cliente'}\n\nEntrega en El Manglillo, Península de Macanao\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
 
-    const waUrl = phone
-      ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
-      : `https://wa.me/?text=${encodeURIComponent(message)}`;
-    window.open(waUrl, '_blank', 'noopener');
+    const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    if (!openWhatsAppChat(waUrl)) notify('El navegador bloqueó WhatsApp. Permite ventanas emergentes e inténtalo de nuevo.', true);
   }
 
-  async function saveOrderDecision(status) {
+  async function saveOrderDecision(status, popup = null) {
     const id = $('orderDialogId').value;
     const order = orders.find(item => item.id === id);
-    if (!order) return;
+    if (!order) {
+      if (popup && !popup.closed) popup.close();
+      return;
+    }
     const baseAmount = Number($('orderBaseAmount').value) || 0;
     const shipping = Number($('orderShipping').value) || 0;
     const discount = Number($('orderDiscount').value) || 0;
     const adminNotes = $('orderAdminNotes').value.trim();
     const rejectReason = $('orderRejectReason').value.trim();
     if (status === 'approved' && baseAmount < 0) {
+      if (popup && !popup.closed) popup.close();
       $('orderDecisionError').textContent = 'El monto base no puede ser negativo.';
       $('orderDecisionError').classList.remove('hidden');
       return;
@@ -437,11 +457,13 @@
       .select('*')
       .maybeSingle();
     if (error) {
+      if (popup && !popup.closed) popup.close();
       $('orderDecisionError').textContent = `No se pudo actualizar: ${translateError(error.message)}`;
       $('orderDecisionError').classList.remove('hidden');
       return;
     }
     if (!updatedOrder) {
+      if (popup && !popup.closed) popup.close();
       $('orderDetailDialog').close();
       notify('Otro administrador ya actualizó este pedido. Se actualizará la lista.');
       loadDashboardData().catch(error => notify(`No se pudo actualizar la lista: ${translateError(error.message)}`, true));
@@ -458,7 +480,8 @@
       completed: isQuote ? 'Cotización completada.' : 'Pedido completado.'
     };
     notify(messages[status]);
-    if (status === 'approved' || status === 'rejected') openOrderWhatsApp(order, status === 'approved');
+    if (status === 'approved' || status === 'rejected') openOrderWhatsApp(order, status === 'approved', popup);
+    else if (popup && !popup.closed) popup.close();
   }
 
   function renderReviews() {
@@ -949,9 +972,9 @@
   $('closeOrderDialog').addEventListener('click', () => $('orderDetailDialog').close());
   $('orderDecisionForm').addEventListener('submit', event => {
     event.preventDefault();
-    saveOrderDecision('approved');
+    saveOrderDecision('approved', window.open('', '_blank'));
   });
-  $('rejectOrderBtn').addEventListener('click', () => saveOrderDecision('rejected'));
+  $('rejectOrderBtn').addEventListener('click', () => saveOrderDecision('rejected', window.open('', '_blank')));
   $('completeOrderBtn').addEventListener('click', () => saveOrderDecision('completed'));
   $('adminReviews').addEventListener('click', async event => {
     const button = event.target.closest('[data-delete-review]');

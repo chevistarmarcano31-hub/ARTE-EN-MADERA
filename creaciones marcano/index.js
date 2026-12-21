@@ -10,6 +10,14 @@ const CFG = {
   SYNC_MS: 30000
 };
 
+const normalizeWhatsAppNumber = value => {
+  let number = String(value || '').replace(/\D/g, '');
+  if (number.startsWith('00')) number = number.slice(2);
+  if (number.startsWith('0')) number = `58${number.slice(1)}`;
+  else if (number.length === 10 && number.startsWith('4')) number = `58${number}`;
+  return number.length >= 10 && number.length <= 15 ? number : '';
+};
+
 const DEFAULT_SITE_SETTINGS = {
   heroBadge: 'Hecho a mano',
   heroTitle: 'Arte en <em>madera</em> para tu hogar',
@@ -398,7 +406,10 @@ const SiteSettings = {
       if (!control) return;
       (id === 'histBtnM' ? control.closest('li') : control).dataset.siteHidden = hideRecent;
     });
-    CFG.WA = String(this.data.whatsappNumber || CFG.WA).replace(/\D/g, '');
+    const configuredWhatsApp = String(this.data.whatsappNumber || '').trim();
+    CFG.WA = configuredWhatsApp
+      ? normalizeWhatsAppNumber(configuredWhatsApp)
+      : normalizeWhatsAppNumber(CFG.WA);
   }
 };
 
@@ -823,14 +834,27 @@ const Reviews = {
 
 const WA = {
   pending: { phone: '', msg: '' },
-  open(phone, message) {
-    const number = String(phone).replace(/\D/g, '');
+  open(phone, message, popup = null) {
+    const number = normalizeWhatsAppNumber(phone);
+    if (number.length < 10 || number.length > 15) {
+      if (popup && !popup.closed) popup.close();
+      UI.toast('El número de WhatsApp no es válido', 'err');
+      return false;
+    }
     this.pending.phone = number;
     this.pending.msg = message;
     const enc = encodeURIComponent(message);
-    $('waAppBtn').href = `https://wa.me/${number}?text=${enc}`;
+    const appUrl = `https://wa.me/${number}?text=${enc}`;
+    $('waAppBtn').href = appUrl;
     $('waWebBtn').href = `https://web.whatsapp.com/send?phone=${number}&text=${enc}`;
+    const chatWindow = popup && !popup.closed ? popup : window.open('', '_blank');
+    if (chatWindow) {
+      chatWindow.opener = null;
+      chatWindow.location.href = appUrl;
+      return true;
+    }
     UI.mo($('waModal'), 1);
+    return false;
   }
 };
 
@@ -921,14 +945,8 @@ const CustomOrder = {
       + `Descripción: ${order.description}${budget}${references}`;
   },
 
-  openWhatsApp(message) {
-    const url = `https://wa.me/${CFG.WA}?text=${encodeURIComponent(message)}`;
-    const popup = window.open('', '_blank');
-    if (popup) {
-      popup.location.href = url;
-      return;
-    }
-    WA.open(CFG.WA, message);
+  openWhatsApp(message, popup) {
+    return WA.open(CFG.WA, message, popup);
   },
 
   async submit(event) {
@@ -971,6 +989,8 @@ const CustomOrder = {
 
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
+    const whatsappPopup = window.open('', '_blank');
+    let whatsappRedirected = false;
     let uploaded = [];
     try {
       uploaded = await this.uploadReferences(orderId, files);
@@ -981,11 +1001,13 @@ const CustomOrder = {
       this.close();
       $('customOrderForm').reset();
       UI.toast('Solicitud enviada. Te redirigiremos a WhatsApp');
-      this.openWhatsApp(this.buildMessage(order, uploaded));
+      whatsappRedirected = this.openWhatsApp(this.buildMessage(order, uploaded), whatsappPopup);
     } catch (error) {
+      if (whatsappPopup && !whatsappPopup.closed) whatsappPopup.close();
       await this.removeReferences(uploaded);
       errorEl.textContent = translateError(error.message);
     } finally {
+      if (!whatsappRedirected && whatsappPopup && !whatsappPopup.closed) whatsappPopup.close();
       submitBtn.disabled = false;
       submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar solicitud';
     }
@@ -1058,8 +1080,8 @@ function previewQuoteImage(event) {
   preview.hidden = false;
 }
 
-function sendQuoteToWhatsApp(message) {
-  window.open(`https://wa.me/${CFG.WA}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+function sendQuoteToWhatsApp(message, popup) {
+  return WA.open(CFG.WA, message, popup);
 }
 
 async function submitQuote(event) {
@@ -1130,6 +1152,8 @@ async function submitQuote(event) {
       + `\n\n¿Podrían enviarme el costo, disponibilidad y tiempo de elaboración?\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
   }
 
+  const whatsappPopup = window.open('', '_blank');
+  let whatsappRedirected = false;
   let uploadedFiles = [];
   try {
     const quoteId = crypto.randomUUID();
@@ -1174,6 +1198,7 @@ async function submitQuote(event) {
     if (insertError) throw insertError;
     UI.toast('Cotización registrada');
   } catch (error) {
+    if (whatsappPopup && !whatsappPopup.closed) whatsappPopup.close();
     if (uploadedFiles.length) {
       try {
         const { error: cleanupError } = await SB.storage
@@ -1190,7 +1215,8 @@ async function submitQuote(event) {
   }
 
   UI.mo($('quoteFormModal'), 0);
-  sendQuoteToWhatsApp(message, image);
+  whatsappRedirected = sendQuoteToWhatsApp(message, whatsappPopup);
+  if (!whatsappRedirected && whatsappPopup && !whatsappPopup.closed) whatsappPopup.close();
 }
 
 /* ══════ 🔐 Auth con Supabase ══════ */
@@ -2521,6 +2547,8 @@ $('checkoutBtn').addEventListener('click', async () => {
   });
   if (hasOut) { UI.toast('Quita los productos agotados', 'err'); return; }
 
+  const whatsappPopup = window.open('', '_blank');
+  let whatsappRedirected = false;
   const originalLabel = checkoutButton.innerHTML;
   checkoutButton.disabled = true;
   checkoutButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
@@ -2560,10 +2588,11 @@ $('checkoutBtn').addEventListener('click', async () => {
     const clienteTxt = cliente ? `\n\nCliente: ${cliente}` : '';
     const msg = `NOTA DE ENTREGA\n\n${txt}\n\nTOTAL A PAGAR: ${fp(tot)}${clienteTxt}\n\nEntrega en El Manglillo, Península de Macanao\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
 
-    WA.open(CFG.WA, msg);
+    whatsappRedirected = WA.open(CFG.WA, msg, whatsappPopup);
     St.cart = [];
     Save.cart(); renderCart(); closeCart();
   } finally {
+    if (!whatsappRedirected && whatsappPopup && !whatsappPopup.closed) whatsappPopup.close();
     checkoutButton.disabled = false;
     checkoutButton.innerHTML = originalLabel;
   }
