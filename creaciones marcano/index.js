@@ -2564,11 +2564,6 @@ $('checkoutBtn').addEventListener('click', async () => {
     const orders = LS.get('aem_orders');
     orders.push(order);
     LS.set('aem_orders', orders);
-    try {
-      await Cloud.createOrder(order);
-    } catch (error) {
-      UI.toast('Pedido guardado localmente, pero no se pudo sincronizar', 'err');
-    }
 
     const txt = St.cart.map(i => {
       const product = St.prod.find(p => String(p.id) === String(i.id)) || i;
@@ -2591,6 +2586,11 @@ $('checkoutBtn').addEventListener('click', async () => {
     whatsappRedirected = WA.open(CFG.WA, msg, whatsappPopup);
     St.cart = [];
     Save.cart(); renderCart(); closeCart();
+    try {
+      await Cloud.createOrder(order);
+    } catch (error) {
+      UI.toast('Pedido guardado localmente, pero no se pudo sincronizar', 'err');
+    }
   } finally {
     if (!whatsappRedirected && whatsappPopup && !whatsappPopup.closed) whatsappPopup.close();
     checkoutButton.disabled = false;
