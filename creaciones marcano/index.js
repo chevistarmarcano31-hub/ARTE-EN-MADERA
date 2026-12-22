@@ -3260,12 +3260,16 @@ const Profile = {
 
   async orders() {
     UI.mo($('profileModal'), 0);
-    const email = St.user?.email;
+    const body = $('ordersBody');
+    body.innerHTML = '<p class="orders-empty" role="status">Cargando tus pedidos y cotizaciones...</p>';
+    setTimeout(() => UI.mo($('ordersModal'), 1), 200);
+    const email = String(St.user?.email || '').trim().toLowerCase();
     let orders = LS.get('aem_orders').slice();
     if (email) {
-      orders = orders.filter(o => !o.userEmail || o.userEmail === email);
+      orders = orders.filter(o => !o.userEmail || String(o.userEmail).trim().toLowerCase() === email);
     }
     let remoteOrders = [];
+    let loadError = '';
     if (Cloud.on && St.user) {
       try {
         const { data, error } = await SB
@@ -3282,27 +3286,29 @@ const Profile = {
           userEmail: row.data?.userEmail || email
         }));
       } catch (error) {
-        UI.toast(translateError(error.message), 'err');
+        loadError = translateError(error.message);
+        UI.toast(`No se pudieron sincronizar tus pedidos: ${loadError}`, 'err');
       }
     }
     const combined = new Map();
     orders.forEach(order => combined.set(String(order.id), order));
     remoteOrders.forEach(order => combined.set(String(order.id), order));
-    orders = [...combined.values()];
-    orders = orders.slice().reverse();
-    if (email) {
-      orders = orders.filter(o => !o.userEmail || o.userEmail === email);
-    }
-    const body = $('ordersBody');
+    orders = [...combined.values()].sort((first, second) =>
+      (Date.parse(second.date || second.created_at || '') || 0)
+      - (Date.parse(first.date || first.created_at || '') || 0)
+    );
+    const syncError = loadError
+      ? `<p class="er" role="alert">No se pudieron sincronizar los pedidos en línea. ${esc(loadError)} Se muestran los pedidos guardados en este dispositivo.</p>`
+      : '';
     if (!orders.length) {
-      body.innerHTML = `
+      body.innerHTML = `${syncError}
         <div class="orders-empty">
           <i class="fas fa-receipt"></i>
           <h3>Aún no tienes pedidos ni cotizaciones</h3>
           <p style="margin:0;font-size:.85rem">Cuando realices una compra o solicitud, aparecerá aquí</p>
         </div>`;
     } else {
-      body.innerHTML = orders.map(o => {
+      body.innerHTML = `${syncError}${orders.map(o => {
         const date = new Date(o.date);
         const fecha = date.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' });
         const items = (o.items || []).map(i =>
@@ -3329,9 +3335,8 @@ const Profile = {
           <div class="order-item"><span>Pago</span><span>${paymentStatus}</span></div>
           <div class="order-total"><span>Total</span><strong>${fp(tot)}</strong></div>
         </div>`;
-      }).join('');
+      }).join('')}`;
     }
-    setTimeout(() => UI.mo($('ordersModal'), 1), 200);
   },
 
   logout() {
