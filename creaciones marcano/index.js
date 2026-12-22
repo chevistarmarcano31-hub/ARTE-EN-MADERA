@@ -280,7 +280,7 @@ const SiteSettings = {
     const pageTitle = this.data.pageTitle || DEFAULT_SITE_SETTINGS.pageTitle;
     const pageDescription = this.data.metaDescription || '';
     const canonicalUrl = document.querySelector('link[rel="canonical"]')?.href || window.location.href;
-    const shareImage = new URL(this.data.heroImage || DEFAULT_SITE_SETTINGS.heroImage, window.location.href).href;
+    const shareImage = new URL(this.data.logoImage || DEFAULT_SITE_SETTINGS.logoImage, window.location.href).href;
     setMeta('meta[property="og:title"]', pageTitle);
     setMeta('meta[property="og:description"]', pageDescription);
     setMeta('meta[property="og:url"]', canonicalUrl);
