@@ -69,6 +69,8 @@ input[type="file"]::file-selector-button:hover { filter: brightness(.92); }
 .image-preview-badge { flex: 0 0 auto; color: var(--m); font-size: .7rem; font-weight: 700; }
 .image-preview-actions { display: flex; gap: 6px; }
 .image-preview-actions .small-button { flex: 1; min-width: 0; padding: 6px; font-size: .75rem; }
+.image-upload-progress { display: block; width: 100%; height: 8px; accent-color: var(--g); }
+.image-preview-actions .small-button:disabled, .image-dropzone .small-button:disabled, .dialog-actions .button:disabled { opacity: .65; cursor: wait; }
 input:focus, select:focus, textarea:focus { outline: 3px solid #d8a77a66; border-color: #a96335; }
 .button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; border: 0; border-radius: 12px; padding: 11px 16px; text-decoration: none; font-weight: 700; transition: background-color .2s, transform .15s; }
 .primary { background: var(--m); color: #fff; }

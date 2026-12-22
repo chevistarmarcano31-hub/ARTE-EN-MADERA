@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=product-image-picker2">
+  <link rel="stylesheet" href="admin.css?v=product-image-flow3">
   <link rel="icon" href="https://arte-en-madera.vercel.app/creaciones%20marcano/logo.png">
 </head>
 <body>
@@ -318,6 +318,8 @@
           </div>
           <div id="imagePreview" class="image-preview-grid" aria-live="polite"></div>
           <p id="imagePreviewCount" class="field-help">Aún no hay imágenes seleccionadas.</p>
+          <p id="imageUploadStatus" class="field-help" role="status" aria-live="polite">Las imágenes nuevas se subirán al guardar el producto.</p>
+          <progress id="imageUploadProgress" class="image-upload-progress hidden" max="100" value="0" aria-label="Progreso de carga de imágenes"></progress>
         </div>
         <label class="wide">Descripción
           <textarea id="description" rows="3" maxlength="1000"></textarea>
@@ -341,7 +343,7 @@
       <p id="formError" class="message error hidden" role="alert"></p>
       <div class="dialog-actions">
         <button id="cancelDialog" class="button secondary" type="button">Cancelar</button>
-        <button class="button primary" type="submit">Guardar producto</button>
+        <button id="saveProductButton" class="button primary" type="submit">Guardar producto</button>
       </div>
     </form>
   </dialog>
@@ -388,6 +390,6 @@
 
   <script src="supabase.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="admin.js?v=product-image-picker2"></script>
+  <script src="admin.js?v=product-image-flow3"></script>
 </body>
 </html>

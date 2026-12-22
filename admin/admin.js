@@ -13,6 +13,7 @@
   let settings = {};
   let productImageItems = [];
   let primaryProductImageId = '';
+  let isSavingProduct = false;
   let heroMediaItems = [];
   let previewSelectMode = false;
   let orderChannel = null;
@@ -791,6 +792,8 @@
   }
 
   function renderProductImagePreview() {
+    $('imageUploadProgress').value = 0;
+    $('imageUploadProgress').classList.add('hidden');
     const imageUrl = $('image').value.trim();
     const manualImage = imageUrl && !primaryProductImageId && !productImageItems.some(item => item.url === imageUrl)
       ? [{ id: 'manual-url', url: imageUrl, name: 'Imagen desde URL', manual: true }]
@@ -819,9 +822,18 @@
     $('imagePreviewCount').textContent = items.length
       ? `${items.length} ${items.length === 1 ? 'imagen lista' : 'imágenes listas'} para el producto.`
       : 'Aún no hay imágenes seleccionadas.';
+    const newImages = productImageItems.filter(item => item.file).length;
+    $('imageUploadStatus').textContent = newImages
+      ? `${newImages} ${newImages === 1 ? 'imagen nueva pendiente' : 'imágenes nuevas pendientes'}; se subirán al guardar el producto.`
+      : imageUrl && !productImageItems.some(item => item.url === imageUrl)
+        ? 'La imagen de portada por URL se guardará con el producto.'
+      : items.length
+        ? 'Las imágenes existentes se conservarán al guardar.'
+        : 'Las imágenes nuevas se subirán al guardar el producto.';
   }
 
   function addProductImageFiles(files) {
+    if (isSavingProduct) return;
     const invalidFiles = [];
     Array.from(files).forEach(file => {
       if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
@@ -880,6 +892,9 @@
     $('tagFeatured').checked = (product.tags || []).includes('destacado');
     $('dialogTitle').textContent = product.id ? 'Editar producto' : 'Nuevo producto';
     $('formError').classList.add('hidden');
+    $('imageUploadProgress').value = 0;
+    $('imageUploadProgress').classList.add('hidden');
+    setProductSaving(false);
     renderProductImagePreview();
   }
 
@@ -888,15 +903,17 @@
     $('productDialog').showModal();
   }
 
-  async function uploadProductImages(id, files) {
+  async function uploadProductImages(id, files, onProgress) {
     const urls = [];
-    for (const file of files) {
+    for (let index = 0; index < files.length; index += 1) {
+      const file = files[index];
       if (!file.type.startsWith('image/')) {
         throw new Error(`${file.name} no es una imagen válida.`);
       }
       if (file.size > 10 * 1024 * 1024) {
         throw new Error(`${file.name} supera el límite de 10 MB.`);
       }
+      onProgress(index + 1, files.length, file, false);
       const extension = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : 'jpg';
       const path = `${id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
       const { error } = await client.storage.from('products').upload(path, file, {
@@ -906,12 +923,23 @@
       if (error) throw error;
       const { data } = client.storage.from('products').getPublicUrl(path);
       urls.push(data.publicUrl);
+      onProgress(index + 1, files.length, file, true);
     }
     return urls;
   }
 
+  function setProductSaving(saving) {
+    isSavingProduct = saving;
+    $('productForm').querySelectorAll('input, select, textarea, button').forEach(control => {
+      control.disabled = saving;
+    });
+    $('productForm').setAttribute('aria-busy', String(saving));
+    $('saveProductButton').textContent = saving ? 'Guardando…' : 'Guardar producto';
+  }
+
   async function saveProduct(event) {
     event.preventDefault();
+    if (isSavingProduct) return;
     const id = $('productId').value || `product-${Date.now()}`;
     const tags = [];
     if ($('tagNew').checked) tags.push('nuevo');
@@ -921,34 +949,50 @@
     const files = productImageItems.filter(item => item.file);
     let uploadedImages = [];
     $('formError').classList.add('hidden');
+    $('imageUploadProgress').value = 0;
+    $('imageUploadProgress').classList.toggle('hidden', files.length === 0);
+    setProductSaving(true);
     try {
-      uploadedImages = await uploadProductImages(id, files.map(item => item.file));
+      if (files.length) {
+        $('imageUploadStatus').textContent = 'Preparando las imágenes…';
+        uploadedImages = await uploadProductImages(id, files.map(item => item.file), (current, total, file, uploaded) => {
+          $('imageUploadProgress').value = Math.round(((current - (uploaded ? 0 : 1)) / total) * 100);
+          $('imageUploadStatus').textContent = uploaded
+            ? `Imagen ${current} de ${total} subida.`
+            : `Subiendo imagen ${current} de ${total}: ${file.name}`;
+        });
+      } else {
+        $('imageUploadStatus').textContent = 'Guardando producto…';
+      }
+
+      $('imageUploadStatus').textContent = 'Guardando los datos del producto…';
+      const uploadedUrls = new Map(files.map((item, index) => [item.id, uploadedImages[index]]));
+      const image = primaryProductImageId
+        ? uploadedUrls.get(primaryProductImageId) || productImageItems.find(item => item.id === primaryProductImageId)?.url || imageUrl
+        : imageUrl;
+      const images = [...new Set([
+        image,
+        ...productImageItems.map(item => item.file ? uploadedUrls.get(item.id) : item.url)
+      ].filter(Boolean))];
+      const data = {
+        id, title: $('title').value.trim(), category: $('category').value,
+        price: Number($('price').value), oldPrice: $('oldPrice').value ? Number($('oldPrice').value) : null,
+        image: images[0] || '', images, tags, available: $('available').checked,
+        description: $('description').value.trim(), material: $('material').value.trim(),
+        measures: $('measures').value.trim(), shipping: $('shipping').value.trim()
+      };
+      const { error } = await client.from('products').upsert({ id, data }, { onConflict: 'id' });
+      if (error) throw error;
     } catch (error) {
-      $('formError').textContent = `No se pudo subir la imagen: ${translateError(error.message)}`;
+      const message = error && typeof error.message === 'string' ? error.message : String(error);
+      $('formError').textContent = `No se pudo guardar el producto: ${translateError(message)}`;
       $('formError').classList.remove('hidden');
+      $('imageUploadStatus').textContent = 'No se completó el guardado. Revisa el error e inténtalo de nuevo.';
       return;
+    } finally {
+      setProductSaving(false);
     }
-    const uploadedUrls = new Map(files.map((item, index) => [item.id, uploadedImages[index]]));
-    const image = primaryProductImageId
-      ? uploadedUrls.get(primaryProductImageId) || productImageItems.find(item => item.id === primaryProductImageId)?.url || imageUrl
-      : imageUrl;
-    const images = [...new Set([
-      image,
-      ...productImageItems.map(item => item.file ? uploadedUrls.get(item.id) : item.url)
-    ].filter(Boolean))];
-    const data = {
-      id, title: $('title').value.trim(), category: $('category').value,
-      price: Number($('price').value), oldPrice: $('oldPrice').value ? Number($('oldPrice').value) : null,
-      image: images[0] || '', images, tags, available: $('available').checked,
-      description: $('description').value.trim(), material: $('material').value.trim(),
-      measures: $('measures').value.trim(), shipping: $('shipping').value.trim()
-    };
-    const { error } = await client.from('products').upsert({ id, data }, { onConflict: 'id' });
-    if (error) {
-      $('formError').textContent = `No se pudo guardar: ${translateError(error.message)}`;
-      $('formError').classList.remove('hidden');
-      return;
-    }
+
     $('productDialog').close();
     await loadProducts();
     notify('Producto guardado correctamente.');
@@ -1039,8 +1083,15 @@
   $('deniedLogout').addEventListener('click', () => client.auth.signOut());
   $('newProduct').addEventListener('click', () => openProduct());
   $('productForm').addEventListener('submit', saveProduct);
-  $('cancelDialog').addEventListener('click', () => $('productDialog').close());
-  $('closeDialog').addEventListener('click', () => $('productDialog').close());
+  $('cancelDialog').addEventListener('click', () => {
+    if (!isSavingProduct) $('productDialog').close();
+  });
+  $('closeDialog').addEventListener('click', () => {
+    if (!isSavingProduct) $('productDialog').close();
+  });
+  $('productDialog').addEventListener('cancel', event => {
+    if (isSavingProduct) event.preventDefault();
+  });
   $('image').addEventListener('input', () => {
     primaryProductImageId = '';
     renderProductImagePreview();
@@ -1061,6 +1112,7 @@
     addProductImageFiles(event.dataTransfer.files);
   });
   $('imagePreview').addEventListener('click', event => {
+    if (isSavingProduct) return;
     const removeButton = event.target.closest('[data-remove-product-image]');
     if (removeButton) {
       const index = productImageItems.findIndex(item => item.id === removeButton.dataset.removeProductImage);
