@@ -51,6 +51,11 @@ input[type="file"] { padding: 8px 10px; cursor: pointer; }
 input[type="file"]::file-selector-button { margin-right: 12px; border: 0; border-radius: 8px; padding: 8px 14px; background: var(--m); color: #fff; font-weight: 700; cursor: pointer; transition: filter .2s; }
 input[type="file"]::file-selector-button:hover { filter: brightness(.92); }
 :root[data-theme="dark"] input[type="file"]::file-selector-button { color: #17120e; }
+.password-input-wrap { position: relative; display: block; width: 100%; }
+.password-input-wrap input { padding-right: 4.5rem; }
+.password-visibility { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); border: 0; border-radius: 6px; padding: 6px 8px; background: var(--soft); color: var(--m); font-size: .75rem; font-weight: 700; cursor: pointer; }
+.password-visibility:hover { filter: brightness(.95); }
+.password-visibility:focus-visible { outline: 3px solid #d8a77a66; outline-offset: 2px; }
 .image-manager { display: grid; gap: 10px; }
 .image-dropzone { display: grid; justify-items: center; gap: 7px; min-height: 132px; padding: 22px; border: 2px dashed var(--bd); border-radius: 14px; background: var(--soft); color: var(--mut); text-align: center; transition: border-color .2s, background .2s; }
 .image-dropzone:hover, .image-dropzone.is-dragging { border-color: var(--g); background: color-mix(in srgb, var(--g) 10%, var(--soft)); }

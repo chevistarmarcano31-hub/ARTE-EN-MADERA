@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=product-image-flow3">
+  <link rel="stylesheet" href="admin.css?v=password-visibility1">
   <link rel="icon" href="https://arte-en-madera.vercel.app/creaciones%20marcano/logo.png">
 </head>
 <body>
@@ -26,7 +26,10 @@
           <input id="email" type="email" autocomplete="email" required>
         </label>
         <label>Contraseña
-          <input id="password" type="password" autocomplete="current-password" required>
+          <span class="password-input-wrap">
+            <input id="password" type="password" autocomplete="current-password" required>
+            <button class="password-visibility" type="button" data-password-toggle="password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
+          </span>
         </label>
         <button class="button primary" type="submit">Iniciar sesión</button>
         <p id="loginError" class="message error hidden" role="alert"></p>
@@ -390,6 +393,6 @@
 
   <script src="supabase.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="admin.js?v=product-image-flow3"></script>
+  <script src="admin.js?v=password-visibility1"></script>
 </body>
 </html>

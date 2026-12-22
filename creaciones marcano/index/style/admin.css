@@ -17,6 +17,11 @@ h2 { margin-bottom: 4px; }
 label { display: grid; gap: 6px; font-weight: 600; color: #594536; }
 input, select, textarea { width: 100%; border: 1px solid #d8c9bc; border-radius: 9px; padding: 11px 12px; background: #fff; color: #352217; }
 input:focus, select:focus, textarea:focus { outline: 3px solid #d8a77a66; border-color: #a96335; }
+.password-input-wrap { position: relative; display: block; width: 100%; }
+.password-input-wrap input { padding-right: 4.5rem; }
+.password-visibility { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); border: 0; border-radius: 6px; padding: 6px 8px; background: #f5ede4; color: #6b4226; font-size: .75rem; font-weight: 700; cursor: pointer; }
+.password-visibility:hover { filter: brightness(.95); }
+.password-visibility:focus-visible { outline: 3px solid #d8a77a66; outline-offset: 2px; }
 .button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; border: 0; border-radius: 9px; padding: 11px 16px; text-decoration: none; font-weight: 700; }
 .primary { background: #6b4226; color: #fff; }
 .primary:hover { background: #51321f; }

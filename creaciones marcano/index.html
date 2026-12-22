@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 
-<link rel="stylesheet" href="style.css?v=password-code1">
+<link rel="stylesheet" href="style.css?v=password-visibility1">
 <link rel="icon" href="logo.png">
 
 <script>
@@ -344,7 +344,12 @@
 
   <form id="loginForm" class="fm auth-form active" data-form="login">
     <label>Correo o teléfono<input type="text" id="loginEmail" required autocomplete="username" placeholder="Correo o teléfono"></label>
-    <label>Contraseña<input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Contraseña"></label>
+    <label>Contraseña
+      <span class="password-input-wrap">
+        <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Contraseña">
+        <button class="password-visibility" type="button" data-password-toggle="loginPassword" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>
+      </span>
+    </label>
     <p class="er" id="loginError"></p>
     <button class="btn p full" type="submit">Iniciar sesión</button>
     <button type="button" class="link-forgot" id="forgotBtn">¿Olvidaste tu contraseña?</button>
@@ -355,8 +360,18 @@
   <form id="registerForm" class="fm auth-form" data-form="register">
     <label>Nombre completo<input type="text" id="regName" required maxlength="60" autocomplete="name" placeholder="Ej: Enrique Marcano"></label>
     <label>Correo o teléfono<input type="text" id="regEmail" required autocomplete="email" placeholder="Correo o teléfono"></label>
-    <label>Contraseña<input type="password" id="regPassword" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></label>
-    <label>Confirmar contraseña<input type="password" id="regPassword2" required minlength="6" autocomplete="new-password" placeholder="Repite la contraseña"></label>
+    <label>Contraseña
+      <span class="password-input-wrap">
+        <input type="password" id="regPassword" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+        <button class="password-visibility" type="button" data-password-toggle="regPassword" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>
+      </span>
+    </label>
+    <label>Confirmar contraseña
+      <span class="password-input-wrap">
+        <input type="password" id="regPassword2" required minlength="6" autocomplete="new-password" placeholder="Repite la contraseña">
+        <button class="password-visibility" type="button" data-password-toggle="regPassword2" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>
+      </span>
+    </label>
     <label class="tc-check"><input type="checkbox" id="regTerms" required><span>Acepto los <a href="#">términos y condiciones</a></span></label>
     <p class="er" id="regError"></p>
     <button class="btn p full" type="submit">Crear cuenta</button>
@@ -691,6 +706,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
 <script src="supabase-config.js" defer></script>
-<script src="index.js?v=password-code1" defer></script>
+<script src="index.js?v=password-visibility1" defer></script>
 </body>
 </html>

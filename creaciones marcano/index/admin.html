@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#352217">
   <title>Administración · Arte en Madera</title>
-  <link rel="stylesheet" href="style/admin.css?v=dimensions1">
+  <link rel="stylesheet" href="style/admin.css?v=password-visibility1">
 </head>
 <body>
   <button id="themeToggle" class="theme-toggle button secondary" type="button">Modo oscuro</button>
@@ -23,7 +23,10 @@
           <input id="email" type="email" autocomplete="email" required>
         </label>
         <label>Contraseña
-          <input id="password" type="password" autocomplete="current-password" required>
+          <span class="password-input-wrap">
+            <input id="password" type="password" autocomplete="current-password" required>
+            <button class="password-visibility" type="button" data-password-toggle="password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
+          </span>
         </label>
         <button class="button primary" type="submit">Iniciar sesión</button>
         <p id="loginError" class="message error hidden" role="alert"></p>
@@ -350,6 +353,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../supabase-config.js"></script>
-  <script src="admin.js?v=confirm1"></script>
+  <script src="admin.js?v=password-visibility1"></script>
 </body>
 </html>

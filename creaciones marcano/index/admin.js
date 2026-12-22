@@ -711,6 +711,17 @@
       .subscribe();
   }
 
+  document.querySelectorAll('[data-password-toggle]').forEach(button => {
+    button.addEventListener('click', () => {
+      const input = $(button.dataset.passwordToggle);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.textContent = show ? 'Ocultar' : 'Mostrar';
+      button.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      button.setAttribute('aria-pressed', String(show));
+    });
+  });
   $('loginForm').addEventListener('submit', async event => {
     event.preventDefault();
     $('loginError').classList.add('hidden');
