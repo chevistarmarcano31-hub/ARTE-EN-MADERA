@@ -14,6 +14,7 @@
   let productImageItems = [];
   let primaryProductImageId = '';
   let isSavingProduct = false;
+  let isSavingOrderDecision = false;
   let heroMediaItems = [];
   let previewSelectMode = false;
   let orderChannel = null;
@@ -169,13 +170,7 @@
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[char]));
-  const normalizeWhatsAppNumber = value => {
-    let number = String(value || '').replace(/\D/g, '');
-    if (number.startsWith('00')) number = number.slice(2);
-    if (number.startsWith('0')) number = `58${number.slice(1)}`;
-    else if (number.length === 10 && number.startsWith('4')) number = `58${number}`;
-    return number.length >= 10 && number.length <= 15 ? number : '';
-  };
+  const whatsappShareUrl = message => `https://wa.me/?text=${encodeURIComponent(message)}`;
   const openWhatsAppChat = (url, popup = null) => {
     const chatWindow = popup && !popup.closed ? popup : window.open('', '_blank');
     if (!chatWindow) return false;
@@ -419,17 +414,13 @@
     $('rejectOrderBtn').hidden = status !== 'pending';
     $('completeOrderBtn').hidden = status !== 'approved';
     $('orderDecisionError').classList.add('hidden');
+    $('orderDecisionStatus').classList.add('hidden');
+    $('orderDecisionStatus').textContent = '';
     updateOrderTotalPreview();
     $('orderDetailDialog').showModal();
   }
 
   function openOrderWhatsApp(order, approved, popup = null) {
-    const phone = normalizeWhatsAppNumber(order.phone) || normalizeWhatsAppNumber(order.data?.phone);
-    if (!phone) {
-      if (popup && !popup.closed) popup.close();
-      notify('El cliente no tiene un número de teléfono válido.', true);
-      return false;
-    }
     const total = Number(order.total || 0);
     const files = order.reference_files || (order.data && order.data.reference_files) || [];
     const refs = files.length
@@ -438,29 +429,17 @@
     const message = approved
       ? `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue aprobado.\n\nTotal a pagar: $${total.toLocaleString('en-US')}${order.admin_notes ? `\nNotas: ${order.admin_notes}` : ''}${refs}`
       : `Hola ${order.customer_name || ''}, tu pedido #${String(order.id).slice(-8)} fue rechazado.${order.reject_reason ? `\nMotivo: ${order.reject_reason}` : ''}${refs}`;
-    const opened = openWhatsAppChat(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, popup);
+    const opened = openWhatsAppChat(whatsappShareUrl(message), popup);
     if (!opened) notify('El navegador bloqueó WhatsApp. Permite ventanas emergentes e inténtalo de nuevo.', true);
     return opened;
-  }
-
-  function openCustomerEmail(email, subject, message, popup = null) {
-    const recipient = String(email || '').trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) return false;
-    const target = popup && !popup.closed ? popup : window.open('', '_blank');
-    if (!target) return false;
-    target.opener = null;
-    target.location.href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
-    return true;
   }
 
   async function confirmOrderToClient(id, popup = null) {
     const order = orders.find(item => item.id === id);
     if (!order) return;
     const data = order.data || {};
-    const phone = normalizeWhatsAppNumber(order.phone) || normalizeWhatsAppNumber(data.phone);
     const isQuote = Boolean(order.piece_type || data.piece_type);
     if (isQuote) {
-      const email = String(order.email || data.userEmail || data.email || '').trim();
       const base = Number(order.base_amount ?? data.base_amount ?? 0);
       const shipping = Number(order.shipping ?? data.shipping ?? 0);
       const discount = Number(order.discount ?? data.discount ?? 0);
@@ -498,26 +477,11 @@
             '',
             'Si acepta el precio, responda a este mensaje para coordinar el pedido.'
           ].filter(Boolean).join('\n');
-      const subject = readyForPickup
-        ? `Pedido listo para retirar · ${getOrderLabel(order)}`
-        : `Cotización lista · ${getOrderLabel(order)}`;
-      const opened = phone
-        ? openWhatsAppChat(`https://wa.me/${phone}?text=${encodeURIComponent(quoteMessage)}`, popup)
-        : email
-          ? openCustomerEmail(email, subject, quoteMessage, popup)
-          : false;
+      const opened = openWhatsAppChat(whatsappShareUrl(quoteMessage), popup);
       if (!opened) {
         if (popup && !popup.closed) popup.close();
-        notify(phone || email
-          ? 'El navegador bloqueó la ventana de contacto. Permite ventanas emergentes e inténtalo de nuevo.'
-          : 'La cotización no tiene un teléfono o correo válido para contactar al cliente.', true);
+        notify('El navegador bloqueó WhatsApp. Permite ventanas emergentes e inténtalo de nuevo.', true);
       }
-      return;
-    }
-
-    if (!phone) {
-      if (popup && !popup.closed) popup.close();
-      notify('El cliente no tiene un número de teléfono válido.', true);
       return;
     }
 
@@ -542,15 +506,31 @@
       sum + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0);
     const message = `NOTA DE ENTREGA\n\n${rows}\n\nTOTAL A PAGAR: $${total.toLocaleString('en-US')}\n\nCliente: ${order.customer_name || data.userEmail || 'Cliente'}\n\nEntrega en El Manglillo, Península de Macanao\n\nhttps://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
 
-    const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    const waUrl = whatsappShareUrl(message);
     if (!openWhatsAppChat(waUrl)) notify('El navegador bloqueó WhatsApp. Permite ventanas emergentes e inténtalo de nuevo.', true);
   }
 
+  function setOrderDecisionBusy(saving) {
+    isSavingOrderDecision = saving;
+    $('orderDecisionForm').querySelectorAll('input, textarea, select, button').forEach(control => {
+      control.disabled = saving;
+    });
+    $('orderDecisionForm').setAttribute('aria-busy', String(saving));
+    $('orderDecisionStatus').textContent = saving ? 'Guardando el estado…' : '';
+    $('orderDecisionStatus').classList.toggle('hidden', !saving);
+  }
+
   async function saveOrderDecision(status, popup = null) {
+    if (isSavingOrderDecision) {
+      if (popup && !popup.closed) popup.close();
+      return;
+    }
     const id = $('orderDialogId').value;
     const order = orders.find(item => item.id === id);
     if (!order) {
       if (popup && !popup.closed) popup.close();
+      $('orderDecisionError').textContent = 'No se encontró este pedido o cotización. Cierra el detalle y actualiza la lista.';
+      $('orderDecisionError').classList.remove('hidden');
       return;
     }
     const isQuote = Boolean(order.piece_type || order.data?.piece_type);
@@ -566,6 +546,13 @@
       return;
     }
     const total = Math.max(0, baseAmount + shipping - discount);
+    if (isQuote && status === 'approved' && total <= 0) {
+      if (popup && !popup.closed) popup.close();
+      $('orderDecisionError').textContent = 'Indica un monto total mayor que cero antes de aceptar la cotización.';
+      $('orderDecisionError').classList.remove('hidden');
+      $('orderBaseAmount').focus();
+      return;
+    }
     const values = status === 'approved'
       ? { status, base_amount: baseAmount, shipping, discount, total, admin_notes: adminNotes, reject_reason: '' }
       : status === 'rejected'
@@ -573,23 +560,38 @@
         : { status, admin_notes: adminNotes };
     const data = { ...(order.data || {}), ...values };
     const expectedStatus = status === 'completed' ? 'approved' : 'pending';
-    const { data: updatedOrder, error } = await client
-      .from('orders')
-      .update({ ...values, data })
-      .eq('id', id)
-      .eq('status', expectedStatus)
-      .select('*')
-      .maybeSingle();
-    if (error) {
+    $('orderDecisionError').classList.add('hidden');
+    setOrderDecisionBusy(true);
+    let updatedOrder;
+    try {
+      const { data: result, error } = await client
+        .from('orders')
+        .update({ ...values, data })
+        .eq('id', id)
+        .eq('status', expectedStatus)
+        .select('*')
+        .maybeSingle();
+      if (error) throw error;
+      updatedOrder = result;
+    } catch (error) {
+      setOrderDecisionBusy(false);
       if (popup && !popup.closed) popup.close();
-      $('orderDecisionError').textContent = `No se pudo actualizar: ${translateError(error.message)}`;
+      const message = error && typeof error.message === 'string' ? error.message : String(error);
+      const recordLabel = isQuote ? 'la cotización' : 'el pedido';
+      const actionLabel = status === 'approved'
+        ? (isQuote ? `aceptar ${recordLabel}` : `aprobar ${recordLabel}`)
+        : status === 'rejected'
+          ? `rechazar ${recordLabel}`
+          : `completar ${recordLabel}`;
+      $('orderDecisionError').textContent = `No se pudo ${actionLabel}: ${translateError(message)}`;
       $('orderDecisionError').classList.remove('hidden');
       return;
     }
+    setOrderDecisionBusy(false);
     if (!updatedOrder) {
       if (popup && !popup.closed) popup.close();
       $('orderDetailDialog').close();
-      notify('Otro administrador ya actualizó este pedido. Se actualizará la lista.');
+      notify('El pedido o la cotización cambió de estado en otra sesión. Se actualizará la lista.', true);
       loadDashboardData().catch(error => notify(`No se pudo actualizar la lista: ${translateError(error.message)}`, true));
       return;
     }
@@ -1314,10 +1316,23 @@
   ['orderBaseAmount', 'orderShipping', 'orderDiscount'].forEach(id => {
     $(id).addEventListener('input', updateOrderTotalPreview);
   });
-  $('closeOrderDialog').addEventListener('click', () => $('orderDetailDialog').close());
-  $('orderDecisionForm').addEventListener('submit', event => {
+  const approveOrder = event => {
     event.preventDefault();
+    $('orderDecisionError').classList.add('hidden');
+    if (!$('orderDecisionForm').reportValidity()) {
+      $('orderDecisionError').textContent = 'Completa el monto base con un valor válido para aceptar la cotización.';
+      $('orderDecisionError').classList.remove('hidden');
+      return;
+    }
     saveOrderDecision('approved', window.open('', '_blank'));
+  };
+  $('approveOrderBtn').addEventListener('click', approveOrder);
+  $('orderDecisionForm').addEventListener('submit', approveOrder);
+  $('closeOrderDialog').addEventListener('click', () => {
+    if (!isSavingOrderDecision) $('orderDetailDialog').close();
+  });
+  $('orderDetailDialog').addEventListener('cancel', event => {
+    if (isSavingOrderDecision) event.preventDefault();
   });
   $('rejectOrderBtn').addEventListener('click', () => saveOrderDecision('rejected', window.open('', '_blank')));
   $('completeOrderBtn').addEventListener('click', () => saveOrderDecision('completed'));

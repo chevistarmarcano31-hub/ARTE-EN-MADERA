@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=password-visibility1">
+  <link rel="stylesheet" href="admin.css?v=quote-approval-fix1">
   <link rel="icon" href="https://arte-en-madera.vercel.app/creaciones%20marcano/logo.png">
 </head>
 <body>
@@ -368,6 +368,7 @@
         <label class="wide">Motivo del rechazo<textarea id="orderRejectReason" rows="3" maxlength="800"></textarea></label>
       </div>
       <p id="orderDecisionError" class="message error hidden" role="alert"></p>
+      <p id="orderDecisionStatus" class="field-help hidden" role="status" aria-live="polite"></p>
       <div class="dialog-actions">
         <button id="archiveOrderBtn" class="button secondary" type="button">Archivar</button>
         <button id="rejectOrderBtn" class="button danger-button" type="button">Rechazar pedido</button>
@@ -393,6 +394,6 @@
 
   <script src="supabase.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="admin.js?v=password-visibility1"></script>
+  <script src="admin.js?v=whatsapp-chat-picker1"></script>
 </body>
 </html>
