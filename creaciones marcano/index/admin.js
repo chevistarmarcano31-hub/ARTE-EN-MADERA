@@ -391,14 +391,23 @@
         ? { status, base_amount: 0, shipping: 0, discount: 0, admin_notes: adminNotes, reject_reason: rejectReason }
         : { status, admin_notes: adminNotes };
     const data = { ...(order.data || {}), ...values };
-    const expectedStatus = status === 'completed' ? 'approved' : 'pending';
-    const { data: updatedOrder, error } = await client
+    const updateQuery = client
       .from('orders')
       .update({ ...values, data })
-      .eq('id', id)
-      .eq('status', expectedStatus)
-      .select('*')
-      .maybeSingle();
+      .eq('id', id);
+    const guardedQuery = order.status === null || order.status === undefined
+      ? updateQuery.is('status', null)
+      : updateQuery.eq('status', order.status);
+    let updateResult;
+    try {
+      updateResult = await guardedQuery.select('*').maybeSingle();
+    } catch (error) {
+      const message = error && typeof error.message === 'string' ? error.message : String(error);
+      $('orderDecisionError').textContent = `No se pudo actualizar: ${translateError(message)}`;
+      $('orderDecisionError').classList.remove('hidden');
+      return;
+    }
+    const { data: updatedOrder, error } = updateResult;
     if (error) {
       $('orderDecisionError').textContent = `No se pudo actualizar: ${translateError(error.message)}`;
       $('orderDecisionError').classList.remove('hidden');
@@ -861,10 +870,36 @@
     if (!select) return;
     const order = orders.find(item => item.id === select.dataset.orderStatus);
     if (!order) return;
-    const data = { ...(order.data || {}), status: select.value };
-    const { error } = await client.from('orders').update({ status: select.value, data }).eq('id', order.id);
-    if (error) { notify(`No se pudo actualizar: ${translateError(error.message)}`, true); return; }
+    const previousStatus = order.status || order.data?.status || 'pending';
+    const status = select.value;
+    const data = { ...(order.data || {}), status };
+    let updateResult;
+    try {
+      updateResult = await client
+        .from('orders')
+        .update({ status, data })
+        .eq('id', order.id)
+        .select('id')
+        .maybeSingle();
+    } catch (error) {
+      select.value = previousStatus;
+      const message = error && typeof error.message === 'string' ? error.message : String(error);
+      notify(`No se pudo actualizar: ${translateError(message)}`, true);
+      return;
+    }
+    const { data: updatedOrder, error } = updateResult;
+    if (error || !updatedOrder) {
+      select.value = previousStatus;
+      const message = error
+        ? translateError(error.message)
+        : 'No se encontró el pedido o no tienes permisos para actualizarlo.';
+      notify(`No se pudo actualizar: ${message}`, true);
+      return;
+    }
+    order.status = status;
     order.data = data;
+    renderOrders();
+    renderStats();
     notify('Estado del pedido actualizado.');
   });
   $('adminOrders').addEventListener('click', event => {

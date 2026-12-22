@@ -596,18 +596,18 @@
         ? { status, base_amount: 0, shipping: 0, discount: 0, total: 0, admin_notes: adminNotes, reject_reason: rejectReason }
         : { status, admin_notes: adminNotes };
     const data = { ...(order.data || {}), ...values };
-    const expectedStatus = status === 'completed' ? 'approved' : 'pending';
     $('orderDecisionError').classList.add('hidden');
     setOrderDecisionBusy(true);
     let updatedOrder;
     try {
-      const { data: result, error } = await client
+      const updateQuery = client
         .from('orders')
         .update({ ...values, data })
-        .eq('id', id)
-        .eq('status', expectedStatus)
-        .select('*')
-        .maybeSingle();
+        .eq('id', id);
+      const guardedQuery = order.status === null || order.status === undefined
+        ? updateQuery.is('status', null)
+        : updateQuery.eq('status', order.status);
+      const { data: result, error } = await guardedQuery.select('*').maybeSingle();
       if (error) throw error;
       updatedOrder = result;
     } catch (error) {
@@ -1352,12 +1352,21 @@
     }
     const persistTotal = custom && ['approved', 'completed'].includes(status);
     const data = { ...(order.data || {}), status, ...(persistTotal ? { total: quoteTotal } : {}) };
-    const { data: updatedOrder, error } = await client
-      .from('orders')
-      .update({ status, ...(persistTotal ? { total: quoteTotal } : {}), data })
-      .eq('id', order.id)
-      .select('id')
-      .maybeSingle();
+    let updateResult;
+    try {
+      updateResult = await client
+        .from('orders')
+        .update({ status, ...(persistTotal ? { total: quoteTotal } : {}), data })
+        .eq('id', order.id)
+        .select('id')
+        .maybeSingle();
+    } catch (error) {
+      select.value = previousStatus;
+      const message = error && typeof error.message === 'string' ? error.message : String(error);
+      notify(`No se pudo actualizar: ${translateError(message)}`, true);
+      return;
+    }
+    const { data: updatedOrder, error } = updateResult;
     if (error || !updatedOrder) {
       select.value = previousStatus;
       const message = error
