@@ -103,6 +103,7 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #d8a77a66; border
 .content-card { padding: 24px; background: var(--card); border: 1px solid var(--bd); border-radius: 18px; box-shadow: var(--sh); }
 .section-head { margin-bottom: 20px; }
 .section-head h2 { margin: 0; }
+.orders-section-head { flex-wrap: wrap; }
 .toolbar { margin-bottom: 18px; }
 .toolbar input { flex: 1; }
 .toolbar select { width: 190px; }
@@ -116,6 +117,10 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #d8a77a66; border
 .small-button.danger { color: #a6342d; }
 .badge { display: inline-block; margin-left: 7px; padding: 2px 7px; border-radius: 20px; background: #e4f1e4; color: #38713c; font-size: .75rem; }
 .badge.off { background: #f6e2df; color: #a6342d; }
+.paid-status { display: inline-flex; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #fff3dc; color: #80520d; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.paid-status.is-paid { background: #e4f1e4; color: #38713c; }
+:root[data-theme="dark"] .paid-status { background: #4b3920; color: #ffe1a3; }
+:root[data-theme="dark"] .paid-status.is-paid { background: #24432b; color: #b7edbd; }
 .empty { padding: 26px; text-align: center; color: #806f61; }
 .message { padding: 11px 13px; border-radius: 8px; margin: 0 0 16px; background: #e4f1e4; color: #38713c; }
 .message.error { background: #f6e2df; color: #a6342d; }

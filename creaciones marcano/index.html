@@ -6,7 +6,18 @@
 <meta name="theme-color" content="#352217">
 <meta name="description" content="Muebles artesanales en madera por Enrique Marcano. El Manglillo, Península de Macanao.">
 <meta name="keywords" content="muebles, madera, artesanía, grabados láser">
+<link rel="canonical" href="https://arte-en-madera.vercel.app/creaciones%20marcano/index.html">
 <title>Arte en Madera · Muebles artesanales</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Arte en Madera · Muebles artesanales">
+<meta property="og:description" content="Muebles artesanales en madera por Enrique Marcano. El Manglillo, Península de Macanao.">
+<meta property="og:url" content="https://arte-en-madera.vercel.app/creaciones%20marcano/index.html">
+<meta property="og:image" content="https://arte-en-madera.vercel.app/creaciones%20marcano/hero.jpg">
+<meta property="og:image:alt" content="Muebles artesanales elaborados en madera">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Arte en Madera · Muebles artesanales">
+<meta name="twitter:description" content="Muebles artesanales en madera por Enrique Marcano. El Manglillo, Península de Macanao.">
+<meta name="twitter:image" content="https://arte-en-madera.vercel.app/creaciones%20marcano/hero.jpg">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +29,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 
-<link rel="stylesheet" href="style.css?v=password-visibility1">
+<link rel="stylesheet" href="style.css?v=onboarding2">
 <link rel="icon" href="logo.png">
 
 <script>
@@ -77,7 +88,6 @@
               <button type="button" class="ud-item" id="udOrdersBtn">
                 <i class="fas fa-receipt"></i> Mis pedidos
               </button>
-
               <div class="ud-sep"></div>
 
               <button type="button" class="ud-item" id="udFavBtn">
@@ -98,6 +108,10 @@
             </div>
           </div>
         </div>
+
+        <button id="startTourBtn" class="ic tour-ic" type="button" aria-label="Ver tutorial paso a paso" title="Ver tutorial paso a paso">
+          <i class="fas fa-circle-question" aria-hidden="true"></i><span>Tutorial</span>
+        </button>
 
         <!-- Menú móvil -->
         <button id="menuToggle" class="ic menu-ic" aria-label="Menú"><i class="fas fa-bars"></i></button>
@@ -372,13 +386,26 @@
         <button class="password-visibility" type="button" data-password-toggle="regPassword2" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>
       </span>
     </label>
-    <label class="tc-check"><input type="checkbox" id="regTerms" required><span>Acepto los <a href="#">términos y condiciones</a></span></label>
+    <label class="tc-check"><input type="checkbox" id="regTerms" required><span>Acepto los <a href="#terms" id="openTermsFromRegister">términos y condiciones</a></span></label>
     <p class="er" id="regError"></p>
     <button class="btn p full" type="submit">Crear cuenta</button>
     <div class="auth-sep"></div>
     <button type="button" class="link-forgot" data-goto="login">¿Ya tienes cuenta? Inicia sesión</button>
   </form>
 </div></div>
+
+<!-- MODAL TÉRMINOS Y CONDICIONES -->
+<div class="mo" id="termsModal" aria-hidden="true">
+  <div class="mb sm" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+    <div class="hdle"></div>
+    <div class="mh">
+      <h2 id="termsTitle">Términos y condiciones</h2>
+      <button class="x" id="closeTermsBtn" type="button" aria-label="Cerrar términos"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="terms-content" id="termsContent">PEDIDOS, PAGOS Y ENTREGA
+Al confirmar la recepción de tu solicitud, el equipo de soporte te enviará un mensaje para acordar contigo el método de pago y la fecha de entrega. El pedido quedará confirmado cuando ambas partes hayan acordado estos detalles.</div>
+  </div>
+</div>
 
 <!-- MODAL RECUPERAR -->
 <div class="mo" id="recoverModal" aria-hidden="true"><div class="mb sm">
@@ -670,6 +697,10 @@
   <div id="cartItems" class="cb"></div>
   <div class="cf">
     <div class="cf-tot"><span>Total</span><strong id="cartTotal">$0</strong></div>
+    <label class="tc-check order-terms-check">
+      <input type="checkbox" id="orderTermsAccepted">
+      <span>Acepto los <a href="#terms" id="openTermsFromCart">términos y condiciones</a></span>
+    </label>
     <button id="checkoutBtn" class="btn w" type="button"><i class="fab fa-whatsapp"></i> Solicitar pedido</button>
   </div>
 </aside>
@@ -677,6 +708,25 @@
 
 <!-- TOAST -->
 <div id="toast" class="ts"><i class="fas fa-check-circle"></i><span id="toastMsg"></span></div>
+
+<!-- TUTORIAL DE PRIMER INICIO -->
+<div id="guidedTour" class="guided-tour" hidden aria-hidden="true">
+  <div class="tour-shade" aria-hidden="true">
+    <span id="tourShadeTop"></span>
+    <span id="tourShadeRight"></span>
+    <span id="tourShadeBottom"></span>
+    <span id="tourShadeLeft"></span>
+  </div>
+  <section id="tourCard" class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourStepTitle" aria-describedby="tourStepDescription">
+    <p id="tourProgress" class="tour-progress"></p>
+    <h2 id="tourStepTitle"></h2>
+    <p id="tourStepDescription"></p>
+    <div class="tour-actions">
+      <button id="tourSkip" class="tour-skip" type="button">Saltar tutorial</button>
+      <button id="tourNext" class="btn p" type="button">Siguiente</button>
+    </div>
+  </section>
+</div>
 
 <!-- FOOTER -->
 <footer>
@@ -706,6 +756,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
 <script src="supabase-config.js" defer></script>
-<script src="index.js?v=password-visibility1" defer></script>
+<script src="index.js?v=onboarding6" defer></script>
 </body>
 </html>

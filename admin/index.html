@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=quote-approval-fix1">
+  <link rel="stylesheet" href="admin.css?v=orders-refresh1">
   <link rel="icon" href="https://arte-en-madera.vercel.app/creaciones%20marcano/logo.png">
 </head>
 <body>
@@ -159,6 +159,11 @@
                 <label class="wide">Descripción para grabados<textarea id="siteQuoteLaserDescription" rows="2" maxlength="200"></textarea></label>
               </fieldset>
               <fieldset>
+                <legend>Términos y condiciones</legend>
+                <label class="wide">Texto que verán los clientes<textarea id="siteTermsConditions" rows="8" maxlength="5000" required></textarea></label>
+                <p class="field-help wide">Se mostrará al registrarse y antes de enviar un pedido. Usa saltos de línea para separar secciones.</p>
+              </fieldset>
+              <fieldset>
                 <legend>Catálogo</legend>
                 <label>Etiqueta del catálogo<input id="siteCatalogEyebrow" maxlength="60"></label>
                 <label>Título del catálogo<input id="siteCatalogTitle" maxlength="100"></label>
@@ -250,8 +255,12 @@
       </section>
 
       <section class="content-card admin-panel" data-panel="orders">
-        <div class="section-head">
+        <div class="section-head orders-section-head">
           <div><h2>Pedidos y cotizaciones</h2><p class="muted">Filtra entre pedidos con precio establecido y cotizaciones por aprobar.</p></div>
+          <button id="refreshOrdersBtn" class="button secondary" type="button" aria-label="Recargar pedidos y cotizaciones">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"></path><path d="M20 12a8 8 0 1 1-2.34-5.66L20 9"></path></svg>
+            <span>Recargar pedidos</span>
+          </button>
         </div>
         <div id="orderFilters" class="admin-tabs" role="tablist" aria-label="Filtrar pedidos y cotizaciones">
           <button type="button" class="tab active" data-order-filter="all">Todos</button>
@@ -394,6 +403,6 @@
 
   <script src="supabase.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="admin.js?v=whatsapp-chat-picker1"></script>
+  <script src="admin.js?v=orders-refresh1"></script>
 </body>
 </html>

@@ -98,6 +98,7 @@
     contactLocation: 'El Manglillo, Península de Macanao',
     footerContactTitle: 'Contacto',
     footerCopyright: '© 2018 Arte en Madera',
+    termsConditions: 'PEDIDOS, PAGOS Y ENTREGA\nAl confirmar la recepción de tu solicitud, el equipo de soporte te enviará un mensaje para acordar contigo el método de pago y la fecha de entrega. El pedido quedará confirmado cuando ambas partes hayan acordado estos detalles.',
     whatsappNumber: '584269899285',
     instagramUrl: 'https://www.instagram.com/arte_en_madera18/',
     facebookUrl: 'https://www.facebook.com/profile.php?id=61584149860653',
@@ -138,7 +139,7 @@
     siteRecentEyebrow: 'recentEyebrow', siteRecentTitle: 'recentTitle',
     siteAboutEyebrow: 'aboutEyebrow', siteAboutTitle: 'aboutTitle', siteAboutDescription: 'aboutDescription',
     siteFooterDescription: 'footerDescription', siteFooterContactTitle: 'footerContactTitle',
-    siteFooterCopyright: 'footerCopyright', siteContactName: 'contactName',
+    siteFooterCopyright: 'footerCopyright', siteTermsConditions: 'termsConditions', siteContactName: 'contactName',
     siteContactEmail: 'contactEmail',
     siteContactPhone: 'contactPhone', siteContactPhoneRaw: 'contactPhoneRaw',
     siteContactLocation: 'contactLocation', siteWhatsappNumber: 'whatsappNumber',
@@ -270,6 +271,7 @@
       const data = order.data || {};
       const custom = Boolean(order.piece_type || data.piece_type);
       const status = order.status || data.status || 'pending';
+      const paid = Boolean(data.paid);
       const isArchived = Boolean(data.archived);
       if (activeOrderFilter === 'archived') return isArchived;
       if (isArchived) return false;
@@ -294,6 +296,7 @@
         ? Number(order.total || data.total || customTotal)
         : (data.items || []).reduce((sum, item) => sum + Number(item.price || 0) * (Number(item.quantity) || 1), 0);
       const status = order.status || data.status || 'pending';
+      const paid = Boolean(data.paid);
       const files = (order.reference_files && order.reference_files.length)
         ? order.reference_files
         : (data.reference_files && data.reference_files.length)
@@ -329,7 +332,7 @@
           ${custom ? `<p>${escapeHtml(order.piece_type || data.piece_type)} · ${escapeHtml(order.measures || data.measures || 'Sin medidas')}</p>` : ''}
           ${items}
           ${thumbs ? `<div class="order-thumb-row">${thumbs}</div>` : ''}
-          <p><strong>${custom && total === 0 ? 'Cotización pendiente de monto' : `Total: $${total.toLocaleString('en-US')}`} · ${statusLabels[status] || status}</strong></p>
+          <p><strong>${custom && total === 0 ? 'Cotización pendiente de monto' : `Total: $${total.toLocaleString('en-US')}`} · ${statusLabels[status] || status}</strong> <span class="paid-status ${paid ? 'is-paid' : ''}">${paid ? 'Pago confirmado' : 'Pago pendiente'}</span></p>
         </div>
         <div class="data-actions">
           <button class="button primary" data-review-order="${escapeHtml(order.id)}" type="button">${custom ? 'Revisar / Cotizar' : 'Ver / Cotizar'}</button>
@@ -341,9 +344,43 @@
               `<option value="${value}" ${status === value ? 'selected' : ''}>${statusLabels[value]}</option>`
             ).join('')}
           </select>
+          <button class="button secondary" data-order-paid="${escapeHtml(order.id)}" type="button" aria-pressed="${paid}">${paid ? 'Desmarcar pago' : 'Marcar pagado'}</button>
         </div>
       </article>`;
     }).join('') || '<p class="empty">No hay pedidos registrados.</p>';
+  }
+
+  async function updateOrderPayment(orderId, button) {
+    const order = orders.find(item => String(item.id) === String(orderId));
+    if (!order) return;
+    const paid = !Boolean(order.data?.paid);
+    const data = { ...(order.data || {}), paid };
+    button.disabled = true;
+    let result;
+    try {
+      result = await client
+        .from('orders')
+        .update({ data })
+        .eq('id', order.id)
+        .select('id')
+        .maybeSingle();
+    } catch (error) {
+      button.disabled = false;
+      notify(`No se pudo actualizar el pago: ${translateError(error.message)}`, true);
+      return;
+    }
+    if (result.error || !result.data) {
+      button.disabled = false;
+      const message = result.error
+        ? translateError(result.error.message)
+        : 'No se encontró el pedido o no tienes permisos para actualizarlo.';
+      notify(`No se pudo actualizar el pago: ${message}`, true);
+      return;
+    }
+    order.data = data;
+    renderOrders();
+    renderStats();
+    notify(paid ? 'Pago marcado como confirmado.' : 'Pago marcado como pendiente.');
   }
 
   function updateOrderTotalPreview() {
@@ -751,6 +788,31 @@
     renderReviews();
     renderUsers();
     renderStats();
+  }
+
+  async function refreshOrders() {
+    const button = $('refreshOrdersBtn');
+    const label = button.querySelector('span');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    label.textContent = 'Actualizando...';
+    try {
+      const { data, error } = await client
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      orders = data || [];
+      renderOrders();
+      renderStats();
+      notify('Pedidos y cotizaciones actualizados.');
+    } catch (error) {
+      notify(`No se pudieron recargar los pedidos: ${translateError(error.message)}`, true);
+    } finally {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      label.textContent = 'Recargar pedidos';
+    }
   }
 
   function renderProducts() {
@@ -1263,6 +1325,7 @@
     fillSettings(DEFAULT_SETTINGS);
     notify('Valores restaurados en el formulario.');
   });
+  $('refreshOrdersBtn').addEventListener('click', refreshOrders);
   $('adminOrders').addEventListener('change', async event => {
     const select = event.target.closest('[data-order-status]');
     if (!select) return;
@@ -1311,6 +1374,11 @@
     notify(`Estado ${custom ? 'de la cotización' : 'del pedido'} actualizado.`);
   });
   $('adminOrders').addEventListener('click', event => {
+    const paidButton = event.target.closest('[data-order-paid]');
+    if (paidButton) {
+      updateOrderPayment(paidButton.dataset.orderPaid, paidButton);
+      return;
+    }
     const confirm = event.target.closest('[data-confirm-order]');
     if (confirm) confirmOrderToClient(confirm.dataset.confirmOrder);
     const button = event.target.closest('[data-review-order]');

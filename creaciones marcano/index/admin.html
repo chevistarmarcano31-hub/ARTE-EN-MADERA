@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#352217">
   <title>Administración · Arte en Madera</title>
-  <link rel="stylesheet" href="style/admin.css?v=password-visibility1">
+  <link rel="stylesheet" href="style/admin.css?v=orders-refresh1">
 </head>
 <body>
   <button id="themeToggle" class="theme-toggle button secondary" type="button">Modo oscuro</button>
@@ -142,6 +142,11 @@
                 <label class="wide">Descripción para grabados<textarea id="siteQuoteLaserDescription" rows="2" maxlength="200"></textarea></label>
               </fieldset>
               <fieldset>
+                <legend>Términos y condiciones</legend>
+                <label class="wide">Texto que verán los clientes<textarea id="siteTermsConditions" rows="8" maxlength="5000" required></textarea></label>
+                <p class="field-help wide">Se mostrará al registrarse y antes de enviar un pedido. Usa saltos de línea para separar secciones.</p>
+              </fieldset>
+              <fieldset>
                 <legend>Catálogo</legend>
                 <label>Etiqueta del catálogo<input id="siteCatalogEyebrow" maxlength="60"></label>
                 <label>Título del catálogo<input id="siteCatalogTitle" maxlength="100"></label>
@@ -233,8 +238,12 @@
       </section>
 
       <section class="content-card admin-panel" data-panel="orders">
-        <div class="section-head">
+        <div class="section-head orders-section-head">
           <div><h2>Pedidos</h2><p class="muted">Consulta y actualiza el estado de los pedidos.</p></div>
+          <button id="refreshOrdersBtn" class="button secondary" type="button" aria-label="Recargar pedidos">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"></path><path d="M20 12a8 8 0 1 1-2.34-5.66L20 9"></path></svg>
+            <span>Recargar pedidos</span>
+          </button>
         </div>
         <div id="adminOrders" class="data-list"></div>
       </section>
@@ -353,6 +362,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../supabase-config.js"></script>
-  <script src="admin.js?v=password-visibility1"></script>
+  <script src="admin.js?v=orders-refresh1"></script>
 </body>
 </html>

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /creaciones%20marcano/index/admin.html
+
+Sitemap: https://arte-en-madera.vercel.app/sitemap.xml

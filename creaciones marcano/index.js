@@ -60,6 +60,7 @@ const DEFAULT_SITE_SETTINGS = {
   contactLocation: 'El Manglillo, Península de Macanao',
   footerContactTitle: 'Contacto',
   footerCopyright: '© 2018 Arte en Madera',
+  termsConditions: 'PEDIDOS, PAGOS Y ENTREGA\nAl confirmar la recepción de tu solicitud, el equipo de soporte te enviará un mensaje para acordar contigo el método de pago y la fecha de entrega. El pedido quedará confirmado cuando ambas partes hayan acordado estos detalles.',
   whatsappNumber: '584269899285',
   instagramUrl: 'https://www.instagram.com/arte_en_madera18/',
   facebookUrl: 'https://www.facebook.com/profile.php?id=61584149860653',
@@ -273,8 +274,20 @@ const SiteSettings = {
     const setText = (id, value) => { const el = $(id); if (el) el.textContent = value; };
     const setHTML = (id, value) => { const el = $(id); if (el) el.innerHTML = value; };
     const setHref = (id, value) => { const el = $(id); if (el) el.href = value; };
+    const setMeta = (selector, value) => document.querySelector(selector)?.setAttribute('content', value);
     const setImage = (id, value) => { const el = $(id); if (el && value) el.src = value; };
     document.title = this.data.pageTitle || DEFAULT_SITE_SETTINGS.pageTitle;
+    const pageTitle = this.data.pageTitle || DEFAULT_SITE_SETTINGS.pageTitle;
+    const pageDescription = this.data.metaDescription || '';
+    const canonicalUrl = document.querySelector('link[rel="canonical"]')?.href || window.location.href;
+    const shareImage = new URL(this.data.heroImage || DEFAULT_SITE_SETTINGS.heroImage, window.location.href).href;
+    setMeta('meta[property="og:title"]', pageTitle);
+    setMeta('meta[property="og:description"]', pageDescription);
+    setMeta('meta[property="og:url"]', canonicalUrl);
+    setMeta('meta[property="og:image"]', shareImage);
+    setMeta('meta[name="twitter:title"]', pageTitle);
+    setMeta('meta[name="twitter:description"]', pageDescription);
+    setMeta('meta[name="twitter:image"]', shareImage);
     const description = document.querySelector('meta[name="description"]');
     if (description) description.content = this.data.metaDescription || '';
     const keywords = document.querySelector('meta[name="keywords"]');
@@ -339,6 +352,7 @@ const SiteSettings = {
     setText('contactLocation', this.data.contactLocation);
     setText('footerContactTitle', this.data.footerContactTitle);
     setText('footerCopyright', this.data.footerCopyright);
+    setText('termsContent', this.data.termsConditions || DEFAULT_SITE_SETTINGS.termsConditions);
     setHref('contactPhoneLink', `tel:${this.data.contactPhoneRaw || this.data.contactPhone}`);
     setHref('instagramLink', this.data.instagramUrl);
     setHref('facebookLink', this.data.facebookUrl);
@@ -487,7 +501,18 @@ const LS = {
 const Cloud = {
   on: HAS_SB,
   busy: false,
+  settingsLoaded: false,
   _lastKey: '',
+
+  finishSettingsLoad() {
+    this.settingsLoaded = true;
+    if (GuidedTour.pendingOpen) {
+      GuidedTour.pendingOpen = false;
+      GuidedTour.open();
+    } else {
+      GuidedTour.startIfNeeded();
+    }
+  },
 
   /* Trae todos los productos (lectura pública) */
   async pull() {
@@ -530,7 +555,10 @@ const Cloud = {
   },
 
   async pullSettings() {
-    if (!this.on || !navigator.onLine) return;
+    if (!this.on || !navigator.onLine) {
+      this.finishSettingsLoad();
+      return;
+    }
     try {
       const { data, error } = await SB
         .from('site_settings')
@@ -542,6 +570,8 @@ const Cloud = {
     } catch (e) {
       console.warn('No se pudo cargar la configuración:', translateError(e.message));
       SiteSettings.apply({});
+    } finally {
+      this.finishSettingsLoad();
     }
   },
 
@@ -1258,6 +1288,157 @@ async function submitQuote(event) {
   if (!whatsappRedirected && whatsappPopup && !whatsappPopup.closed) whatsappPopup.close();
 }
 
+const GuidedTour = {
+  stepDefinitions: [
+    { target: '#searchInput', title: 'Encuentra lo que buscas', text: 'Escribe el nombre de un mueble o producto para buscarlo en el catálogo.' },
+    { target: '#filters', title: 'Explora por categorías', text: 'Filtra por tipo de producto, novedades, ofertas o disponibilidad.' },
+    { target: () => document.querySelector('#productsGrid .card') || document.querySelector('#catalogTitle'), title: 'Conoce cada producto', text: 'Abre una tarjeta para ver sus fotos, detalles, precio y opciones.' },
+    { target: '#favBtn', title: 'Guarda tus favoritos', text: 'Usa el corazón para guardar productos y volver a encontrarlos fácilmente.' },
+    { id: 'recently-viewed', target: () => window.matchMedia('(max-width: 640px)').matches ? $('menuToggle') : $('histBtn'), title: 'Vuelve a tus productos vistos', text: 'Usa «Vistos recientemente» para encontrar productos que ya visitaste. En móvil, abre primero el menú.' },
+    { target: '#cartBtn', title: 'Solicita tu pedido', text: 'Agrega productos al carrito y envía la solicitud por WhatsApp. Soporte te contactará para acordar el pago y la fecha de entrega.' },
+    { target: '.quote-choices', title: 'Pide una cotización', text: 'Solicita un presupuesto para una pieza personalizada o un grabado láser.' },
+    { target: '#userBtn', title: 'Administra tu cuenta', text: 'Desde aquí puedes revisar tu perfil, tus pedidos y cerrar sesión.' }
+  ],
+  steps: [],
+  active: false,
+  pendingOpen: false,
+  index: 0,
+  target: null,
+  onResize: null,
+
+  hasSeen() {
+    if (!St.user) return true;
+    try {
+      return localStorage.getItem(`aem_tour_seen_${St.user.id}`) === '1';
+    } catch (error) {
+      console.warn('No se pudo consultar el estado del tutorial:', error);
+      return false;
+    }
+  },
+
+  startIfNeeded() {
+    if (!St.user || St.isRoot || this.active || this.hasSeen() || (Cloud.on && !Cloud.settingsLoaded)) return;
+    setTimeout(() => {
+      if (St.user && !St.isRoot && !this.active && !this.hasSeen()) this.open();
+    }, 450);
+  },
+
+  open() {
+    if (Cloud.on && !Cloud.settingsLoaded) {
+      this.pendingOpen = true;
+      return;
+    }
+    this.active = true;
+    this.index = 0;
+    this.steps = this.stepDefinitions.filter(step =>
+      step.id !== 'recently-viewed' || ROOT.dataset.recentHistoryHidden !== 'true'
+    );
+    $('guidedTour').hidden = false;
+    $('guidedTour').setAttribute('aria-hidden', 'false');
+    this.onResize = () => this.positionStep();
+    window.addEventListener('resize', this.onResize);
+    const scrollBehavior = ROOT.style.scrollBehavior;
+    ROOT.style.scrollBehavior = 'auto';
+    this.showStep();
+    ROOT.style.scrollBehavior = scrollBehavior;
+  },
+
+  showStep() {
+    let attempts = 0;
+    while (attempts < this.steps.length) {
+      const step = this.steps[this.index];
+      const target = typeof step.target === 'function' ? step.target() : document.querySelector(step.target);
+      if (target && target.getClientRects().length) {
+        this.target?.classList.remove('tour-highlight');
+        this.target = target;
+        this.target.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+        $('tourProgress').textContent = `Paso ${this.index + 1} de ${this.steps.length}`;
+        $('tourStepTitle').textContent = step.title;
+        $('tourStepDescription').textContent = step.text;
+        $('tourNext').textContent = this.index === this.steps.length - 1 ? 'Terminar' : 'Siguiente';
+        $('tourCard').style.visibility = 'hidden';
+        setTimeout(() => this.positionStep(), 350);
+        return;
+      }
+      this.index = (this.index + 1) % this.steps.length;
+      attempts++;
+    }
+    this.finish();
+  },
+
+  positionStep() {
+    if (!this.active || !this.target) return;
+    const rect = this.target.getBoundingClientRect();
+    const padding = 8;
+    const top = Math.max(0, rect.top - padding);
+    const left = Math.max(0, rect.left - padding);
+    const right = Math.min(window.innerWidth, rect.right + padding);
+    const bottom = Math.min(window.innerHeight, rect.bottom + padding);
+    const shades = {
+      tourShadeTop: { top: 0, left: 0, width: window.innerWidth, height: top },
+      tourShadeRight: { top, left: right, width: window.innerWidth - right, height: bottom - top },
+      tourShadeBottom: { top: bottom, left: 0, width: window.innerWidth, height: window.innerHeight - bottom },
+      tourShadeLeft: { top, left: 0, width: left, height: bottom - top }
+    };
+    Object.entries(shades).forEach(([id, bounds]) => {
+      const shade = $(id);
+      shade.style.top = `${bounds.top}px`;
+      shade.style.left = `${bounds.left}px`;
+      shade.style.width = `${Math.max(0, bounds.width)}px`;
+      shade.style.height = `${Math.max(0, bounds.height)}px`;
+    });
+
+    this.target.classList.add('tour-highlight');
+    const card = $('tourCard');
+    const cardWidth = Math.min(420, window.innerWidth - 32);
+    const cardHeight = card.offsetHeight;
+    const cardLeft = Math.min(window.innerWidth - cardWidth - 16, Math.max(16, rect.left + rect.width / 2 - cardWidth / 2));
+    const placeBelow = rect.bottom + cardHeight + 24 < window.innerHeight;
+    card.style.left = `${cardLeft}px`;
+    const desiredTop = placeBelow ? rect.bottom + 16 : rect.top - cardHeight - 16;
+    card.style.top = `${Math.max(16, Math.min(desiredTop, window.innerHeight - cardHeight - 16))}px`;
+    card.style.visibility = 'visible';
+    if (this.index === 0 && !card.contains(document.activeElement)) {
+      $('tourNext').focus({ preventScroll: true });
+    }
+    document.body.style.overflow = 'hidden';
+  },
+
+  finish() {
+    if (!this.active) return;
+    if (St.user) {
+      try {
+        localStorage.setItem(`aem_tour_seen_${St.user.id}`, '1');
+      } catch (error) {
+        console.warn('No se pudo guardar que el tutorial fue completado:', error);
+      }
+    }
+    const target = this.target;
+    target?.classList.remove('tour-highlight');
+    this.target = null;
+    this.active = false;
+    if (this.onResize) window.removeEventListener('resize', this.onResize);
+    this.onResize = null;
+    $('guidedTour').hidden = true;
+    $('guidedTour').setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    if (target?.matches('button,input,select,a,[tabindex]')) target.focus({ preventScroll: true });
+  },
+
+  next() {
+    this.index++;
+    if (this.index >= this.steps.length) this.finish();
+    else {
+      document.body.style.overflow = '';
+      this.showStep();
+    }
+  }
+};
+
+$('tourNext').addEventListener('click', () => GuidedTour.next());
+$('tourSkip').addEventListener('click', () => GuidedTour.finish());
+$('startTourBtn').addEventListener('click', () => GuidedTour.open());
+
 /* ══════ Auth con Supabase ══════ */
 const Auth = {
   async init() {
@@ -1276,7 +1457,10 @@ const Auth = {
       const { data: { session }, error } = await SB.auth.getSession();
       if (error) throw error;
       recoverySession = session;
-      if (session) await this._applySession(session);
+      if (session) {
+        await this._applySession(session);
+        GuidedTour.startIfNeeded();
+      }
     } catch (e) {
       console.warn('Error al iniciar sesión:', translateError(e.message));
     }
@@ -1290,6 +1474,7 @@ const Auth = {
           this._applySession(session).then(() => {
             updateAdminUI();
             updateUserButton();
+            GuidedTour.startIfNeeded();
           });
         }, 0);
       } else {
@@ -1310,7 +1495,10 @@ const Auth = {
         console.warn('Error al actualizar la sesión:', translateError(error.message));
         return;
       }
-      if (session) await this._applySession(session);
+      if (session) {
+        await this._applySession(session);
+        GuidedTour.startIfNeeded();
+      }
       else this._clear();
       updateAdminUI();
       updateUserButton();
@@ -2446,7 +2634,6 @@ $('udOrdersBtn')?.addEventListener('click', () => {
   if (St.user) Profile.orders();
   else { switchAuthTab('login'); UI.mo(D.loginM, 1); }
 });
-
 $('udFavBtn')?.addEventListener('click', () => {
   closeUserDrop();
   if (!requireLogin('ver tus favoritos')) return;
@@ -2634,6 +2821,10 @@ $('checkoutBtn').addEventListener('click', async () => {
   if (checkoutButton.disabled) return;
   if (!requireLogin('finalizar el pedido')) return;
   if (!St.cart.length) { UI.toast('Carrito vacío', 'err'); return; }
+  if (!$('orderTermsAccepted').checked) {
+    UI.toast('Acepta los términos y condiciones para continuar', 'err');
+    return;
+  }
   const hasOut = St.cart.some(i => {
     const p = St.prod.find(x => String(x.id) === String(i.id));
     return p && isOut(p);
@@ -2679,6 +2870,7 @@ $('checkoutBtn').addEventListener('click', async () => {
     whatsappRedirected = WA.open(CFG.WA, msg, whatsappPopup);
     St.cart = [];
     Save.cart(); renderCart(); closeCart();
+    $('orderTermsAccepted').checked = false;
     try {
       await Cloud.createOrder(order);
     } catch (error) {
@@ -2795,6 +2987,7 @@ $('loginForm').addEventListener('submit', async e => {
     UI.mo(D.loginM, 0);
     updateAdminUI();
     UI.toast(`¡Bienvenido, ${(St.profile?.display_name || 'usuario').split(' ')[0]}!`);
+    GuidedTour.startIfNeeded();
   } else {
     $('loginError').textContent = r.error;
     $('loginError').classList.add('on');
@@ -2819,6 +3012,7 @@ $('registerForm').addEventListener('submit', async e => {
     UI.mo(D.loginM, 0); updateAdminUI();
     $('registerForm').reset();
     UI.toast(`¡Cuenta creada! ${name.split(' ')[0]}`);
+    GuidedTour.startIfNeeded();
   } else if (r.pendingConfirmation) {
     $('registerForm').reset();
     UI.toast(r.message);
@@ -2839,6 +3033,18 @@ $('openLoginBtn')?.addEventListener('click', () => {
 });
 $('closeLoginBtn').addEventListener('click', () => UI.mo(D.loginM, 0));
 D.loginM.addEventListener('click', e => { if (e.target === D.loginM) UI.mo(D.loginM, 0); });
+$('openTermsFromRegister').addEventListener('click', event => {
+  event.preventDefault();
+  UI.mo($('termsModal'), 1);
+});
+$('openTermsFromCart').addEventListener('click', event => {
+  event.preventDefault();
+  UI.mo($('termsModal'), 1);
+});
+$('closeTermsBtn').addEventListener('click', () => UI.mo($('termsModal'), 0));
+$('termsModal').addEventListener('click', event => {
+  if (event.target === $('termsModal')) UI.mo($('termsModal'), 0);
+});
 
 const Recover = {
   data: { email: '' },
@@ -3099,6 +3305,7 @@ const Profile = {
           ${o.reject_reason ? `<p style="font-size:.82rem;margin:.4rem 0 0;color:#c0392b">${esc(o.reject_reason)}</p>` : ''}
         ` : '';
         const status = { pendiente: 'Pendiente', pending: 'Pendiente', approved: 'Aprobado', rejected: 'Rechazado', completed: 'Completado' }[o.status] || o.status || 'Pendiente';
+        const paymentStatus = o.paid || o.data?.paid ? 'Confirmado' : 'Pendiente';
         const itemTotal = (o.items || []).reduce((s, i) => s + i.price * i.quantity, 0);
         const tot = Number(o.total || 0) || itemTotal;
         return `<div class="order-card">
@@ -3109,6 +3316,7 @@ const Profile = {
           ${items}
           ${customDetails}
           <div class="order-item"><span>Estado</span><span>${esc(status)}</span></div>
+          <div class="order-item"><span>Pago</span><span>${paymentStatus}</span></div>
           <div class="order-total"><span>Total</span><strong>${fp(tot)}</strong></div>
         </div>`;
       }).join('');
@@ -3180,7 +3388,22 @@ $$('#nav a[data-category]').forEach(a => {
 });
 
 document.addEventListener('keydown', e => {
+  if (GuidedTour.active && e.key === 'Tab') {
+    const skip = $('tourSkip');
+    const next = $('tourNext');
+    if (e.shiftKey && document.activeElement === skip) {
+      e.preventDefault();
+      next.focus();
+    } else if (!e.shiftKey && document.activeElement === next) {
+      e.preventDefault();
+      skip.focus();
+    }
+  }
   if (e.key === 'Escape') {
+    if (GuidedTour.active) {
+      GuidedTour.finish();
+      return;
+    }
     if (ImageZoom.isOpen()) {
       ImageZoom.close();
       return;
@@ -3188,7 +3411,7 @@ document.addEventListener('keydown', e => {
     closeCart(); closeMenu(); closeUserDrop();
     [D.modal, D.confirm, D.cropM, D.loginM, D.recoverM, D.detailM,
      $('waModal'), $('quoteFormModal'), $('customOrderModal'), $('profileModal'), $('editProfileModal'), $('ordersModal'),
-     $('favModal'), $('reviewModal')]
+     $('favModal'), $('reviewModal'), $('termsModal')]
       .forEach(m => UI.mo(m, 0));
   }
 });
