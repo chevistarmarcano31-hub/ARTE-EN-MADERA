@@ -11,6 +11,8 @@
   let reviews = [];
   let users = [];
   let settings = {};
+  let productImageItems = [];
+  let primaryProductImageId = '';
   let heroMediaItems = [];
   let previewSelectMode = false;
   let orderChannel = null;
@@ -317,6 +319,13 @@
       };
       const clientLabel = order.customer_name || data.customer_name || data.userEmail || 'Cliente';
       const contactLabel = order.phone || data.phone || data.social || '';
+      const quoteAction = custom && total > 0
+        ? status === 'approved'
+          ? 'Confirmar precio'
+          : status === 'completed'
+            ? 'Confirmar pedido listo'
+            : ''
+        : '';
       return `<article class="data-row">
         <div>
           <h3>${escapeHtml(getOrderLabel(order))}</h3>
@@ -328,7 +337,9 @@
         </div>
         <div class="data-actions">
           <button class="button primary" data-review-order="${escapeHtml(order.id)}" type="button">${custom ? 'Revisar / Cotizar' : 'Ver / Cotizar'}</button>
-          ${!custom ? `<button class="button secondary" data-confirm-order="${escapeHtml(order.id)}" type="button">Confirmar al cliente</button>` : ''}
+          ${custom
+            ? quoteAction ? `<button class="button secondary" data-confirm-order="${escapeHtml(order.id)}" type="button">${quoteAction}</button>` : ''
+            : `<button class="button secondary" data-confirm-order="${escapeHtml(order.id)}" type="button">Confirmar al cliente</button>`}
           <select class="status-select" data-order-status="${escapeHtml(order.id)}" aria-label="${custom ? 'Estado de la cotización' : 'Estado del pedido'}">
             ${['pending', 'approved', 'rejected', 'completed'].map(value =>
               `<option value="${value}" ${status === value ? 'selected' : ''}>${statusLabels[value]}</option>`
@@ -431,12 +442,80 @@
     return opened;
   }
 
-  async function confirmOrderToClient(id) {
+  function openCustomerEmail(email, subject, message, popup = null) {
+    const recipient = String(email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) return false;
+    const target = popup && !popup.closed ? popup : window.open('', '_blank');
+    if (!target) return false;
+    target.opener = null;
+    target.location.href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+    return true;
+  }
+
+  async function confirmOrderToClient(id, popup = null) {
     const order = orders.find(item => item.id === id);
     if (!order) return;
     const data = order.data || {};
     const phone = normalizeWhatsAppNumber(order.phone) || normalizeWhatsAppNumber(data.phone);
+    const isQuote = Boolean(order.piece_type || data.piece_type);
+    if (isQuote) {
+      const email = String(order.email || data.userEmail || data.email || '').trim();
+      const base = Number(order.base_amount ?? data.base_amount ?? 0);
+      const shipping = Number(order.shipping ?? data.shipping ?? 0);
+      const discount = Number(order.discount ?? data.discount ?? 0);
+      const calculatedTotal = Math.max(0, base + shipping - discount);
+      const total = Number(order.total || data.total || calculatedTotal);
+      if (total <= 0) {
+        notify('Asigna un monto a la cotización antes de confirmar al cliente.', true);
+        return;
+      }
+
+      const customer = order.customer_name || data.customer_name || data.userEmail || 'Cliente';
+      const quoteNumber = getOrderLabel(order).toLowerCase();
+      const readyForPickup = (order.status || data.status) === 'completed';
+      const pickupLocation = String(settings.contactLocation || '').trim() || DEFAULT_SETTINGS.contactLocation;
+      const quoteMessage = readyForPickup
+        ? [
+            `Hola ${customer}, el pedido asociado a tu ${quoteNumber} está listo para retirar.`,
+            `Pieza: ${order.piece_type || data.piece_type || 'Personalizada'}`,
+            `Lugar de retiro: ${pickupLocation}`,
+            `Total acordado: $${total.toLocaleString('en-US')}`,
+            'Responde a este mensaje para coordinar el día y la hora del retiro.'
+          ].join('\n\n')
+        : [
+            `Hola ${customer}, el precio de tu ${quoteNumber} está listo:`,
+            `Pieza: ${order.piece_type || data.piece_type || 'Personalizada'}`,
+            order.measures || data.measures ? `Medidas: ${order.measures || data.measures}` : '',
+            order.material || data.material ? `Material: ${order.material || data.material}` : '',
+            order.description || data.description ? `Descripción: ${order.description || data.description}` : '',
+            '',
+            `Monto base: $${base.toLocaleString('en-US')}`,
+            shipping ? `Envío: $${shipping.toLocaleString('en-US')}` : '',
+            discount ? `Descuento: -$${discount.toLocaleString('en-US')}` : '',
+            `Total cotizado: $${total.toLocaleString('en-US')}`,
+            order.admin_notes || data.admin_notes ? `Notas: ${order.admin_notes || data.admin_notes}` : '',
+            '',
+            'Si acepta el precio, responda a este mensaje para coordinar el pedido.'
+          ].filter(Boolean).join('\n');
+      const subject = readyForPickup
+        ? `Pedido listo para retirar · ${getOrderLabel(order)}`
+        : `Cotización lista · ${getOrderLabel(order)}`;
+      const opened = phone
+        ? openWhatsAppChat(`https://wa.me/${phone}?text=${encodeURIComponent(quoteMessage)}`, popup)
+        : email
+          ? openCustomerEmail(email, subject, quoteMessage, popup)
+          : false;
+      if (!opened) {
+        if (popup && !popup.closed) popup.close();
+        notify(phone || email
+          ? 'El navegador bloqueó la ventana de contacto. Permite ventanas emergentes e inténtalo de nuevo.'
+          : 'La cotización no tiene un teléfono o correo válido para contactar al cliente.', true);
+      }
+      return;
+    }
+
     if (!phone) {
+      if (popup && !popup.closed) popup.close();
       notify('El cliente no tiene un número de teléfono válido.', true);
       return;
     }
@@ -473,6 +552,7 @@
       if (popup && !popup.closed) popup.close();
       return;
     }
+    const isQuote = Boolean(order.piece_type || order.data?.piece_type);
     const baseAmount = Number($('orderBaseAmount').value) || 0;
     const shipping = Number($('orderShipping').value) || 0;
     const discount = Number($('orderDiscount').value) || 0;
@@ -484,10 +564,11 @@
       $('orderDecisionError').classList.remove('hidden');
       return;
     }
+    const total = Math.max(0, baseAmount + shipping - discount);
     const values = status === 'approved'
-      ? { status, base_amount: baseAmount, shipping, discount, admin_notes: adminNotes, reject_reason: '' }
+      ? { status, base_amount: baseAmount, shipping, discount, total, admin_notes: adminNotes, reject_reason: '' }
       : status === 'rejected'
-        ? { status, base_amount: 0, shipping: 0, discount: 0, admin_notes: adminNotes, reject_reason: rejectReason }
+        ? { status, base_amount: 0, shipping: 0, discount: 0, total: 0, admin_notes: adminNotes, reject_reason: rejectReason }
         : { status, admin_notes: adminNotes };
     const data = { ...(order.data || {}), ...values };
     const expectedStatus = status === 'completed' ? 'approved' : 'pending';
@@ -515,14 +596,14 @@
     renderOrders();
     renderStats();
     $('orderDetailDialog').close();
-    const isQuote = Boolean(order.piece_type || order.data?.piece_type);
     const messages = {
       approved: isQuote ? 'Cotización aprobada.' : 'Pedido aprobado.',
       rejected: isQuote ? 'Cotización rechazada.' : 'Pedido rechazado.',
       completed: isQuote ? 'Cotización completada.' : 'Pedido completado.'
     };
     notify(messages[status]);
-    if (status === 'approved' || status === 'rejected') openOrderWhatsApp(order, status === 'approved', popup);
+    if (status === 'approved' && isQuote) confirmOrderToClient(order.id, popup);
+    else if (status === 'approved' || status === 'rejected') openOrderWhatsApp(order, status === 'approved', popup);
     else if (popup && !popup.closed) popup.close();
   }
 
@@ -701,7 +782,87 @@
     renderProducts();
   }
 
+  function clearProductImageItems() {
+    productImageItems.forEach(item => {
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    });
+    productImageItems = [];
+    primaryProductImageId = '';
+  }
+
+  function renderProductImagePreview() {
+    const imageUrl = $('image').value.trim();
+    const manualImage = imageUrl && !primaryProductImageId && !productImageItems.some(item => item.url === imageUrl)
+      ? [{ id: 'manual-url', url: imageUrl, name: 'Imagen desde URL', manual: true }]
+      : [];
+    const items = [...manualImage, ...productImageItems];
+
+    $('imagePreview').innerHTML = items.map(item => {
+      const isPrimary = item.manual || item.id === primaryProductImageId || (!primaryProductImageId && item.url === imageUrl);
+      const preview = item.previewUrl || item.url;
+      return `
+        <article class="image-preview-card">
+          <div class="image-preview-media">
+            ${preview ? `<img src="${escapeHtml(preview)}" alt="${escapeHtml(item.name)}">` : '<span class="image-preview-fallback">Vista previa no disponible</span>'}
+          </div>
+          <div class="image-preview-meta">
+            <small title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</small>
+            <span class="image-preview-badge">${isPrimary ? 'Portada' : item.file ? 'Nueva' : 'Guardada'}</span>
+          </div>
+          <div class="image-preview-actions">
+            ${!isPrimary ? `<button type="button" class="small-button" data-primary-product-image="${escapeHtml(item.id)}">Usar de portada</button>` : ''}
+            ${item.file ? `<button type="button" class="small-button danger" data-remove-product-image="${escapeHtml(item.id)}" aria-label="Quitar ${escapeHtml(item.name)}">Quitar</button>` : ''}
+          </div>
+        </article>`;
+    }).join('');
+
+    $('imagePreviewCount').textContent = items.length
+      ? `${items.length} ${items.length === 1 ? 'imagen lista' : 'imágenes listas'} para el producto.`
+      : 'Aún no hay imágenes seleccionadas.';
+  }
+
+  function addProductImageFiles(files) {
+    const invalidFiles = [];
+    Array.from(files).forEach(file => {
+      if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
+        invalidFiles.push(file.name);
+        return;
+      }
+      productImageItems.push({
+        id: `product-image-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        file,
+        url: '',
+        previewUrl: URL.createObjectURL(file),
+        name: file.name
+      });
+    });
+
+    if (!primaryProductImageId && !$('image').value.trim()) {
+      const firstNewImage = productImageItems.find(item => item.file);
+      if (firstNewImage) primaryProductImageId = firstNewImage.id;
+    }
+
+    if (invalidFiles.length) {
+      $('formError').textContent = `No se pudieron agregar: ${invalidFiles.join(', ')}. Usa imágenes válidas de hasta 10 MB.`;
+      $('formError').classList.remove('hidden');
+    } else {
+      $('formError').classList.add('hidden');
+    }
+    renderProductImagePreview();
+  }
+
   function fillForm(product = {}) {
+    clearProductImageItems();
+    const savedImages = Array.isArray(product.images) && product.images.length
+      ? product.images
+      : product.image ? [product.image] : [];
+    productImageItems = savedImages.map((url, index) => ({
+      id: `saved-product-image-${index}`,
+      file: null,
+      url,
+      previewUrl: url,
+      name: `Imagen ${index + 1}`
+    }));
     $('productId').value = product.id || '';
     $('title').value = product.title || '';
     $('category').value = product.category || '';
@@ -719,6 +880,7 @@
     $('tagFeatured').checked = (product.tags || []).includes('destacado');
     $('dialogTitle').textContent = product.id ? 'Editar producto' : 'Nuevo producto';
     $('formError').classList.add('hidden');
+    renderProductImagePreview();
   }
 
   function openProduct(product) {
@@ -755,24 +917,25 @@
     if ($('tagNew').checked) tags.push('nuevo');
     if ($('tagOffer').checked) tags.push('oferta');
     if ($('tagFeatured').checked) tags.push('destacado');
-    const image = $('image').value.trim();
-    const files = [...$('imageFiles').files];
-    const existingProduct = products.find(product => product.id === id);
-    const existingImages = existingProduct?.images?.length
-      ? existingProduct.images
-      : existingProduct?.image ? [existingProduct.image] : [];
+    const imageUrl = $('image').value.trim();
+    const files = productImageItems.filter(item => item.file);
     let uploadedImages = [];
     $('formError').classList.add('hidden');
     try {
-      uploadedImages = await uploadProductImages(id, files);
+      uploadedImages = await uploadProductImages(id, files.map(item => item.file));
     } catch (error) {
       $('formError').textContent = `No se pudo subir la imagen: ${translateError(error.message)}`;
       $('formError').classList.remove('hidden');
       return;
     }
-    const images = image
-      ? [image, ...existingImages.filter(url => url !== image), ...uploadedImages]
-      : [...existingImages, ...uploadedImages];
+    const uploadedUrls = new Map(files.map((item, index) => [item.id, uploadedImages[index]]));
+    const image = primaryProductImageId
+      ? uploadedUrls.get(primaryProductImageId) || productImageItems.find(item => item.id === primaryProductImageId)?.url || imageUrl
+      : imageUrl;
+    const images = [...new Set([
+      image,
+      ...productImageItems.map(item => item.file ? uploadedUrls.get(item.id) : item.url)
+    ].filter(Boolean))];
     const data = {
       id, title: $('title').value.trim(), category: $('category').value,
       price: Number($('price').value), oldPrice: $('oldPrice').value ? Number($('oldPrice').value) : null,
@@ -878,6 +1041,65 @@
   $('productForm').addEventListener('submit', saveProduct);
   $('cancelDialog').addEventListener('click', () => $('productDialog').close());
   $('closeDialog').addEventListener('click', () => $('productDialog').close());
+  $('image').addEventListener('input', () => {
+    primaryProductImageId = '';
+    renderProductImagePreview();
+  });
+  $('imageFiles').addEventListener('change', event => {
+    addProductImageFiles(event.target.files);
+    event.target.value = '';
+  });
+  $('imageDropzone').addEventListener('dragover', event => {
+    event.preventDefault();
+    $('imageDropzone').classList.add('is-dragging');
+  });
+  $('imageDropzone').addEventListener('dragleave', () => $('imageDropzone').classList.remove('is-dragging'));
+  $('imageDropzone').addEventListener('drop', event => {
+    event.preventDefault();
+    $('imageDropzone').classList.remove('is-dragging');
+    addProductImageFiles(event.dataTransfer.files);
+  });
+  $('imagePreview').addEventListener('click', event => {
+    const removeButton = event.target.closest('[data-remove-product-image]');
+    if (removeButton) {
+      const index = productImageItems.findIndex(item => item.id === removeButton.dataset.removeProductImage);
+      if (index < 0) return;
+      const [removed] = productImageItems.splice(index, 1);
+      if (removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+      if (primaryProductImageId === removed.id) {
+        primaryProductImageId = '';
+        const savedImage = productImageItems.find(item => !item.file);
+        $('image').value = savedImage ? savedImage.url : '';
+        if (!savedImage) {
+          const firstNewImage = productImageItems.find(item => item.file);
+          if (firstNewImage) primaryProductImageId = firstNewImage.id;
+        }
+      }
+      renderProductImagePreview();
+      return;
+    }
+
+    const primaryButton = event.target.closest('[data-primary-product-image]');
+    if (!primaryButton) return;
+    const item = productImageItems.find(image => image.id === primaryButton.dataset.primaryProductImage);
+    if (!item) return;
+    if (item.file) {
+      primaryProductImageId = item.id;
+      $('image').value = '';
+    } else {
+      primaryProductImageId = '';
+      $('image').value = item.url;
+    }
+    renderProductImagePreview();
+  });
+  $('imagePreview').addEventListener('error', event => {
+    if (!(event.target instanceof HTMLImageElement)) return;
+    const fallback = document.createElement('span');
+    fallback.className = 'image-preview-fallback';
+    fallback.textContent = 'Vista previa no compatible';
+    event.target.replaceWith(fallback);
+  }, true);
+  $('productDialog').addEventListener('close', clearProductImageItems);
   $('search').addEventListener('input', renderProducts);
   $('availabilityFilter').addEventListener('change', renderProducts);
   document.querySelectorAll('[data-tab]').forEach(button => {
@@ -979,18 +1201,28 @@
     if (!order) return;
     const previousStatus = order.status || order.data?.status || 'pending';
     const custom = Boolean(order.piece_type || order.data?.piece_type);
-    if (custom && select.value === 'approved' && Number(order.base_amount ?? order.data?.base_amount ?? 0) <= 0) {
+    const status = select.value;
+    if (custom && status === 'completed' && previousStatus !== 'approved') {
+      select.value = previousStatus;
+      notify('Aprueba la cotización antes de marcarla lista para retirar.', true);
+      return;
+    }
+    const baseAmount = Number(order.base_amount ?? order.data?.base_amount ?? 0);
+    const shipping = Number(order.shipping ?? order.data?.shipping ?? 0);
+    const discount = Number(order.discount ?? order.data?.discount ?? 0);
+    const quoteTotal = Math.max(0, baseAmount + shipping - discount);
+    if (custom && status === 'approved' && quoteTotal <= 0) {
       select.value = previousStatus;
       openOrderDetail(order.id);
       $('orderDecisionError').textContent = 'Asigna un monto antes de aprobar la cotización.';
       $('orderDecisionError').classList.remove('hidden');
       return;
     }
-    const status = select.value;
-    const data = { ...(order.data || {}), status };
+    const persistTotal = custom && ['approved', 'completed'].includes(status);
+    const data = { ...(order.data || {}), status, ...(persistTotal ? { total: quoteTotal } : {}) };
     const { data: updatedOrder, error } = await client
       .from('orders')
-      .update({ status, data })
+      .update({ status, ...(persistTotal ? { total: quoteTotal } : {}), data })
       .eq('id', order.id)
       .select('id')
       .maybeSingle();
@@ -1004,6 +1236,7 @@
     }
     order.status = status;
     order.data = data;
+    if (persistTotal) order.total = quoteTotal;
     renderOrders();
     renderStats();
     notify(`Estado ${custom ? 'de la cotización' : 'del pedido'} actualizado.`);

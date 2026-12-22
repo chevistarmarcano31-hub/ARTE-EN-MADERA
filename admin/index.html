@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=confirm-dialog1">
+  <link rel="stylesheet" href="admin.css?v=product-image-manager1">
   <link rel="icon" href="https://arte-en-madera.vercel.app/creaciones%20marcano/logo.png">
 </head>
 <body>
@@ -304,13 +304,20 @@
         <label>Precio anterior
           <input id="oldPrice" type="number" min="0" step="0.01">
         </label>
-        <label>Imagen principal (URL)
+        <label class="wide">Imagen principal (URL, opcional)
           <input id="image" type="url" placeholder="https://...">
+          <small class="field-help">Si la escribes, esta imagen será la portada. También puedes elegir una de las imágenes de abajo.</small>
         </label>
-        <label class="wide">Agregar imágenes desde el dispositivo
-          <input id="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple>
-          <small class="field-help">Puedes seleccionar varias imágenes. Máximo 10 MB por archivo.</small>
-        </label>
+        <div class="wide image-manager">
+          <label id="imageDropzone" class="image-dropzone" for="imageFiles">
+            <input id="imageFiles" class="image-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple>
+            <strong>Arrastra aquí las imágenes del producto</strong>
+            <span>o haz clic para elegir archivos</span>
+            <small>JPG, PNG, WebP o HEIC · Máximo 10 MB por imagen</small>
+          </label>
+          <div id="imagePreview" class="image-preview-grid" aria-live="polite"></div>
+          <p id="imagePreviewCount" class="field-help">Aún no hay imágenes seleccionadas.</p>
+        </div>
         <label class="wide">Descripción
           <textarea id="description" rows="3" maxlength="1000"></textarea>
         </label>
@@ -380,6 +387,6 @@
 
   <script src="supabase.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="admin.js?v=confirm-dialog1"></script>
+  <script src="admin.js?v=product-image-manager1"></script>
 </body>
 </html>
