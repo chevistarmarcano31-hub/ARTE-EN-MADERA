@@ -93,6 +93,14 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #d8a77a66; border
 dialog { width: min(680px, calc(100% - 24px)); max-height: 90dvh; overflow-y: auto; border: 0; border-radius: 16px; padding: 0; box-shadow: 0 20px 70px #24150d55; }
 dialog::backdrop { background: #24150d88; }
 .dialog-card { padding: 26px; }
+.confirm-dialog { width: min(440px, calc(100% - 24px)); max-height: unset; overflow: visible; background: var(--card); color: var(--md); }
+.confirm-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; gap: 14px; }
+.confirm-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #f6e2df; color: #a6342d; font-size: 1.45rem; font-weight: 800; }
+.confirm-copy h2 { margin: 3px 0 8px; font-size: 1.4rem; }
+.confirm-copy p { margin: 0; color: var(--mut); line-height: 1.55; }
+.confirm-actions { grid-column: 1 / -1; margin-top: 8px; }
+.confirm-actions .button { min-width: 120px; }
+.danger-button:hover { background: #8e2c26; }
 .icon-button { border: 0; background: transparent; color: #806f61; font-size: 1.8rem; cursor: pointer; }
 .form-grid { grid-template-columns: 1fr 1fr; margin-bottom: 18px; }
 .wide { grid-column: 1 / -1; }
@@ -180,6 +188,7 @@ dialog::backdrop { background: #24150d88; }
 :root[data-theme="dark"] .secondary,
 :root[data-theme="dark"] .section-order li,
 :root[data-theme="dark"] .order-detail-info { background: #352217; color: #f2e8dc; }
+:root[data-theme="dark"] .confirm-icon { background: #542722; color: #ffd4cc; }
 :root[data-theme="dark"] .tab.active { background: #c99b5b; color: #17120e; border-color: #c99b5b; }
 :root[data-theme="dark"] .preview-head h3,
 :root[data-theme="dark"] .order-detail-info strong,

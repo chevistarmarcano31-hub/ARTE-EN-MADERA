@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=4">
+  <link rel="stylesheet" href="admin.css?v=confirm-dialog1">
   <link rel="icon" href="https://arte-en-madera.vercel.app/creaciones%20marcano/logo.png">
 </head>
 <body>
@@ -364,8 +364,22 @@
     </form>
   </dialog>
 
+  <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMessage">
+    <div class="dialog-card confirm-card">
+      <span class="confirm-icon" aria-hidden="true">!</span>
+      <div class="confirm-copy">
+        <h2 id="confirmDialogTitle">Confirmar acción</h2>
+        <p id="confirmDialogMessage"></p>
+      </div>
+      <div class="dialog-actions confirm-actions">
+        <button id="confirmDialogCancel" class="button secondary" type="button">Cancelar</button>
+        <button id="confirmDialogAccept" class="button danger-button" type="button">Eliminar</button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="supabase.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="admin.js?v=whatsapp-routing1"></script>
+  <script src="admin.js?v=confirm-dialog1"></script>
 </body>
 </html>

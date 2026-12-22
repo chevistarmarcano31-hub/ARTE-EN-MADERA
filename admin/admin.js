@@ -200,6 +200,48 @@
     notify.timer = setTimeout(() => notice.classList.add('hidden'), 3500);
   }
 
+  function confirmAction({ title, message, acceptLabel = 'Eliminar' }) {
+    const dialog = $('confirmDialog');
+    const cancelButton = $('confirmDialogCancel');
+    const acceptButton = $('confirmDialogAccept');
+    $('confirmDialogTitle').textContent = title;
+    $('confirmDialogMessage').textContent = message;
+    acceptButton.textContent = acceptLabel;
+
+    return new Promise(resolve => {
+      let settled = false;
+      const cleanup = () => {
+        cancelButton.removeEventListener('click', cancel);
+        acceptButton.removeEventListener('click', accept);
+        dialog.removeEventListener('cancel', onCancel);
+        dialog.removeEventListener('click', onBackdrop);
+      };
+      const finish = confirmed => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (dialog.open) dialog.close();
+        resolve(confirmed);
+      };
+      const cancel = () => finish(false);
+      const accept = () => finish(true);
+      const onCancel = event => {
+        event.preventDefault();
+        finish(false);
+      };
+      const onBackdrop = event => {
+        if (event.target === dialog) finish(false);
+      };
+
+      cancelButton.addEventListener('click', cancel);
+      acceptButton.addEventListener('click', accept);
+      dialog.addEventListener('cancel', onCancel);
+      dialog.addEventListener('click', onBackdrop);
+      dialog.showModal();
+      cancelButton.focus();
+    });
+  }
+
   function renderStats() {
     $('totalCount').textContent = products.length;
     $('availableCount').textContent = products.filter(product => product.available !== false).length;
@@ -751,7 +793,13 @@
 
   async function deleteProduct(id) {
     const product = products.find(item => item.id === id);
-    if (!product || !window.confirm(`¿Eliminar "${product.title || 'este producto'}"?`)) return;
+    if (!product) return;
+    const confirmed = await confirmAction({
+      title: 'Eliminar producto',
+      message: `¿Seguro que deseas eliminar "${product.title || 'este producto'}"? Esta acción no se puede deshacer.`,
+      acceptLabel: 'Eliminar producto'
+    });
+    if (!confirmed) return;
     const { error } = await client.from('products').delete().eq('id', id);
     if (error) { notify(`No se pudo eliminar: ${translateError(error.message)}`, true); return; }
     await loadProducts();
@@ -978,10 +1026,17 @@
   $('completeOrderBtn').addEventListener('click', () => saveOrderDecision('completed'));
   $('adminReviews').addEventListener('click', async event => {
     const button = event.target.closest('[data-delete-review]');
-    if (!button || !window.confirm('¿Eliminar esta reseña?')) return;
-    const { error } = await client.from('reviews').delete().eq('id', button.dataset.deleteReview);
+    if (!button) return;
+    const reviewId = button.dataset.deleteReview;
+    const confirmed = await confirmAction({
+      title: 'Eliminar reseña',
+      message: '¿Seguro que deseas eliminar esta reseña? Esta acción no se puede deshacer.',
+      acceptLabel: 'Eliminar reseña'
+    });
+    if (!confirmed) return;
+    const { error } = await client.from('reviews').delete().eq('id', reviewId);
     if (error) { notify(`No se pudo eliminar: ${translateError(error.message)}`, true); return; }
-    reviews = reviews.filter(review => review.id !== button.dataset.deleteReview);
+    reviews = reviews.filter(review => review.id !== reviewId);
     renderReviews();
     renderStats();
     notify('Reseña eliminada.');

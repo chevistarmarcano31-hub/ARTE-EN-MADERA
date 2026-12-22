@@ -401,6 +401,7 @@ const SiteSettings = {
       if (navItem) navItem.dataset.siteHidden = hiddenSections.includes(sectionId) ? 'true' : 'false';
     });
     const hideRecent = hiddenSections.includes('recientes') ? 'true' : 'false';
+    ROOT.dataset.recentHistoryHidden = hideRecent;
     ['histBtn', 'histBtnM', 'udHistBtn'].forEach(id => {
       const control = $(id);
       if (!control) return;
@@ -764,6 +765,12 @@ const Favs = {
     SiteSettings.apply();
   }
 };
+
+function notifyFavoriteChange(added) {
+  UI.toast(added
+    ? 'Producto agregado a tus favoritos.'
+    : 'Producto eliminado de tus favoritos.');
+}
 
 /* ══════ Reseñas ══════ */
 const REVIEW_KEY = 'aem_reviews';
@@ -1226,18 +1233,43 @@ const Auth = {
       console.warn('⚠️ Supabase no configurado');
       return;
     }
+    const recoveryUrl = new URL(window.location.href);
+    const recoveryHash = new URLSearchParams(recoveryUrl.hash.slice(1));
+    const recoveryRequested = recoveryUrl.searchParams.get('recovery') === '1'
+      || recoveryHash.get('type') === 'recovery';
+    const recoveryFailed = ['error', 'error_code', 'error_description']
+      .some(key => recoveryUrl.searchParams.has(key) || recoveryHash.has(key));
+    let recoverySession = null;
     try {
-      const { data: { session } } = await SB.auth.getSession();
+      const { data: { session }, error } = await SB.auth.getSession();
+      if (error) throw error;
+      recoverySession = session;
       if (session) await this._applySession(session);
     } catch (e) {
       console.warn('Error al iniciar sesión:', translateError(e.message));
     }
-    SB.auth.onAuthStateChange(async (event, session) => {
-      if (session) await this._applySession(session);
-      else this._clear();
+    SB.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' && !recoveryFailed) Recover.openPasswordForm();
+      if (session) {
+        St.user = session.user;
+        St.profile = null;
+        St.isRoot = false;
+        setTimeout(() => {
+          this._applySession(session).then(() => {
+            updateAdminUI();
+            updateUserButton();
+          });
+        }, 0);
+      } else {
+        this._clear();
+      }
       updateAdminUI();
       updateUserButton();
     });
+    if (recoveryRequested) {
+      if (recoverySession && !recoveryFailed) Recover.openPasswordForm();
+      else Recover.showExpiredLink();
+    }
 
     const refreshAfterConfirmation = async () => {
       if (document.visibilityState !== 'visible') return;
@@ -1326,7 +1358,32 @@ const Auth = {
 
   async resetPassword(email) {
     if (!HAS_SB) return { error: 'Supabase no configurado' };
-    const { error } = await SB.auth.resetPasswordForEmail(email.trim().toLowerCase());
+    const redirectUrl = new URL(window.location.href);
+    redirectUrl.search = '';
+    redirectUrl.searchParams.set('recovery', '1');
+    redirectUrl.hash = '';
+    const { error } = await SB.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: redirectUrl.toString()
+    });
+    if (error) return { error: this._translate(error.message) };
+    return { ok: true };
+  },
+
+  async verifyRecoveryCode(email, token) {
+    if (!HAS_SB) return { error: 'Supabase no configurado' };
+    const { data, error } = await SB.auth.verifyOtp({
+      email: email.trim().toLowerCase(),
+      token,
+      type: 'recovery'
+    });
+    if (error) return { error: this._translate(error.message) };
+    if (!data.session) return { error: 'No se pudo verificar el código. Solicita uno nuevo.' };
+    return { ok: true };
+  },
+
+  async updatePassword(password) {
+    if (!HAS_SB) return { error: 'Supabase no configurado' };
+    const { error } = await SB.auth.updateUser({ password });
     if (error) return { error: this._translate(error.message) };
     return { ok: true };
   },
@@ -1337,6 +1394,10 @@ const Auth = {
     if (m.includes('email not confirmed')) return 'Debes confirmar tu correo primero';
     if (m.includes('user already registered')) return 'Ese correo ya está registrado';
     if (m.includes('password should be at least')) return 'La contraseña es muy corta (mín. 6)';
+    if (m.includes('same password')) return 'La nueva contraseña debe ser diferente a la anterior';
+    if (m.includes('token') && (m.includes('invalid') || m.includes('expired'))) {
+      return 'El código es incorrecto o venció. Revisa el correo o solicita uno nuevo.';
+    }
     if (m.includes('unable to validate email')) return 'Correo inválido';
     if (m.includes('rate limit')) return 'Demasiados intentos, espera un momento';
     if (m.includes('email address') && m.includes('invalid')) return 'Correo inválido';
@@ -1767,7 +1828,7 @@ const Detail = {
     $('detailFavBtn').addEventListener('click', () => {
       const now = Favs.toggle(p.id);
       if (now === null) return;
-      UI.toast(now ? '❤️ Agregado a favoritos' : '💔 Quitado de favoritos');
+      notifyFavoriteChange(now);
       renderFavs(); render(); renderRecent(); this.render();
     });
     $('detailRevBtn').addEventListener('click', () => {
@@ -2150,7 +2211,7 @@ D.grid.addEventListener('click', async e => {
       const now = Favs.toggle(id);
       if (now === null) return;
       b.classList.toggle('on', now);
-      UI.toast(now ? '❤️ Añadido' : '💔 Quitado');
+      notifyFavoriteChange(now);
       renderFavs(); renderRecent();
       return;
     }
@@ -2218,7 +2279,7 @@ if (recentGrid) {
         const now = Favs.toggle(id);
         if (now === null) return;
         b.classList.toggle('on', now);
-        UI.toast(now ? '❤️ Añadido' : '💔 Quitado');
+        notifyFavoriteChange(now);
         renderFavs(); render();
         return;
       }
@@ -2249,7 +2310,7 @@ if (favGrid) {
         const now = Favs.toggle(id);
         if (now === null) return;
         b.classList.toggle('on', now);
-        UI.toast(now ? '❤️ Añadido' : '💔 Quitado');
+        notifyFavoriteChange(now);
         renderFavs(); render(); renderRecent();
         return;
       }
@@ -2748,21 +2809,111 @@ $('closeLoginBtn').addEventListener('click', () => UI.mo(D.loginM, 0));
 D.loginM.addEventListener('click', e => { if (e.target === D.loginM) UI.mo(D.loginM, 0); });
 
 const Recover = {
-  data: { email: '', code: '', exp: 0 },
-  gen() { return String(Math.floor(100000 + Math.random() * 900000)); },
+  data: { email: '' },
+  passwordFormOpened: false,
   step(n) {
     $$('.rec').forEach(f => f.classList.toggle('active', f.id === 'recStep' + n));
     $('recTitle').textContent = ['Recuperar contraseña', 'Verificar código', 'Nueva contraseña'][n - 1];
     [1, 2, 3].forEach(i => $('recErr' + i)?.classList.remove('on'));
   },
   err(n, msg) { $('recErr' + n).textContent = msg; $('recErr' + n).classList.add('on'); },
-  async send(email) {
-    email = email.toLowerCase().trim();
-    if (!email) return this.err(1, 'Ingresa tu correo');
-    const r = await Auth.resetPassword(email);
-    if (r.error) return this.err(1, r.error);
-    UI.mo(D.recoverM, 0);
-    UI.toast('📧 Revisa tu correo para restablecer');
+  clearRecoveryUrl() {
+    const url = new URL(window.location.href);
+    ['recovery', 'error', 'error_code', 'error_description', 'type']
+      .forEach(key => url.searchParams.delete(key));
+    url.hash = '';
+    window.history.replaceState(null, '', url);
+  },
+  openPasswordForm() {
+    if (this.passwordFormOpened) return;
+    this.passwordFormOpened = true;
+    $('recStep3').reset();
+    this.step(3);
+    UI.mo(D.loginM, 0);
+    UI.mo(D.recoverM, 1);
+    this.clearRecoveryUrl();
+    setTimeout(() => $('recNewPass').focus(), 300);
+  },
+  showExpiredLink() {
+    this.passwordFormOpened = false;
+    this.step(1);
+    this.err(1, 'El enlace venció o ya fue utilizado. Solicita uno nuevo.');
+    UI.mo(D.loginM, 0);
+    UI.mo(D.recoverM, 1);
+    this.clearRecoveryUrl();
+  },
+  async send(email, sourceStep = 1) {
+    email = String(email || '').toLowerCase().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return this.err(sourceStep, 'Ingresa un correo electrónico válido.');
+    }
+    const button = $(sourceStep === 2 ? 'recResend' : 'recSendBtn');
+    const originalLabel = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando código...';
+    try {
+      const result = await Auth.resetPassword(email);
+      if (result.error) {
+        this.err(sourceStep, result.error);
+        return;
+      }
+      this.data.email = email;
+      $('recSentEmail').textContent = email;
+      $('recCode').value = '';
+      this.step(2);
+    } catch (error) {
+      this.err(sourceStep, translateError(error.message));
+    } finally {
+      button.disabled = false;
+      button.innerHTML = originalLabel;
+    }
+  },
+  async verifyCode() {
+    const token = $('recCode').value.trim();
+    if (!/^\d{6}$/.test(token)) return this.err(2, 'Ingresa el código de 6 dígitos.');
+    const button = $('recVerifyCodeBtn');
+    const originalLabel = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verificando...';
+    try {
+      const result = await Auth.verifyRecoveryCode(this.data.email, token);
+      if (result.error) {
+        this.err(2, result.error);
+        return;
+      }
+      this.openPasswordForm();
+    } catch (error) {
+      this.err(2, translateError(error.message));
+    } finally {
+      button.disabled = false;
+      button.innerHTML = originalLabel;
+    }
+  },
+  async updatePassword() {
+    const password = $('recNewPass').value;
+    const confirmation = $('recNewPass2').value;
+    if (password.length < 6) return this.err(3, 'La contraseña debe tener al menos 6 caracteres.');
+    if (password !== confirmation) return this.err(3, 'Las contraseñas no coinciden.');
+    const button = $('recSavePasswordBtn');
+    const originalLabel = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+    try {
+      const result = await Auth.updatePassword(password);
+      if (result.error) {
+        this.err(3, result.error);
+        return;
+      }
+      this.passwordFormOpened = false;
+      $('recStep3').reset();
+      UI.mo(D.recoverM, 0);
+      UI.toast('Contraseña actualizada correctamente.');
+    } catch (error) {
+      this.err(3, translateError(error.message));
+    } finally {
+      button.disabled = false;
+      button.innerHTML = originalLabel;
+    }
   }
 };
 
@@ -2775,6 +2926,30 @@ $('forgotBtn').addEventListener('click', () => {
 $('closeRecoverBtn').addEventListener('click', () => UI.mo(D.recoverM, 0));
 D.recoverM.addEventListener('click', e => { if (e.target === D.recoverM) UI.mo(D.recoverM, 0); });
 $('recStep1').addEventListener('submit', e => { e.preventDefault(); Recover.send($('recEmail').value); });
+$('recStep2').addEventListener('submit', e => { e.preventDefault(); Recover.verifyCode(); });
+$('recCode').addEventListener('input', () => {
+  $('recCode').value = $('recCode').value.replace(/\D/g, '').slice(0, 6);
+});
+$('recResend').addEventListener('click', () => Recover.send(Recover.data.email, 2));
+$('recChangeEmail').addEventListener('click', () => {
+  $('recEmail').value = Recover.data.email;
+  Recover.step(1);
+});
+$('recStep3').addEventListener('submit', e => {
+  e.preventDefault();
+  Recover.updatePassword();
+});
+$$('[data-password-toggle]').forEach(button => {
+  button.addEventListener('click', () => {
+    const input = $(button.dataset.passwordToggle);
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    button.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    button.setAttribute('aria-pressed', String(show));
+    button.querySelector('i').className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
+  });
+});
 
 const Profile = {
   open() {

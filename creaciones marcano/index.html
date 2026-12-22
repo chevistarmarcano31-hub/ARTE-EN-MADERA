@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 
-<link rel="stylesheet" href="style.css?v=hero-carousel1">
+<link rel="stylesheet" href="style.css?v=password-code1">
 <link rel="icon" href="logo.png">
 
 <script>
@@ -371,26 +371,43 @@
   <div class="mh"><h2 id="recTitle">Recuperar contraseña</h2><button class="x" id="closeRecoverBtn" type="button"><i class="fas fa-times"></i></button></div>
 
   <form id="recStep1" class="fm rec active">
-    <p class="rec-info"><i class="fas fa-info-circle"></i> Ingresa tu correo o teléfono y te enviaremos un código.</p>
-    <label>Correo o teléfono<input type="text" id="recEmail" required autocomplete="username" placeholder="Correo o teléfono"></label>
+    <p class="rec-info"><i class="fas fa-lock"></i> Te enviaremos un código de seguridad de 6 dígitos a tu correo.</p>
+    <label>Correo electrónico<input type="email" id="recEmail" required autocomplete="email" placeholder="nombre@correo.com"></label>
     <p class="er" id="recErr1"></p>
-    <button class="btn p full" type="submit">Enviar código</button>
+    <button class="btn p full" id="recSendBtn" type="submit">Enviar código</button>
   </form>
 
   <form id="recStep2" class="fm rec">
-    <p class="rec-info"><i class="fab fa-whatsapp"></i> Se abrió WhatsApp con tu código. Pídeselo a Enrique.</p>
-    <label>Código de verificación<input type="text" id="recCode" required maxlength="6" inputmode="numeric" placeholder="000000"></label>
+    <div class="rec-success-icon"><i class="fas fa-envelope-circle-check"></i></div>
+    <h3 class="rec-step-heading">Revisa tu correo</h3>
+    <p class="rec-info"><i class="fas fa-circle-info"></i> Enviamos un código de 6 dígitos a:</p>
+    <p class="rec-email-address"><i class="fas fa-envelope"></i><strong id="recSentEmail"></strong></p>
+    <label>Código de verificación
+      <input type="text" id="recCode" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000">
+    </label>
     <p class="er" id="recErr2"></p>
-    <button class="btn p full" type="submit">Verificar</button>
-    <button type="button" class="link-forgot" id="recResend">Reenviar código</button>
+    <button class="btn p full" id="recVerifyCodeBtn" type="submit">Verificar código</button>
+    <button class="btn c full" id="recResend" type="button">Reenviar código</button>
+    <p class="rec-help">Si no lo ves, revisa la carpeta de spam.</p>
+    <button class="link-forgot" id="recChangeEmail" type="button">Usar otro correo</button>
   </form>
 
   <form id="recStep3" class="fm rec">
-    <p class="rec-info"><i class="fas fa-check-circle"></i> ¡Código verificado! Crea tu nueva contraseña.</p>
-    <label>Nueva contraseña<input type="password" id="recNewPass" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></label>
-    <label>Confirmar contraseña<input type="password" id="recNewPass2" required minlength="6" autocomplete="new-password" placeholder="Repite la contraseña"></label>
+    <p class="rec-info"><i class="fas fa-check-circle"></i> Código verificado. Elige una contraseña nueva para tu cuenta.</p>
+    <label>Nueva contraseña
+      <span class="password-input-wrap">
+        <input type="password" id="recNewPass" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+        <button class="password-visibility" type="button" data-password-toggle="recNewPass" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>
+      </span>
+    </label>
+    <label>Confirmar contraseña
+      <span class="password-input-wrap">
+        <input type="password" id="recNewPass2" required minlength="6" autocomplete="new-password" placeholder="Repite la contraseña">
+        <button class="password-visibility" type="button" data-password-toggle="recNewPass2" aria-label="Mostrar contraseña" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>
+      </span>
+    </label>
     <p class="er" id="recErr3"></p>
-    <button class="btn p full" type="submit">Guardar contraseña</button>
+    <button class="btn p full" id="recSavePasswordBtn" type="submit">Guardar contraseña</button>
   </form>
 </div></div>
 
@@ -674,6 +691,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
 <script src="supabase-config.js" defer></script>
-<script src="index.js?v=whatsapp-routing1" defer></script>
+<script src="index.js?v=password-code1" defer></script>
 </body>
 </html>

@@ -35,6 +35,7 @@ input[type="file"]::file-selector-button:hover{filter:brightness(.92)}
 :focus-visible{outline:2px solid var(--g);outline-offset:2px}
 .wrap{width:min(var(--content-width,1180px),94%);margin:0 auto}
 [data-site-hidden="true"]{display:none!important}
+[data-recent-history-hidden="true"] .card-action.hist{display:none!important}
 .admin-preview-mode [data-site-setting]{outline:1px dashed var(--g);outline-offset:3px;cursor:pointer}
 .admin-preview-mode [data-site-setting]:hover{outline:2px solid var(--g);background:color-mix(in srgb,var(--g) 10%,transparent)}
 .skip{position:absolute;top:-100px;left:8px;padding:.8rem 1.2rem;background:var(--md);color:var(--c);text-decoration:none;border-radius:0 0 8px 8px;z-index:9999}
@@ -431,7 +432,16 @@ header{background:transparent;box-shadow:none;padding-top:0}
 .rec.active{display:flex}
 .rec-info{display:flex;gap:.6rem;padding:.9rem 1rem;background:color-mix(in srgb,var(--g) 12%,transparent);border-radius:12px;font-size:.85rem;color:var(--mut);line-height:1.4;margin:0 0 .5rem;font-family:var(--font-sans)}
 .rec-info i{color:var(--g);flex-shrink:0;margin-top:2px}
-#recCode{text-align:center;font-size:1.4rem!important;font-weight:700;letter-spacing:.4rem}
+.rec-success-icon{width:58px;height:58px;margin:.2rem auto .3rem;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--g) 16%,var(--card));color:var(--g);font-size:1.55rem}
+.rec-step-heading{margin:0;text-align:center;color:var(--md);font:600 1rem var(--font-sans)}
+.rec-email-address{display:flex;align-items:center;gap:.6rem;margin:0;padding:.8rem .9rem;border:1px solid var(--bd);border-radius:12px;background:var(--soft);color:var(--g);font-size:.9rem}
+.rec-email-address strong{min-width:0;overflow-wrap:anywhere;color:var(--md);font-weight:600}
+.rec-help{margin:0;color:var(--mut);font:400 .82rem/1.5 var(--font-sans)}
+.password-input-wrap{position:relative;display:block;width:100%}
+.password-input-wrap input{width:100%;padding-right:3rem}
+.password-visibility{position:absolute;top:50%;right:.4rem;display:grid;place-items:center;width:38px;height:38px;transform:translateY(-50%);border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}
+.password-visibility:hover{background:var(--soft);color:var(--g)}
+#recCode{text-align:center;font-size:1.4rem!important;font-weight:700;letter-spacing:.4rem;font-variant-numeric:tabular-nums}
 
 /* â•â•â•â•â•â•â• WHATSAPP MODAL â•â•â•â•â•â•â• */
 .wa-mb{padding-bottom:1.2rem}
