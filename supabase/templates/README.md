@@ -1,12 +1,10 @@
 # Plantillas de autenticación
 
-Supabase envía estos correos; las plantillas del repositorio no se aplican automáticamente.
+Para actualizar los correos, copia cada archivo en su plantilla correspondiente dentro del panel de Supabase:
 
-Para usar el código de seis dígitos con el diseño de la marca:
-
-1. En Supabase, abre **Authentication → Email Templates → Reset Password**.
-2. Usa el asunto `Código para cambiar tu contraseña | Arte en Madera`.
-3. Copia el contenido de [password-recovery.html](./password-recovery.html) en la plantilla.
+1. En Supabase, abre **Authentication → Email Templates → Reset Password**. Usa el asunto `Código para cambiar tu contraseña | Arte en Madera` y copia [password-recovery.html](./password-recovery.html).
+2. En **Authentication → Email Templates → Confirm signup**, usa el asunto `Confirme su correo electrónico | Arte en Madera` y copia [email-confirmation.html](./email-confirmation.html).
+3. Pulsa **Save** en cada plantilla.
 4. En **Authentication → URL Configuration → Redirect URLs**, permite `https://arte-en-madera.vercel.app/creaciones%20marcano/**`.
 
-La plantilla usa `{{ .Token }}`. El frontend verifica el código con el tipo `recovery`; conserva la URL permitida para enlaces de recuperación anteriores y como destino alternativo.
+La plantilla de recuperación usa `{{ .Token }}` y el frontend verifica ese código con el tipo `recovery`. La confirmación de cuenta usa `{{ .ConfirmationURL }}`. Los cambios de plantilla se guardan en el proyecto Supabase y no se publican con un push a GitHub o Vercel.
