@@ -659,6 +659,15 @@
 
   async function saveProduct(event) {
     event.preventDefault();
+    const height = $('height').value.trim();
+    const width = $('width').value.trim();
+    const length = $('length').value.trim();
+    if ([length, width, height].some(value => !value || !Number.isFinite(Number(value)) || Number(value) <= 0)) {
+      $('formError').textContent = 'Completa el largo, ancho y alto con medidas mayores que cero.';
+      $('formError').classList.remove('hidden');
+      $('length').focus();
+      return;
+    }
     const id = $('productId').value || `product-${Date.now()}`;
     const tags = [];
     if ($('tagNew').checked) tags.push('nuevo');
@@ -682,9 +691,6 @@
     const images = image
       ? [image, ...existingImages.filter(url => url !== image), ...uploadedImages]
       : [...existingImages, ...uploadedImages];
-    const height = $('height').value.trim();
-    const width = $('width').value.trim();
-    const length = $('length').value.trim();
     const extraMeasures = $('measures').value.trim();
     const dimensions = [length, width, height].filter(Boolean);
     const measures = dimensions.length

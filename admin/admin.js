@@ -1004,6 +1004,13 @@
   async function saveProduct(event) {
     event.preventDefault();
     if (isSavingProduct) return;
+    const measures = $('measures').value.trim();
+    if (!measures) {
+      $('formError').textContent = 'Completa las medidas del producto.';
+      $('formError').classList.remove('hidden');
+      $('measures').focus();
+      return;
+    }
     const id = $('productId').value || `product-${Date.now()}`;
     const tags = [];
     if ($('tagNew').checked) tags.push('nuevo');
@@ -1043,7 +1050,7 @@
         price: Number($('price').value), oldPrice: $('oldPrice').value ? Number($('oldPrice').value) : null,
         image: images[0] || '', images, tags, available: $('available').checked,
         description: $('description').value.trim(), material: $('material').value.trim(),
-        measures: $('measures').value.trim(), shipping: $('shipping').value.trim()
+        measures, shipping: $('shipping').value.trim()
       };
       const { error } = await client.from('products').upsert({ id, data }, { onConflict: 'id' });
       if (error) throw error;

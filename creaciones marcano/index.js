@@ -1008,6 +1008,12 @@ const CustomOrder = {
     const errorEl = $('orderError');
     const submitBtn = $('submitCustomOrderBtn');
     errorEl.textContent = '';
+    const measures = $('orderMeasures').value.trim();
+    if (!measures) {
+      errorEl.textContent = 'Completa las medidas aproximadas de la pieza.';
+      $('orderMeasures').focus();
+      return;
+    }
 
     try {
       this.validateFiles(files);
@@ -1023,7 +1029,7 @@ const CustomOrder = {
       customer_name: $('orderCustomerName').value.trim(),
       phone: $('orderPhone').value.trim(),
       piece_type: $('orderPieceType').value,
-      measures: `${$('orderMeasures').value.trim()} ${$('orderMeasureUnit').value === 'in' ? 'pulgadas' : 'cm'}`,
+      measures: `${measures} ${$('orderMeasureUnit').value === 'in' ? 'pulgadas' : 'cm'}`,
       material: $('orderMaterial').value.trim(),
       description: $('orderDescription').value.trim(),
       budget: $('orderBudget').value ? Number($('orderBudget').value) : null,
@@ -1172,8 +1178,10 @@ async function submitQuote(event) {
     const unitLabel = unit === 'in' ? 'pulgadas' : 'cm';
     const quantity = $('quoteLaserQuantity').value.trim();
     const notes = $('quoteLaserNotes').value.trim();
-    if (!type || (type === 'Otro' && !other) || !length || !width || !quantity || !notes) {
-      $('quoteFormError').textContent = 'Completa el tipo de grabado, largo, ancho, cantidad y detalles';
+    if (!type || (type === 'Otro' && !other) || !length || !width
+      || !Number.isFinite(Number(length)) || !Number.isFinite(Number(width))
+      || Number(length) <= 0 || Number(width) <= 0 || !quantity || !notes) {
+      $('quoteFormError').textContent = 'Completa el tipo de grabado, medidas mayores que cero, cantidad y detalles';
       return;
     }
     $('quoteQuantity').value = quantity;
@@ -1197,8 +1205,10 @@ async function submitQuote(event) {
     const unitLabel = unit === 'in' ? 'pulgadas' : 'cm';
     const finish = $('quoteFinish').value.trim();
     const notes = $('quoteNotes').value.trim();
-    if (!pieceType || !length || !width || !height || !finish || !notes) {
-      $('quoteFormError').textContent = 'Completa el tipo de pieza, largo, ancho, alto, materiales y detalles';
+    if (!pieceType || !length || !width || !height
+      || !Number.isFinite(Number(length)) || !Number.isFinite(Number(width)) || !Number.isFinite(Number(height))
+      || Number(length) <= 0 || Number(width) <= 0 || Number(height) <= 0 || !finish || !notes) {
+      $('quoteFormError').textContent = 'Completa el tipo de pieza y sus medidas mayores que cero, materiales y detalles';
       return;
     }
     quotePiece = pieceType;

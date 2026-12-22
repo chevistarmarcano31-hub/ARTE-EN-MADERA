@@ -524,9 +524,9 @@ Al confirmar la recepción de tu solicitud, el equipo de soporte te enviará un 
           </select>
         </label>
         <div class="quote-measures">
-          <label>Largo<input id="quoteLength" type="number" min="0" step="any" inputmode="decimal" required placeholder="Largo"></label>
-          <label>Ancho<input id="quoteWidth" type="number" min="0" step="any" inputmode="decimal" required placeholder="Ancho"></label>
-          <label>Alto<input id="quoteHeight" type="number" min="0" step="any" inputmode="decimal" required placeholder="Alto"></label>
+          <label>Largo *<input id="quoteLength" type="number" min="0.01" step="any" inputmode="decimal" required placeholder="Largo"></label>
+          <label>Ancho *<input id="quoteWidth" type="number" min="0.01" step="any" inputmode="decimal" required placeholder="Ancho"></label>
+          <label>Alto *<input id="quoteHeight" type="number" min="0.01" step="any" inputmode="decimal" required placeholder="Alto"></label>
         </div>
         <label>Materiales<input id="quoteFinish" maxlength="120" required placeholder="Ej: cedro, pino, barniz oscuro"></label>
         <label>Detalles<textarea id="quoteNotes" rows="3" maxlength="500" required placeholder="Describe el diseño, acabado, cantidad y fecha estimada"></textarea></label>
@@ -551,8 +551,8 @@ Al confirmar la recepción de tu solicitud, el equipo de soporte te enviará un 
           </select>
         </label>
         <div class="quote-measures">
-          <label>Largo<input id="quoteLaserLength" type="number" min="0" step="any" inputmode="decimal" placeholder="Largo" required></label>
-          <label>Ancho<input id="quoteLaserWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="Ancho" required></label>
+          <label>Largo *<input id="quoteLaserLength" type="number" min="0.01" step="any" inputmode="decimal" placeholder="Largo" required></label>
+          <label>Ancho *<input id="quoteLaserWidth" type="number" min="0.01" step="any" inputmode="decimal" placeholder="Ancho" required></label>
           <label>Cantidad<input id="quoteLaserQuantity" type="number" min="1" step="1" value="1" inputmode="numeric" required></label>
         </div>
         <label>Texto, diseño y detalles<textarea id="quoteLaserNotes" rows="4" maxlength="500" required placeholder="Escribe el texto, describe el diseño y el producto a grabar"></textarea></label>
@@ -756,6 +756,6 @@ Al confirmar la recepción de tu solicitud, el equipo de soporte te enviará un 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
 <script src="supabase-config.js" defer></script>
-<script src="index.js?v=onboarding6" defer></script>
+<script src="index.js?v=measurement-required1" defer></script>
 </body>
 </html>
