@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=product-image-manager1">
+  <link rel="stylesheet" href="admin.css?v=product-image-picker2">
   <link rel="icon" href="https://arte-en-madera.vercel.app/creaciones%20marcano/logo.png">
 </head>
 <body>
@@ -309,12 +309,13 @@
           <small class="field-help">Si la escribes, esta imagen será la portada. También puedes elegir una de las imágenes de abajo.</small>
         </label>
         <div class="wide image-manager">
-          <label id="imageDropzone" class="image-dropzone" for="imageFiles">
+          <div id="imageDropzone" class="image-dropzone" role="group" aria-label="Agregar imágenes del producto">
             <input id="imageFiles" class="image-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple>
             <strong>Arrastra aquí las imágenes del producto</strong>
-            <span>o haz clic para elegir archivos</span>
+            <span>o selecciónalas desde tu dispositivo</span>
+            <button id="chooseImageFiles" class="small-button" type="button">Elegir imágenes</button>
             <small>JPG, PNG, WebP o HEIC · Máximo 10 MB por imagen</small>
-          </label>
+          </div>
           <div id="imagePreview" class="image-preview-grid" aria-live="polite"></div>
           <p id="imagePreviewCount" class="field-help">Aún no hay imágenes seleccionadas.</p>
         </div>
@@ -387,6 +388,6 @@
 
   <script src="supabase.js"></script>
   <script src="supabase-config.js"></script>
-  <script src="admin.js?v=product-image-manager1"></script>
+  <script src="admin.js?v=product-image-picker2"></script>
 </body>
 </html>

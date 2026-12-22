@@ -1045,6 +1045,7 @@
     primaryProductImageId = '';
     renderProductImagePreview();
   });
+  $('chooseImageFiles').addEventListener('click', () => $('imageFiles').click());
   $('imageFiles').addEventListener('change', event => {
     addProductImageFiles(event.target.files);
     event.target.value = '';

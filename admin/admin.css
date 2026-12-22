@@ -52,12 +52,13 @@ input[type="file"]::file-selector-button { margin-right: 12px; border: 0; border
 input[type="file"]::file-selector-button:hover { filter: brightness(.92); }
 :root[data-theme="dark"] input[type="file"]::file-selector-button { color: #17120e; }
 .image-manager { display: grid; gap: 10px; }
-.image-dropzone { position: relative; display: grid; justify-items: center; gap: 4px; min-height: 132px; padding: 22px; border: 2px dashed var(--bd); border-radius: 14px; background: var(--soft); color: var(--mut); text-align: center; cursor: pointer; transition: border-color .2s, background .2s; }
+.image-dropzone { display: grid; justify-items: center; gap: 7px; min-height: 132px; padding: 22px; border: 2px dashed var(--bd); border-radius: 14px; background: var(--soft); color: var(--mut); text-align: center; transition: border-color .2s, background .2s; }
 .image-dropzone:hover, .image-dropzone.is-dragging { border-color: var(--g); background: color-mix(in srgb, var(--g) 10%, var(--soft)); }
-.image-dropzone:focus-within { outline: 3px solid #d8a77a66; outline-offset: 2px; }
 .image-dropzone strong { color: var(--m); }
 .image-dropzone small { color: var(--hint); font-size: .78rem; font-weight: 500; }
-.image-file-input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.image-dropzone .small-button { background: var(--card); }
+.image-dropzone .small-button:focus-visible { outline: 3px solid #d8a77a66; outline-offset: 2px; }
+.image-file-input { display: none; }
 .image-preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .image-preview-card { min-width: 0; padding: 8px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); }
 .image-preview-media { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: var(--soft); }
