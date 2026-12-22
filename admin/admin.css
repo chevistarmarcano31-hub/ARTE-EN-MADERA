@@ -230,6 +230,31 @@ dialog::backdrop { background: #24150d88; }
 :root[data-theme="dark"] .settings-form legend { color: #d4a86a; }
 :root[data-theme="dark"] .message { background: #29472d; color: #d8efd8; }
 :root[data-theme="dark"] .message.error { background: #542722; color: #ffd4cc; }
+.product-form { color: var(--md); }
+.product-form [hidden] { display: none !important; }
+.product-form .section-head { margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--bd); }
+.product-form .form-grid label { gap: 8px; color: var(--md); font-size: .9rem; }
+.product-form .form-grid input,
+.product-form .form-grid select,
+.product-form .form-grid textarea { min-height: 50px; padding: 14px 16px; border: 1.5px solid var(--bd); border-radius: 12px; background: var(--c); color: var(--md); }
+.product-form .form-grid textarea { min-height: 100px; resize: vertical; }
+.product-form .image-dropzone { border-color: var(--bd); background: var(--soft); }
+.product-form .checks { padding: 14px; border: 1px solid var(--bd); border-radius: 12px; background: var(--soft); }
+.product-form .dialog-actions { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--bd); }
+.product-form .dimensions-panel { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--bd); border-radius: 14px; background: var(--soft); }
+.product-form .dimension-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.product-form .combo-add-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: 14px; }
+.product-form .combo-check { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 14px 16px; border: 1px solid var(--bd); border-radius: 12px; background: var(--soft); cursor: pointer; }
+.product-form .combo-check input { flex: 0 0 auto; width: 18px; min-height: 18px; margin: 0; accent-color: var(--g); }
+.product-form .combo-check span { font-weight: 700; }
+.product-form .combo-builder { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--bd); border-radius: 14px; background: var(--soft); }
+.product-form .combo-products-panel { display: grid; gap: 12px; }
+.product-form .combo-add-row { grid-template-columns: minmax(0, 1fr) 130px auto; align-items: end; }
+.product-form .combo-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--bd); border-radius: 10px; background: var(--c); }
+.product-form .combo-items-list { display: grid; gap: 8px; }
+:root[data-theme="dark"] .product-form .dimensions-panel,
+:root[data-theme="dark"] .product-form .combo-check { border-color: #3a2c22; background: #17120e; }
+.order-combo-contents { display: block; margin-top: 4px; color: var(--muted); font-size: .85em; }
 @media (max-width: 1050px) {
   .editor-workspace { grid-template-columns: 1fr; }
   .hero-media-url-row { align-items: stretch; flex-direction: column; }
@@ -254,6 +279,9 @@ dialog::backdrop { background: #24150d88; }
   .product-row img { width: 52px; height: 52px; }
   .row-actions { grid-column: 1 / -1; flex-wrap: wrap; }
   .form-grid { grid-template-columns: 1fr; }
+  .product-form .dimension-fields { gap: 8px; }
+  .product-form .dimensions-panel { padding: 12px; }
+  .product-form .combo-add-row { grid-template-columns: 1fr; }
   .wide { grid-column: auto; }
   .settings-form fieldset { grid-template-columns: 1fr; padding: 14px; }
   .settings-form .wide { grid-column: auto; }

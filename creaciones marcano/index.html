@@ -161,9 +161,11 @@
 
       <li class="desk-hide"><button id="favBtnM" class="st" type="button"><i class="fas fa-heart"></i> Favoritos <span class="cnt2" id="favCountM">0</span></button></li>
       <li class="desk-hide"><button id="histBtnM" class="st" type="button"><i class="fas fa-clock-rotate-left"></i> Vistos recientemente <span class="cnt2" id="histCountM">0</span></button></li>
+      <li class="desk-hide"><button id="themeBtnM" class="st" type="button" aria-label="Cambiar tema"><i class="fas fa-moon"></i> Cambiar tema</button></li>
 
       <li class="sp desk-hide"></li>
       <li class="desk-hide"><button id="cartBtnM" class="st" type="button"><i class="fas fa-shopping-cart"></i> Carrito <span class="cnt2" id="cartCountM">0</span></button></li>
+      <li class="desk-hide"><button id="startTourBtnM" class="st" type="button"><i class="fas fa-circle-question"></i> Tutorial para móvil</button></li>
       <li><button id="ordersBtnM" class="st" type="button"><i class="fas fa-receipt"></i> Mis pedidos</button></li>
       <li class="sp"></li>
       <li class="soc">
@@ -283,12 +285,47 @@
       <input type="file" id="pImages" accept="image/*" multiple hidden>
       <div id="imagePreview" class="pv"></div>
     </label>
-    <div class="rw">
-      <label>Material<input id="pMat" maxlength="80" placeholder="Ej: Pino"></label>
-      <label>Medidas<input id="pMed" maxlength="80" placeholder="Ej: 200x60"></label>
+    <div class="dimensions-panel">
+      <label>Unidad de medida *<select id="pUnit" required>
+        <option value="cm">Centímetros (cm)</option>
+        <option value="mm">Milímetros (mm)</option>
+        <option value="in">Pulgadas (in)</option>
+      </select></label>
+      <div class="rw dimension-fields">
+        <label>Largo *<input id="pLength" type="number" min="0.01" step="0.01" required></label>
+        <label>Ancho *<input id="pWidth" type="number" min="0.01" step="0.01" required></label>
+        <label id="pHeightField">Alto *<input id="pHeight" type="number" min="0.01" step="0.01" required></label>
+        <label id="pQuantityField" hidden>Cantidad *<input id="pQuantity" type="number" min="1" step="1" disabled></label>
+      </div>
+      <small id="pQuantityHelp" class="hnt" hidden>Unidades incluidas en este producto o combo.</small>
+    </div>
+    <input id="pLegacyMeasures" type="hidden">
+    <label>Materiales<input id="pMat" maxlength="120" placeholder="Ej: cedro, pino, barniz oscuro"></label>
+    <label>Detalles<textarea id="pDesc" rows="3" maxlength="1000" placeholder="Describe el diseño, acabado, cantidad y fecha estimada"></textarea></label>
+    <label class="combo-check"><input id="isCombo" type="checkbox"><span>Crear este producto como combo</span></label>
+    <div id="comboBuilder" class="combo-builder" hidden>
+      <label>Cómo crear el combo<select id="comboMode" disabled>
+        <option value="products">Combinar productos existentes</option>
+        <option value="manual">Agregar componentes manualmente</option>
+      </select></label>
+      <div id="comboProductsPanel" class="combo-products-panel" hidden>
+        <div class="rw combo-add-row">
+          <label>Producto<select id="comboProductSelect" disabled><option value="">Selecciona un producto</option></select></label>
+          <label>Cantidad<input id="comboItemQuantity" type="number" min="1" step="1" value="1" disabled></label>
+          <button id="addComboItem" class="btn c" type="button" disabled>Agregar</button>
+        </div>
+      </div>
+      <div id="comboManualPanel" class="combo-manual-panel" hidden>
+        <div class="rw combo-add-row">
+          <label>Artículo<input id="manualComboItemName" maxlength="80" disabled></label>
+          <label>Cantidad<input id="manualComboItemQuantity" type="number" min="1" step="1" value="1" disabled></label>
+          <button id="addManualComboItem" class="btn c" type="button" disabled>Agregar</button>
+        </div>
+      </div>
+      <div id="comboItemsList" class="combo-items-list" aria-live="polite"></div>
+      <small class="hnt">El precio indicado arriba será el precio total del combo.</small>
     </div>
     <label>Envío<input id="pShip" maxlength="120" placeholder="Ej: Envío gratis a todo el país"></label>
-    <label>Descripción<textarea id="pDesc" rows="3" maxlength="500"></textarea></label>
     <div class="a2">
       <button type="button" id="cancelProductBtn" class="btn c">Cancelar</button>
       <button type="submit" class="btn p">Guardar</button>

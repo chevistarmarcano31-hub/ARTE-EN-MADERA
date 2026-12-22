@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=orders-refresh1">
+  <link rel="stylesheet" href="admin.css?v=product-form1">
   <link rel="icon" href="https://arte-en-madera.vercel.app/creaciones%20marcano/logo.png">
 </head>
 <body>
@@ -290,7 +290,7 @@
   </main>
 
   <dialog id="productDialog">
-    <form id="productForm" class="dialog-card">
+    <form id="productForm" class="dialog-card product-form">
       <div class="section-head">
         <h2 id="dialogTitle">Nuevo producto</h2>
         <button id="closeDialog" class="icon-button" type="button" aria-label="Cerrar">×</button>
@@ -333,18 +333,78 @@
           <p id="imageUploadStatus" class="field-help" role="status" aria-live="polite">Las imágenes nuevas se subirán al guardar el producto.</p>
           <progress id="imageUploadProgress" class="image-upload-progress hidden" max="100" value="0" aria-label="Progreso de carga de imágenes"></progress>
         </div>
-        <label class="wide">Descripción
-          <textarea id="description" rows="3" maxlength="1000"></textarea>
+        <div class="wide dimensions-panel">
+          <label>Unidad de medida *
+            <select id="unit" required>
+              <option value="cm">Centímetros (cm)</option>
+              <option value="mm">Milímetros (mm)</option>
+              <option value="in">Pulgadas (in)</option>
+            </select>
+          </label>
+          <div class="dimension-fields">
+            <label>Largo *
+              <input id="length" type="number" min="0.01" step="0.01" required>
+            </label>
+            <label>Ancho *
+              <input id="width" type="number" min="0.01" step="0.01" required>
+            </label>
+            <label id="heightField">Alto *
+              <input id="height" type="number" min="0.01" step="0.01" required>
+            </label>
+            <label id="quantityField" hidden>Cantidad *
+              <input id="quantity" type="number" min="1" step="1" disabled>
+            </label>
+          </div>
+          <small id="quantityHelp" class="field-help" hidden>Unidades incluidas en este producto o combo.</small>
+        </div>
+        <input id="legacyMeasures" type="hidden">
+        <label class="wide">Materiales
+          <input id="material" maxlength="120" placeholder="Ej: cedro, pino, barniz oscuro">
         </label>
-        <label>Material
-          <input id="material" maxlength="80">
-        </label>
-        <label>Medidas *
-          <input id="measures" maxlength="120" required>
+        <label class="wide">Detalles
+          <textarea id="description" rows="3" maxlength="1000" placeholder="Describe el diseño, acabado, cantidad y fecha estimada"></textarea>
         </label>
         <label>Envío
           <input id="shipping" maxlength="120">
         </label>
+        <label class="wide combo-check">
+          <input id="isCombo" type="checkbox">
+          <span>Crear este producto como combo</span>
+        </label>
+        <div id="comboBuilder" class="wide combo-builder" hidden>
+          <label>Cómo crear el combo
+            <select id="comboMode" disabled>
+              <option value="products">Combinar productos existentes</option>
+              <option value="manual">Agregar componentes manualmente</option>
+            </select>
+          </label>
+          <div id="comboProductsPanel" class="combo-products-panel" hidden>
+            <div class="combo-add-row">
+              <label>Producto
+                <select id="comboProductSelect" disabled>
+                  <option value="">Selecciona un producto</option>
+                </select>
+              </label>
+              <label>Cantidad
+                <input id="comboItemQuantity" type="number" min="1" step="1" value="1" disabled>
+              </label>
+              <button id="addComboItem" class="small-button" type="button" disabled>Agregar</button>
+            </div>
+          </div>
+          <div id="comboManualPanel" class="combo-manual-panel" hidden>
+            <div class="combo-add-row">
+              <label>Artículo
+                <input id="manualComboItemName" maxlength="80" disabled>
+              </label>
+              <label>Cantidad
+                <input id="manualComboItemQuantity" type="number" min="1" step="1" value="1" disabled>
+              </label>
+              <button id="addManualComboItem" class="small-button" type="button" disabled>Agregar</button>
+            </div>
+          </div>
+          <div id="comboItemsList" class="combo-items-list" aria-live="polite"></div>
+          <small class="field-help">El precio indicado arriba será el precio total del combo.</small>
+        </div>
       </div>
       <div class="checks">
         <label><input id="available" type="checkbox" checked> Disponible</label>

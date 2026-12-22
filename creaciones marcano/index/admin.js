@@ -11,6 +11,7 @@
   let reviews = [];
   let users = [];
   let settings = {};
+  let productComboItems = [];
   let previewSelectMode = false;
   let orderChannel = null;
   const THEME_KEY = 'admin-theme';
@@ -195,7 +196,9 @@
       const data = order.data || {};
       const custom = Boolean(order.piece_type || data.piece_type);
       const items = (data.items || []).map(item =>
-        `<p>${escapeHtml(item.title)} × ${Number(item.quantity) || 1} · $${Number(item.price || 0).toLocaleString('en-US')}</p>`
+        `<p>${escapeHtml(item.title)} × ${Number(item.quantity) || 1} · $${Number(item.price || 0).toLocaleString('en-US')}${item.isCombo && item.comboItems?.length
+          ? `<small class="order-combo-contents">Incluye: ${item.comboItems.map(component => `${escapeHtml(component.title)} × ${Number(component.quantity) || 1}`).join(', ')}</small>`
+          : ''}</p>`
       ).join('');
       const total = custom
         ? Number(order.total || data.total || 0)
@@ -342,7 +345,9 @@
       const product = products.find(value => String(value.id) === String(item.id)) || item;
       const dimensions = [product.length, product.width, product.height]
         .some(value => value != null && value !== '')
-        ? `Medidas: Largo ${product.length ?? '-'} cm · Ancho ${product.width ?? '-'} cm · Alto ${product.height ?? '-'} cm`
+        ? product.category === 'grabados-laser'
+          ? `Medidas: Largo ${product.length ?? '-'} ${product.unit || 'cm'} · Ancho ${product.width ?? '-'} ${product.unit || 'cm'} · Cantidad: ${product.quantity ?? '-'}`
+          : `Medidas: Largo ${product.length ?? '-'} ${product.unit || 'cm'} · Ancho ${product.width ?? '-'} ${product.unit || 'cm'} · Alto ${product.height ?? '-'} ${product.unit || 'cm'}`
         : product.measures ? `Medidas: ${product.measures}` : '';
       const details = [
         product.category ? `Categoría: ${String(product.category).charAt(0).toUpperCase()}${String(product.category).slice(1)}` : '',
@@ -606,6 +611,106 @@
     renderProducts();
   }
 
+  function renderComboItems() {
+    $('comboItemsList').innerHTML = productComboItems.length
+      ? productComboItems.map(item => `<div class="combo-item">
+          <span>${escapeHtml(item.title)} × ${item.quantity}</span>
+          <button class="small-button danger" type="button" data-remove-combo-item="${escapeHtml(item.productId)}" aria-label="Quitar ${escapeHtml(item.title)}">Quitar</button>
+        </div>`).join('')
+      : '<p class="field-help">Agrega componentes para formar el combo.</p>';
+  }
+
+  function refreshComboProductOptions() {
+    const select = $('comboProductSelect');
+    const selected = select.value;
+    const availableProducts = products.filter(product =>
+      !product.isCombo && String(product.id) !== String($('productId').value)
+    );
+    select.innerHTML = '<option value="">Selecciona un producto</option>' + availableProducts.map(product =>
+      `<option value="${escapeHtml(product.id)}">${escapeHtml(product.title || 'Producto sin nombre')}</option>`
+    ).join('');
+    if (availableProducts.some(product => String(product.id) === selected)) select.value = selected;
+  }
+
+  function updateProductFormMode() {
+    const isLaser = $('category').value === 'grabados-laser';
+    $('heightField').hidden = isLaser;
+    $('height').disabled = isLaser;
+    $('height').required = !isLaser;
+    $('quantityField').hidden = !isLaser;
+    $('quantity').disabled = !isLaser;
+    $('quantity').required = isLaser;
+    $('quantityHelp').hidden = !isLaser;
+
+    const isCombo = $('isCombo').checked;
+    $('comboBuilder').hidden = !isCombo;
+    $('comboMode').disabled = !isCombo;
+    const usesProducts = isCombo && $('comboMode').value === 'products';
+    const usesManual = isCombo && $('comboMode').value === 'manual';
+    $('comboProductsPanel').hidden = !usesProducts;
+    ['comboProductSelect', 'comboItemQuantity', 'addComboItem'].forEach(id => {
+      $(id).disabled = !usesProducts;
+    });
+    $('comboManualPanel').hidden = !usesManual;
+    ['manualComboItemName', 'manualComboItemQuantity', 'addManualComboItem'].forEach(id => {
+      $(id).disabled = !usesManual;
+    });
+    $('comboItemsList').hidden = !isCombo;
+    if (usesProducts) refreshComboProductOptions();
+    renderComboItems();
+  }
+
+  function changeComboMode() {
+    const useManualItems = $('comboMode').value === 'manual';
+    productComboItems = productComboItems.filter(item => Boolean(item.isManual) === useManualItems);
+    updateProductFormMode();
+  }
+
+  function addComboProduct() {
+    const productId = $('comboProductSelect').value;
+    const quantity = Number($('comboItemQuantity').value);
+    const product = products.find(item => String(item.id) === String(productId));
+    if (!product || !Number.isInteger(quantity) || quantity < 1) {
+      $('formError').textContent = 'Selecciona un producto y una cantidad válida.';
+      $('formError').classList.remove('hidden');
+      return;
+    }
+    const existing = productComboItems.find(item => String(item.productId) === String(product.id));
+    if (existing) existing.quantity += quantity;
+    else productComboItems.push({
+      productId: product.id,
+      title: product.title || 'Producto',
+      quantity,
+      unitPrice: Number(product.price) || 0,
+      image: product.image || product.images?.[0] || ''
+    });
+    $('comboItemQuantity').value = '1';
+    $('formError').classList.add('hidden');
+    renderComboItems();
+  }
+
+  function addManualComboProduct() {
+    const title = $('manualComboItemName').value.trim();
+    const quantity = Number($('manualComboItemQuantity').value);
+    if (!title || !Number.isInteger(quantity) || quantity < 1) {
+      $('formError').textContent = 'Escribe el nombre del componente y una cantidad válida.';
+      $('formError').classList.remove('hidden');
+      return;
+    }
+    productComboItems.push({
+      productId: `manual-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      title,
+      quantity,
+      unitPrice: 0,
+      image: '',
+      isManual: true
+    });
+    $('manualComboItemName').value = '';
+    $('manualComboItemQuantity').value = '1';
+    $('formError').classList.add('hidden');
+    renderComboItems();
+  }
+
   function fillForm(product = {}) {
     $('productId').value = product.id || '';
     $('title').value = product.title || '';
@@ -619,15 +724,22 @@
     $('height').value = product.height ?? '';
     $('width').value = product.width ?? '';
     $('length').value = product.length ?? '';
-    $('measures').value = product.extraMeasures
+    $('unit').value = product.unit || 'cm';
+    $('quantity').value = product.quantity ?? '';
+    $('extraMeasures').value = product.extraMeasures
       || (product.height == null && product.width == null && product.length == null ? product.measures || '' : '');
     $('shipping').value = product.shipping || '';
+    $('isCombo').checked = Boolean(product.isCombo);
+    $('comboMode').value = product.comboMode || 'products';
+    productComboItems = Array.isArray(product.comboItems) ? product.comboItems.map(item => ({ ...item })) : [];
     $('available').checked = product.available !== false;
     $('tagNew').checked = (product.tags || []).includes('nuevo');
     $('tagOffer').checked = (product.tags || []).includes('oferta');
     $('tagFeatured').checked = (product.tags || []).includes('destacado');
     $('dialogTitle').textContent = product.id ? 'Editar producto' : 'Nuevo producto';
     $('formError').classList.add('hidden');
+    refreshComboProductOptions();
+    updateProductFormMode();
   }
 
   function openProduct(product) {
@@ -659,13 +771,28 @@
 
   async function saveProduct(event) {
     event.preventDefault();
-    const height = $('height').value.trim();
-    const width = $('width').value.trim();
-    const length = $('length').value.trim();
-    if ([length, width, height].some(value => !value || !Number.isFinite(Number(value)) || Number(value) <= 0)) {
-      $('formError').textContent = 'Completa el largo, ancho y alto con medidas mayores que cero.';
+    const category = $('category').value;
+    const isLaser = category === 'grabados-laser';
+    const isCombo = $('isCombo').checked;
+    const comboMode = $('comboMode').value;
+    const length = Number($('length').value);
+    const width = Number($('width').value);
+    const height = isLaser ? null : Number($('height').value);
+    const quantity = isLaser ? Number($('quantity').value) : null;
+    const unit = $('unit').value;
+    if (!Number.isFinite(length) || length <= 0
+      || !Number.isFinite(width) || width <= 0
+      || (isLaser ? !Number.isInteger(quantity) || quantity < 1 : !Number.isFinite(height) || height <= 0)) {
+      $('formError').textContent = isLaser
+        ? 'Completa largo y ancho con medidas mayores que cero y una cantidad entera mayor que cero.'
+        : 'Completa largo, ancho y alto con medidas mayores que cero.';
       $('formError').classList.remove('hidden');
       $('length').focus();
+      return;
+    }
+    if (isCombo && !productComboItems.length) {
+      $('formError').textContent = 'Agrega al menos un componente al combo.';
+      $('formError').classList.remove('hidden');
       return;
     }
     const id = $('productId').value || `product-${Date.now()}`;
@@ -691,21 +818,23 @@
     const images = image
       ? [image, ...existingImages.filter(url => url !== image), ...uploadedImages]
       : [...existingImages, ...uploadedImages];
-    const extraMeasures = $('measures').value.trim();
-    const dimensions = [length, width, height].filter(Boolean);
-    const measures = dimensions.length
-      ? `Largo: ${length || '-'} cm · Ancho: ${width || '-'} cm · Alto: ${height || '-'} cm${extraMeasures ? ` · ${extraMeasures}` : ''}`
-      : extraMeasures;
+    const extraMeasures = $('extraMeasures').value.trim();
+    const dimensions = isLaser
+      ? `Largo: ${length} ${unit} · Ancho: ${width} ${unit} · Cantidad: ${quantity}`
+      : `Largo: ${length} ${unit} · Ancho: ${width} ${unit} · Alto: ${height} ${unit}`;
+    const measures = extraMeasures ? `${dimensions} · ${extraMeasures}` : dimensions;
     const data = {
-      id, title: $('title').value.trim(), category: $('category').value,
+      id, title: $('title').value.trim(), category,
       price: Number($('price').value), oldPrice: $('oldPrice').value ? Number($('oldPrice').value) : null,
       image: images[0] || '', images, tags, available: $('available').checked,
       description: $('description').value.trim(), material: $('material').value.trim(),
-      height: height ? Number(height) : null,
-      width: width ? Number(width) : null,
-      length: length ? Number(length) : null,
+      height, width, length, unit, quantity,
       extraMeasures,
-      measures, shipping: $('shipping').value.trim()
+      measures,
+      isCombo,
+      comboMode: isCombo ? comboMode : '',
+      comboItems: isCombo ? productComboItems.map(item => ({ ...item })) : [],
+      shipping: $('shipping').value.trim()
     };
     const { error } = await client.from('products').upsert({ id, data }, { onConflict: 'id' });
     if (error) {
@@ -811,6 +940,17 @@
   $('deniedLogout').addEventListener('click', () => client.auth.signOut());
   $('newProduct').addEventListener('click', () => openProduct());
   $('productForm').addEventListener('submit', saveProduct);
+  $('category').addEventListener('change', updateProductFormMode);
+  $('isCombo').addEventListener('change', updateProductFormMode);
+  $('comboMode').addEventListener('change', changeComboMode);
+  $('addComboItem').addEventListener('click', addComboProduct);
+  $('addManualComboItem').addEventListener('click', addManualComboProduct);
+  $('comboItemsList').addEventListener('click', event => {
+    const button = event.target.closest('[data-remove-combo-item]');
+    if (!button) return;
+    productComboItems = productComboItems.filter(item => String(item.productId) !== button.dataset.removeComboItem);
+    renderComboItems();
+  });
   $('cancelDialog').addEventListener('click', () => $('productDialog').close());
   $('closeDialog').addEventListener('click', () => $('productDialog').close());
   $('search').addEventListener('input', renderProducts);
