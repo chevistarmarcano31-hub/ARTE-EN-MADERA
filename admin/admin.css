@@ -53,8 +53,12 @@ input[type="file"]::file-selector-button:hover { filter: brightness(.92); }
 :root[data-theme="dark"] input[type="file"]::file-selector-button { color: #17120e; }
 .password-input-wrap { position: relative; display: block; width: 100%; }
 .password-input-wrap input { padding-right: 4.5rem; }
-.password-visibility { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); border: 0; border-radius: 6px; padding: 6px 8px; background: var(--soft); color: var(--m); font-size: .75rem; font-weight: 700; cursor: pointer; }
-.password-visibility:hover { filter: brightness(.95); }
+.password-visibility { position: absolute; top: 50%; right: 6px; display: inline-flex; align-items: center; gap: 5px; height: 34px; transform: translateY(-50%); border: 1px solid color-mix(in srgb, var(--m) 16%, transparent); border-radius: 999px; padding: 6px 9px; background: var(--soft); color: var(--m); font-size: .75rem; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px #24150d12; transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease; }
+.password-visibility i { font-size: .82rem; }
+.password-visibility:hover { border-color: color-mix(in srgb, var(--m) 35%, transparent); background: color-mix(in srgb, var(--m) 10%, var(--soft)); color: var(--md); }
+.password-visibility:active { transform: translateY(-50%) scale(.94); }
+.password-visibility[aria-pressed="true"] { background: var(--m); border-color: var(--m); color: #fff; }
+:root[data-theme="dark"] .password-visibility[aria-pressed="true"] { color: #17120e; }
 .password-visibility:focus-visible { outline: 3px solid #d8a77a66; outline-offset: 2px; }
 .image-manager { display: grid; gap: 10px; }
 .image-dropzone { display: grid; justify-items: center; gap: 7px; min-height: 132px; padding: 22px; border: 2px dashed var(--bd); border-radius: 14px; background: var(--soft); color: var(--mut); text-align: center; transition: border-color .2s, background .2s; }
@@ -115,6 +119,7 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #d8a77a66; border
 .empty { padding: 26px; text-align: center; color: #806f61; }
 .message { padding: 11px 13px; border-radius: 8px; margin: 0 0 16px; background: #e4f1e4; color: #38713c; }
 .message.error { background: #f6e2df; color: #a6342d; }
+.review-star { display: inline-block; width: 16px; height: 16px; margin-right: 1px; vertical-align: -2px; fill: #f5b301; }
 dialog { width: min(680px, calc(100% - 24px)); max-height: 90dvh; overflow-y: auto; border: 0; border-radius: 16px; padding: 0; box-shadow: 0 20px 70px #24150d55; }
 dialog::backdrop { background: #24150d88; }
 .dialog-card { padding: 26px; }

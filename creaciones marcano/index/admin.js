@@ -320,7 +320,7 @@
     }).join('\n\n');
     const total = items.reduce((sum, item) =>
       sum + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0);
-    const message = `NOTA DE ENTREGA\n\n${rows}\n\nTOTAL A PAGAR: $${total.toLocaleString('en-US')}\n\nCliente: ${order.customer_name || data.userEmail || 'Cliente'}\n\n📍 Entrega en El Manglillo, Península de Macanao\n\n🌐 https://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
+    const message = `NOTA DE ENTREGA\n\n${rows}\n\nTOTAL A PAGAR: $${total.toLocaleString('en-US')}\n\nCliente: ${order.customer_name || data.userEmail || 'Cliente'}\n\nUbicación: El Manglillo, Península de Macanao\n\nSitio: https://arte-en-madera.vercel.app/creaciones%20marcano/index.html`;
 
     if (!order.phone || !data.phone) {
       const updatedData = { ...data, phone };
@@ -388,7 +388,7 @@
       const product = products.find(item => item.id === review.product_id);
       return `<article class="data-row">
         <div>
-          <h3>${escapeHtml(data.name || 'Cliente')} · ${'★'.repeat(Number(data.stars) || 0)}</h3>
+          <h3>${escapeHtml(data.name || 'Cliente')} · ${Array.from({ length: Number(data.stars) || 0 }, () => '<svg class="review-star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.7 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9L12 2.7Z"/></svg>').join('')}</h3>
           <p>${escapeHtml(product?.title || review.product_id)} · ${formatDate(review.created_at || data.date)}</p>
           <p>${escapeHtml(data.text || '')}</p>
         </div>
@@ -717,8 +717,11 @@
       if (!input) return;
       const show = input.type === 'password';
       input.type = show ? 'text' : 'password';
-      button.textContent = show ? 'Ocultar' : 'Mostrar';
-      button.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      const label = show ? 'Ocultar contraseña' : 'Mostrar contraseña';
+      button.querySelector('span').textContent = show ? 'Ocultar' : 'Mostrar';
+      button.querySelector('i').className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
+      button.setAttribute('aria-label', label);
+      button.setAttribute('title', label);
       button.setAttribute('aria-pressed', String(show));
     });
   });

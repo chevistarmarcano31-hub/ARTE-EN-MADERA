@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 
-/* ══════ ⚙️ CONFIGURACIÓN ══════ */
+/* ══════ CONFIGURACIÓN ══════ */
 const CFG = {
   WA:      '584269899285',
   SYNC_MS: 30000
@@ -483,7 +483,7 @@ const LS = {
   has: k => localStorage.getItem(k) !== null
 };
 
-/* ══════ ☁️ CLOUD · Supabase ══════ */
+/* ══════ CLOUD · Supabase ══════ */
 const Cloud = {
   on: HAS_SB,
   busy: false,
@@ -520,10 +520,10 @@ const Cloud = {
         St._lastRenderKey = '';
         render();
         renderRecent();
-        console.log('☁️ Productos desde Supabase:', remote.length);
+        console.log('Productos desde Supabase:', remote.length);
       }
     } catch (e) {
-      console.warn('☁️ No se pudieron cargar los productos:', translateError(e.message));
+      console.warn('No se pudieron cargar los productos:', translateError(e.message));
     } finally {
       this.busy = false;
     }
@@ -570,6 +570,21 @@ const Cloud = {
     const { error } = await SB.from('orders').insert({
       id: String(order.id),
       user_id: St.user.id,
+      customer_name: St.profile?.display_name || St.user.user_metadata?.display_name || St.user.email || 'Cliente',
+      phone: St.profile?.phone || '',
+      piece_type: '',
+      measures: '',
+      material: '',
+      description: '',
+      budget: null,
+      status: 'pending',
+      base_amount: 0,
+      shipping: 0,
+      discount: 0,
+      total: Number(order.items || []).reduce((sum, item) => sum + Number(item.price || 0) * (Number(item.quantity) || 1), 0),
+      admin_notes: '',
+      reject_reason: '',
+      reference_files: [],
       data: order
     });
     if (error) throw error;
@@ -628,7 +643,7 @@ const Cloud = {
           console.warn('No se pudieron limpiar imágenes del producto:', cleanupError);
         }
       }
-      console.warn('☁️ No se pudo guardar el producto:', translateError(e.message));
+      console.warn('No se pudo guardar el producto:', translateError(e.message));
       return { ok: false, error: translateError(e.message) };
     }
   },
@@ -642,7 +657,7 @@ const Cloud = {
       if (error) throw error;
       return { ok: true };
     } catch (e) {
-      console.warn('☁️ No se pudo eliminar el producto:', translateError(e.message));
+      console.warn('No se pudo eliminar el producto:', translateError(e.message));
       return { ok: false, error: translateError(e.message) };
     }
   }
@@ -830,10 +845,11 @@ const Reviews = {
     const full = Math.floor(avg);
     const half = (avg - full) >= 0.5;
     let html = '';
+    const star = empty => `<svg class="svg-star${empty ? ' empty' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.7 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9L12 2.7Z"/></svg>`;
     for (let i = 1; i <= 5; i++) {
-      if (i <= full) html += '★';
-      else if (i === full + 1 && half) html += '★';
-      else html += '<span class="empty">★</span>';
+      if (i <= full) html += star(false);
+      else if (i === full + 1 && half) html += star(false);
+      else html += star(true);
     }
     return html;
   }
@@ -1005,6 +1021,14 @@ const CustomOrder = {
       order.data.reference_files = uploaded;
       const { error } = await SB.from('orders').insert(order);
       if (error) throw error;
+      const localOrders = LS.get('aem_orders');
+      localOrders.push({
+        ...order.data,
+        id: order.id,
+        date: new Date().toISOString(),
+        userEmail: St.user.email || ''
+      });
+      LS.set('aem_orders', localOrders);
       this.close();
       $('customOrderForm').reset();
       UI.toast('Solicitud enviada. Te redirigiremos a WhatsApp');
@@ -1203,6 +1227,14 @@ async function submitQuote(event) {
     delete quoteRecord.data.data;
     const { error: insertError } = await SB.from('orders').insert(quoteRecord);
     if (insertError) throw insertError;
+    const localOrders = LS.get('aem_orders');
+    localOrders.push({
+      ...quoteRecord.data,
+      id: quoteRecord.id,
+      date: new Date().toISOString(),
+      userEmail: St.user.email || ''
+    });
+    LS.set('aem_orders', localOrders);
     UI.toast('Cotización registrada');
   } catch (error) {
     if (whatsappPopup && !whatsappPopup.closed) whatsappPopup.close();
@@ -1226,11 +1258,11 @@ async function submitQuote(event) {
   if (!whatsappRedirected && whatsappPopup && !whatsappPopup.closed) whatsappPopup.close();
 }
 
-/* ══════ 🔐 Auth con Supabase ══════ */
+/* ══════ Auth con Supabase ══════ */
 const Auth = {
   async init() {
     if (!HAS_SB) {
-      console.warn('⚠️ Supabase no configurado');
+      console.warn('Supabase no configurado');
       return;
     }
     const recoveryUrl = new URL(window.location.href);
@@ -1821,7 +1853,7 @@ const Detail = {
     const btnAdd = $('detailAddBtn');
     if (btnAdd) btnAdd.addEventListener('click', () => addCart(p.id));
     $('detailWaBtn').addEventListener('click', () => {
-      WA.open(CFG.WA, `Hola, quisiera cotizar el producto: ${title}\n\n¿Podrían indicarme el precio, disponibilidad y descripción?\nMedidas o acabados deseados: [escribir aquí]\nCantidad: [escribir aquí]\n\n📍 El Manglillo, Península de Macanao`);
+      WA.open(CFG.WA, `Hola, quisiera cotizar el producto: ${title}\n\n¿Podrían indicarme el precio, disponibilidad y descripción?\nMedidas o acabados deseados: [escribir aquí]\nCantidad: [escribir aquí]\n\nUbicación: El Manglillo, Península de Macanao`);
     });
     const editBtn = $('detailEditBtn');
     if (editBtn) editBtn.addEventListener('click', () => { this.close(); openModal(p); });
@@ -2045,7 +2077,7 @@ async function init() {
       }, { passive: true });
     }
   } catch (err) {
-    console.error('❌ Error en init:', err);
+    console.error('Error en init:', err);
   }
 }
 
@@ -2219,10 +2251,10 @@ D.grid.addEventListener('click', async e => {
       if (Recent.has(id)) {
         St.recent = St.recent.filter(x => String(x) !== String(id));
         Recent.save();
-        UI.toast('🕐 Quitado');
+        UI.toast('Quitado');
       } else {
         Recent.add(id);
-        UI.toast('🕐 Añadido');
+        UI.toast('Añadido');
       }
       render(); renderRecent();
       return;
@@ -2235,7 +2267,7 @@ D.grid.addEventListener('click', async e => {
       p.available = isOut(p);
       await Cloud.upsert(p);
       Save.products(); render();
-      UI.toast(p.available === false ? '🚫 Agotado' : '✅ Disponible');
+      UI.toast(p.available === false ? 'Agotado' : 'Disponible');
       return;
     }
     if (a === 'edit') { const p = St.prod.find(x => String(x.id) === String(id)); if (p) openModal(p); return; }
@@ -2547,7 +2579,7 @@ $('reviewForm')?.addEventListener('submit', async e => {
   renderReviewList();
   render();
   renderRecent();
-  UI.toast('⭐ ¡Gracias por tu reseña!');
+  UI.toast('¡Gracias por tu reseña!');
 });
 
 $('revList')?.addEventListener('click', async e => {
@@ -2738,7 +2770,7 @@ const Theme = {
     const next = ROOT.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     this.apply(next);
     localStorage.setItem('aem_theme', next);
-    UI.toast(next === 'dark' ? '🌙 Modo oscuro' : '☀️ Modo claro');
+    UI.toast(next === 'dark' ? 'Modo oscuro' : 'Modo claro');
   }
 };
 
@@ -2945,7 +2977,9 @@ $$('[data-password-toggle]').forEach(button => {
     if (!input) return;
     const show = input.type === 'password';
     input.type = show ? 'text' : 'password';
-    button.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    const label = show ? 'Ocultar contraseña' : 'Mostrar contraseña';
+    button.setAttribute('aria-label', label);
+    button.setAttribute('title', label);
     button.setAttribute('aria-pressed', String(show));
     button.querySelector('i').className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
   });
@@ -2965,6 +2999,14 @@ const Profile = {
     const orders = LS.get('aem_orders');
     const myOrders = orders.filter(o => !o.userEmail || o.userEmail === email);
     $('statOrders').textContent = myOrders.length;
+    if (Cloud.on) {
+      SB.from('orders')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', St.user.id)
+        .then(({ count, error }) => {
+          if (!error && typeof count === 'number') $('statOrders').textContent = count;
+        });
+    }
     $('statCart').textContent = St.cart.reduce((sum, i) => sum + i.quantity, 0);
     $('statSince').textContent = St.user.created_at
       ? new Date(St.user.created_at).toLocaleDateString('es-VE', { month: 'short', year: '2-digit' })
@@ -2994,7 +3036,7 @@ const Profile = {
       St.profile.display_name = name;
       UI.mo($('editProfileModal'), 0);
       updateAdminUI();
-      UI.toast('✅ Nombre actualizado');
+      UI.toast('Nombre actualizado');
     } catch (e) {
       UI.toast(translateError(e.message), 'err');
     }
@@ -3004,6 +3046,10 @@ const Profile = {
     UI.mo($('profileModal'), 0);
     const email = St.user?.email;
     let orders = LS.get('aem_orders').slice();
+    if (email) {
+      orders = orders.filter(o => !o.userEmail || o.userEmail === email);
+    }
+    let remoteOrders = [];
     if (Cloud.on && St.user) {
       try {
         const { data, error } = await SB
@@ -3012,16 +3058,21 @@ const Profile = {
           .eq('user_id', St.user.id)
           .order('created_at', { ascending: false });
         if (error) throw error;
-        orders = (data || []).map(row => ({
+        remoteOrders = (data || []).map(row => ({
           ...(row.data || {}),
           ...row,
           id: row.id,
-          date: row.created_at || row.data?.date
+          date: row.created_at || row.data?.date,
+          userEmail: row.data?.userEmail || email
         }));
       } catch (error) {
         UI.toast(translateError(error.message), 'err');
       }
     }
+    const combined = new Map();
+    orders.forEach(order => combined.set(String(order.id), order));
+    remoteOrders.forEach(order => combined.set(String(order.id), order));
+    orders = [...combined.values()];
     orders = orders.slice().reverse();
     if (email) {
       orders = orders.filter(o => !o.userEmail || o.userEmail === email);
@@ -3031,8 +3082,8 @@ const Profile = {
       body.innerHTML = `
         <div class="orders-empty">
           <i class="fas fa-receipt"></i>
-          <h3>Aún no tienes pedidos</h3>
-          <p style="margin:0;font-size:.85rem">Cuando hagas uno, aparecerá aquí</p>
+          <h3>Aún no tienes pedidos ni cotizaciones</h3>
+          <p style="margin:0;font-size:.85rem">Cuando realices una compra o solicitud, aparecerá aquí</p>
         </div>`;
     } else {
       body.innerHTML = orders.map(o => {
@@ -3052,7 +3103,7 @@ const Profile = {
         const tot = Number(o.total || 0) || itemTotal;
         return `<div class="order-card">
           <div class="order-card-header">
-            <b>Pedido #${String(o.id).slice(-6)}</b>
+            <b>${o.piece_type ? 'Cotización' : 'Pedido'} #${String(o.id).slice(-6)}</b>
             <small>${fecha}</small>
           </div>
           ${items}
@@ -3154,9 +3205,9 @@ if (document.readyState === 'loading') {
 if ($('ordersBtnM')) {
   $('ordersBtnM').addEventListener('click', async () => {
     if (typeof Drawer !== 'undefined' && Drawer.close) Drawer.close();
-    if (typeof SB !== 'undefined' && SB.loadOrders) await SB.loadOrders();
-    if (typeof Orders !== 'undefined' && Orders.render) Orders.render();
-    UI.mo($('ordersModal'), 1);
+    closeMenu();
+    if (St.user) await Profile.orders();
+    else { switchAuthTab('login'); UI.mo(D.loginM, 1); }
   });
 }
 
