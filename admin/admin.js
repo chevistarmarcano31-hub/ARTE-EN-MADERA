@@ -1339,6 +1339,15 @@
     addProductImageFiles(event.target.files);
     event.target.value = '';
   });
+  $('productForm').addEventListener('paste', event => {
+    const files = Array.from(event.clipboardData?.items || [])
+      .filter(item => item.type.startsWith('image/'))
+      .map(item => item.getAsFile())
+      .filter(Boolean);
+    if (!files.length) return;
+    event.preventDefault();
+    addProductImageFiles(files);
+  });
   $('imageDropzone').addEventListener('dragover', event => {
     event.preventDefault();
     $('imageDropzone').classList.add('is-dragging');

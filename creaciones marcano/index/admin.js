@@ -12,6 +12,7 @@
   let users = [];
   let settings = {};
   let productComboItems = [];
+  let pastedProductImages = [];
   let previewSelectMode = false;
   let orderChannel = null;
   const THEME_KEY = 'admin-theme';
@@ -719,6 +720,8 @@
     $('oldPrice').value = product.oldPrice ?? '';
     $('image').value = product.image || product.images?.[0] || '';
     $('imageFiles').value = '';
+    pastedProductImages = [];
+    updateProductImageStatus();
     $('description').value = product.description || '';
     $('material').value = product.material || '';
     $('height').value = product.height ?? '';
@@ -745,6 +748,13 @@
   function openProduct(product) {
     fillForm(product);
     $('productDialog').showModal();
+  }
+
+  function updateProductImageStatus() {
+    const count = $('imageFiles').files.length + pastedProductImages.length;
+    $('imagePasteStatus').textContent = count
+      ? `${count} ${count === 1 ? 'imagen lista' : 'imágenes listas'} para subir.`
+      : 'Aún no hay imágenes seleccionadas.';
   }
 
   async function uploadProductImages(id, files) {
@@ -801,7 +811,7 @@
     if ($('tagOffer').checked) tags.push('oferta');
     if ($('tagFeatured').checked) tags.push('destacado');
     const image = $('image').value.trim();
-    const files = [...$('imageFiles').files];
+    const files = [...$('imageFiles').files, ...pastedProductImages];
     const existingProduct = products.find(product => product.id === id);
     const existingImages = existingProduct?.images?.length
       ? existingProduct.images
@@ -940,6 +950,23 @@
   $('deniedLogout').addEventListener('click', () => client.auth.signOut());
   $('newProduct').addEventListener('click', () => openProduct());
   $('productForm').addEventListener('submit', saveProduct);
+  $('imageFiles').addEventListener('change', updateProductImageStatus);
+  $('productForm').addEventListener('paste', event => {
+    const files = Array.from(event.clipboardData?.items || [])
+      .filter(item => item.type.startsWith('image/'))
+      .map(item => item.getAsFile())
+      .filter(Boolean);
+    if (!files.length) return;
+    event.preventDefault();
+
+    const validFiles = files.filter(file => file.size <= 10 * 1024 * 1024);
+    const invalidFiles = files.filter(file => file.size > 10 * 1024 * 1024);
+    pastedProductImages.push(...validFiles);
+    updateProductImageStatus();
+    if (invalidFiles.length) {
+      $('imagePasteStatus').textContent += ` No se pudieron pegar ${invalidFiles.length} ${invalidFiles.length === 1 ? 'imagen' : 'imágenes'}: máximo 10 MB por archivo.`;
+    }
+  });
   $('category').addEventListener('change', updateProductFormMode);
   $('isCombo').addEventListener('change', updateProductFormMode);
   $('comboMode').addEventListener('change', changeComboMode);

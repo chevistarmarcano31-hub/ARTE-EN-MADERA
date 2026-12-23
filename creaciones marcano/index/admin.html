@@ -297,8 +297,9 @@
         </label>
         <label class="wide">Agregar imágenes desde el dispositivo
           <input id="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple>
-          <small class="field-help">Puedes seleccionar varias imágenes. Máximo 10 MB por archivo.</small>
+          <small class="field-help">Puedes seleccionar varias imágenes o pegarlas con Ctrl+V dentro del formulario. Máximo 10 MB por archivo.</small>
         </label>
+        <p id="imagePasteStatus" class="field-help wide" role="status" aria-live="polite">Aún no hay imágenes seleccionadas.</p>
         <div class="wide dimensions-panel">
           <label>Unidad de medida *
             <select id="unit" required>

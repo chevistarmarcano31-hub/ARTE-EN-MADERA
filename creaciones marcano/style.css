@@ -540,7 +540,7 @@ header{background:transparent;box-shadow:none;padding-top:0}
 .detail-feats div{display:flex;align-items:center;gap:.6rem}
 .detail-feats i{color:var(--g);width:16px;text-align:center}
 .detail-feats strong{color:var(--md)}
-.detail-desc{font-size:.88rem;color:var(--mut);line-height:1.55;margin:0;display:-webkit-box;line-clamp:4;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-family:var(--font-sans)}
+.detail-desc{font-size:.88rem;color:var(--mut);line-height:1.55;margin:0;max-height:8em;overflow-y:auto;overscroll-behavior:contain;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-sans)}
 .detail-actions{display:flex;flex-direction:column;gap:.5rem;margin-top:auto;padding-top:.5rem;flex-shrink:0}
 .detail-actions .btn{width:100%;min-height:48px;padding:.85rem;font-size:.95rem}
 .detail-share{display:flex;gap:.5rem;flex-wrap:wrap}
@@ -861,7 +861,7 @@ body.admin-mode .cac{display:flex!important}
   .detail-title{font-size:1.7rem}
   .detail-price{font-size:2rem}
   .detail-feats{font-size:.82rem;padding:.7rem .85rem}
-  .detail-desc{line-clamp:5;-webkit-line-clamp:5}
+  .detail-desc{max-height:10em}
   .detail-actions{margin-top:auto;padding-top:.8rem}
 }
 
