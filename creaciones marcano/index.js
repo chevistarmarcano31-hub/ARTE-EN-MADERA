@@ -1185,6 +1185,10 @@ async function submitQuote(event) {
       $('quoteFormError').textContent = 'Completa el tipo de grabado, medidas mayores que cero, cantidad y detalles';
       return;
     }
+    if (!image) {
+      $('quoteFormError').textContent = 'Adjunta una imagen de referencia para el grabado láser';
+      return;
+    }
     $('quoteQuantity').value = quantity;
     quotePiece = `Grabado láser: ${type === 'Otro' ? `Otro - ${other}` : type}`;
     quoteMeasures = `${length} × ${width} ${unitLabel} (Cantidad: ${quantity})`;
@@ -3636,6 +3640,17 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', init);
 } else {
   init();
+}
+
+if ($('openAddComboBtn')) {
+  $('openAddComboBtn').addEventListener('click', () => {
+    if ($('openAddProductBtn')) $('openAddProductBtn').click();
+    const comboCheck = $('isCombo') || $('addIsCombo');
+    if (comboCheck) {
+      comboCheck.checked = true;
+      comboCheck.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
 }
 
 if ($('ordersBtnM')) {
