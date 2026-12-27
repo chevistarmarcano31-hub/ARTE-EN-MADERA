@@ -136,7 +136,7 @@
     siteQuoteEyebrow: 'quoteEyebrow', siteQuoteTitle: 'quoteTitle', siteQuoteDescription: 'quoteDescription',
     siteQuotePiecesTitle: 'quotePiecesTitle', siteQuotePiecesDescription: 'quotePiecesDescription',
     siteQuoteLaserTitle: 'quoteLaserTitle', siteQuoteLaserDescription: 'quoteLaserDescription',
-    siteCatalogEyebrow: 'catalogEyebrow', siteCatalogTitle: 'catalogTitle',
+    siteCatalogEyebrow: 'catalogEyebrow', siteCatalogTitle: 'catalogTitle', siteFeaturedThreshold: 'featuredOrderThreshold',
     siteRecentEyebrow: 'recentEyebrow', siteRecentTitle: 'recentTitle',
     siteAboutEyebrow: 'aboutEyebrow', siteAboutTitle: 'aboutTitle', siteAboutDescription: 'aboutDescription',
     siteFooterDescription: 'footerDescription', siteFooterContactTitle: 'footerContactTitle',

@@ -46,6 +46,7 @@ const DEFAULT_SITE_SETTINGS = {
   quoteLaserDescription: 'Personaliza nombres, fechas y diseños',
   catalogEyebrow: 'Colección',
   catalogTitle: 'Productos',
+  featuredOrderThreshold: 5,
   categoryLabels: { mesa: 'Mesas', silla: 'Sillas', decoracion: 'Decoración', cocina: 'Cocina', 'grabados-laser': 'Grabados láser' },
   recentEyebrow: 'Tu historial',
   recentTitle: 'Vistos recientemente',
