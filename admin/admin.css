@@ -243,14 +243,16 @@ dialog::backdrop { background: #24150d88; }
 .product-form .dialog-actions { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--bd); }
 .product-form .dimensions-panel { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--bd); border-radius: 14px; background: var(--soft); }
 .product-form .dimension-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.product-form .combo-add-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: 14px; }
-.product-form .combo-check { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 14px 16px; border: 1px solid var(--bd); border-radius: 12px; background: var(--soft); cursor: pointer; }
+.product-form .combo-check { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--bd); border-radius: 12px; background: var(--soft); cursor: pointer; transition: border-color .2s; }
+.product-form .combo-check:hover { border-color: var(--g); }
 .product-form .combo-check input { flex: 0 0 auto; width: 18px; min-height: 18px; margin: 0; accent-color: var(--g); }
 .product-form .combo-check span { font-weight: 700; }
-.product-form .combo-builder { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--bd); border-radius: 14px; background: var(--soft); }
-.product-form .combo-products-panel { display: grid; gap: 12px; }
-.product-form .combo-add-row { grid-template-columns: minmax(0, 1fr) 130px auto; align-items: end; }
-.product-form .combo-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--bd); border-radius: 10px; background: var(--c); }
+.product-form .combo-builder { display: grid; gap: 14px; padding: 18px; border: 1.5px solid var(--bd); border-radius: 14px; background: var(--soft); }
+.product-form .combo-products-panel, .product-form .combo-manual-panel { display: grid; gap: 12px; }
+.product-form .combo-add-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; gap: 10px; align-items: end; }
+.product-form .combo-add-row .small-button { border: 0; border-radius: 10px; padding: 11px 16px; min-height: 44px; background: var(--m); color: #fff; font-weight: 700; }
+:root[data-theme="dark"] .product-form .combo-add-row .small-button { color: #17120e; }
+.product-form .combo-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--bd); border-radius: 10px; background: var(--card); box-shadow: 0 2px 6px rgba(0, 0, 0, .04); }
 .product-form .combo-items-list { display: grid; gap: 8px; }
 :root[data-theme="dark"] .product-form .dimensions-panel,
 :root[data-theme="dark"] .product-form .combo-check { border-color: #3a2c22; background: #17120e; }
