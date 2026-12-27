@@ -3646,7 +3646,7 @@ if (document.readyState === 'loading') {
 
 if ($('openAddComboBtn')) {
   $('openAddComboBtn').addEventListener('click', () => {
-    window.open('https://arte-en-madera-admin.vercel.app/#productos', '_blank', 'noopener');
+    if ($('openAddProductBtn')) $('openAddProductBtn').click();
   });
 }
 
