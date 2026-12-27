@@ -1033,6 +1033,7 @@
   }
 
   function fillForm(product = {}) {
+    product = product || {};
     clearProductImageItems();
     const savedImages = Array.isArray(product.images) && product.images.length
       ? product.images
