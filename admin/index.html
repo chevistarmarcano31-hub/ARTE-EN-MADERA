@@ -452,6 +452,11 @@
         <label>Envío<input id="orderShipping" type="number" min="0" step="0.01" value="0"></label>
         <label>Descuento<input id="orderDiscount" type="number" min="0" step="0.01" value="0"></label>
         <label>Total calculado<input id="orderTotalPreview" type="text" readonly></label>
+        <label id="mergeTargetWrap" class="wide" hidden>Agregar a pedido no pagado del cliente
+          <select id="mergeTargetOrderId">
+            <option value="">Mantener como cotización independiente</option>
+          </select>
+        </label>
         <label class="wide">Notas para el cliente<textarea id="orderAdminNotes" rows="3" maxlength="800"></textarea></label>
         <label class="wide">Motivo del rechazo<textarea id="orderRejectReason" rows="3" maxlength="800"></textarea></label>
       </div>

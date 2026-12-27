@@ -49,6 +49,7 @@ const DEFAULT_SITE_SETTINGS = {
   featuredOrderThreshold: 5,
   featuredViewsThreshold: 10,
   newDays: 7,
+  topbarBg: '#111111',
   categoryLabels: { mesa: 'Mesas', silla: 'Sillas', decoracion: 'Decoración', cocina: 'Cocina', 'grabados-laser': 'Grabados láser' },
   recentEyebrow: 'Tu historial',
   recentTitle: 'Vistos recientemente',
@@ -1986,6 +1987,12 @@ const Detail = {
   open(id) {
     const p = St.prod.find(x => String(x.id) === String(id));
     if (!p) return;
+    const viewKey = `aem_viewed_${p.id}`;
+    if (!sessionStorage.getItem(viewKey)) {
+      sessionStorage.setItem(viewKey, '1');
+      p.views = (Number(p.views) || 0) + 1;
+      if (typeof Save !== 'undefined' && Save.products) Save.products();
+    }
     this.p = p; this.idx = 0;
     Recent.add(p.id);
     this.render();
