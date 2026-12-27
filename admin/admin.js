@@ -1697,6 +1697,18 @@
     notify(data.archived ? 'Elemento archivado.' : 'Elemento restaurado.');
   });
 
+  if ($('newCombo')) {
+    $('newCombo').addEventListener('click', () => {
+      openProduct(null);
+      $('isCombo').checked = true;
+      $('isCombo').dispatchEvent(new Event('change', { bubbles: true }));
+      if ($('comboMode')) {
+        $('comboMode').value = 'products';
+        $('comboMode').dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+  }
+
   $('orderFilters').addEventListener('click', event => {
     const btn = event.target.closest('[data-order-filter]');
     if (!btn) return;

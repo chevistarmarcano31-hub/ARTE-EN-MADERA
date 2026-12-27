@@ -45,7 +45,7 @@ const DEFAULT_SITE_SETTINGS = {
   quoteLaserTitle: 'Grabados láser',
   quoteLaserDescription: 'Personaliza nombres, fechas y diseños',
   catalogEyebrow: 'Colección',
-  catalogTitle: 'Productos destacados',
+  catalogTitle: 'Productos',
   categoryLabels: { mesa: 'Mesas', silla: 'Sillas', decoracion: 'Decoración', cocina: 'Cocina', 'grabados-laser': 'Grabados láser' },
   recentEyebrow: 'Tu historial',
   recentTitle: 'Vistos recientemente',
@@ -1752,7 +1752,8 @@ function updateAdminUI() {
 function render() {
   const isRoot = St.isRoot;
   const list = St.prod.filter(p => {
-    const c = St.cat === 'all' || p.category === St.cat;
+    const c = St.cat === 'all'
+      || (St.cat === 'combos' ? Boolean(p.isCombo || p.category === 'combos' || (Array.isArray(p.comboItems) && p.comboItems.length)) : p.category === St.cat);
     const t = !St.tag
       || (St.tag === 'agotado' ? isOut(p) : effectiveTags(p).includes(St.tag));
     const x = !St.q || [p.title, p.category, p.material, p.measures, p.description]
