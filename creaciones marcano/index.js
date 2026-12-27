@@ -47,6 +47,7 @@ const DEFAULT_SITE_SETTINGS = {
   catalogEyebrow: 'Colección',
   catalogTitle: 'Productos',
   featuredOrderThreshold: 5,
+  newDays: 7,
   categoryLabels: { mesa: 'Mesas', silla: 'Sillas', decoracion: 'Decoración', cocina: 'Cocina', 'grabados-laser': 'Grabados láser' },
   recentEyebrow: 'Tu historial',
   recentTitle: 'Vistos recientemente',
@@ -3645,12 +3646,7 @@ if (document.readyState === 'loading') {
 
 if ($('openAddComboBtn')) {
   $('openAddComboBtn').addEventListener('click', () => {
-    if ($('openAddProductBtn')) $('openAddProductBtn').click();
-    const comboCheck = $('isCombo') || $('addIsCombo');
-    if (comboCheck) {
-      comboCheck.checked = true;
-      comboCheck.dispatchEvent(new Event('change', { bubbles: true }));
-    }
+    window.open('https://arte-en-madera-admin.vercel.app/#productos', '_blank', 'noopener');
   });
 }
 
