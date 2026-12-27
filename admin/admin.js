@@ -136,7 +136,7 @@
     siteQuoteEyebrow: 'quoteEyebrow', siteQuoteTitle: 'quoteTitle', siteQuoteDescription: 'quoteDescription',
     siteQuotePiecesTitle: 'quotePiecesTitle', siteQuotePiecesDescription: 'quotePiecesDescription',
     siteQuoteLaserTitle: 'quoteLaserTitle', siteQuoteLaserDescription: 'quoteLaserDescription',
-    siteCatalogEyebrow: 'catalogEyebrow', siteCatalogTitle: 'catalogTitle', siteFeaturedThreshold: 'featuredOrderThreshold', siteNewDays: 'newDays',
+    siteCatalogEyebrow: 'catalogEyebrow', siteCatalogTitle: 'catalogTitle', siteFeaturedThreshold: 'featuredOrderThreshold', siteFeaturedViewsThreshold: 'featuredViewsThreshold', siteNewDays: 'newDays',
     siteRecentEyebrow: 'recentEyebrow', siteRecentTitle: 'recentTitle',
     siteAboutEyebrow: 'aboutEyebrow', siteAboutTitle: 'aboutTitle', siteAboutDescription: 'aboutDescription',
     siteFooterDescription: 'footerDescription', siteFooterContactTitle: 'footerContactTitle',
@@ -1081,6 +1081,12 @@
 
   function openProduct(product) {
     fillForm(product);
+    if ($('featured')) $('featured').disabled = !product;
+    if ($('oldPrice')) {
+      $('oldPrice').disabled = !product;
+      if (!product) $('oldPrice').value = '';
+    }
+    if (!product && $('isNew')) $('isNew').checked = true;
     $('productDialog').showModal();
   }
 
@@ -1698,17 +1704,19 @@
     notify(data.archived ? 'Elemento archivado.' : 'Elemento restaurado.');
   });
 
-  if ($('newCombo')) {
-    $('newCombo').addEventListener('click', () => {
-      openProduct(null);
-      $('isCombo').checked = true;
-      $('isCombo').dispatchEvent(new Event('change', { bubbles: true }));
-      if ($('comboMode')) {
-        $('comboMode').value = 'products';
-        $('comboMode').dispatchEvent(new Event('change', { bubbles: true }));
-      }
-    });
+  function openNewComboDialog() {
+    openProduct(null);
+    $('dialogTitle').textContent = 'Nuevo combo';
+    $('isCombo').checked = true;
+    $('isCombo').dispatchEvent(new Event('change', { bubbles: true }));
+    if ($('comboMode')) {
+      $('comboMode').value = 'products';
+      $('comboMode').dispatchEvent(new Event('change', { bubbles: true }));
+    }
   }
+
+  if ($('newCombo')) $('newCombo').addEventListener('click', openNewComboDialog);
+  if ($('newComboTabBtn')) $('newComboTabBtn').addEventListener('click', openNewComboDialog);
 
   $('orderFilters').addEventListener('click', event => {
     const btn = event.target.closest('[data-order-filter]');

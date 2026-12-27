@@ -61,6 +61,7 @@
       <nav class="admin-tabs" aria-label="Secciones del panel">
         <button type="button" class="tab active" data-tab="overview">Resumen</button>
         <button type="button" class="tab" data-tab="products">Productos</button>
+        <button type="button" class="tab" data-tab="combos">Combos</button>
         <button type="button" class="tab" data-tab="content">Personalizar sitio</button>
         <button type="button" class="tab" data-tab="orders">Pedidos</button>
         <button type="button" class="tab" data-tab="reviews">Reseñas</button>
@@ -96,6 +97,18 @@
           </select>
         </div>
         <div id="products" class="product-list"></div>
+      </section>
+
+      <section class="content-card admin-panel" data-panel="combos">
+        <div class="section-head">
+          <div>
+            <h2>Combos</h2>
+            <p class="muted">Crea y administra combos combinando productos existentes o componentes manuales.</p>
+          </div>
+          <button id="newComboTabBtn" class="button primary" type="button">+ Nuevo combo</button>
+        </div>
+        <div id="adminCombos" class="product-list"></div>
+      </section>
         <p id="emptyState" class="empty hidden">No hay productos que coincidan con la búsqueda.</p>
       </section>
 
@@ -171,6 +184,7 @@
                 <label>Etiqueta del catálogo<input id="siteCatalogEyebrow" maxlength="60"></label>
                 <label>Título del catálogo<input id="siteCatalogTitle" maxlength="100"></label>
                 <label>Pedidos para destacar automáticamente<input id="siteFeaturedThreshold" type="number" min="1" step="1" value="5"></label>
+                <label>Vistas para destacar automáticamente<input id="siteFeaturedViewsThreshold" type="number" min="1" step="1" value="10"></label>
                 <label>Días como "Nuevo"<input id="siteNewDays" type="number" min="1" step="1" value="7"></label>
                 <label>Mesas<input id="siteCategoryMesa" maxlength="40"></label>
                 <label>Sillas<input id="siteCategorySilla" maxlength="40"></label>

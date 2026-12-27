@@ -47,6 +47,7 @@ const DEFAULT_SITE_SETTINGS = {
   catalogEyebrow: 'Colección',
   catalogTitle: 'Productos',
   featuredOrderThreshold: 5,
+  featuredViewsThreshold: 10,
   newDays: 7,
   categoryLabels: { mesa: 'Mesas', silla: 'Sillas', decoracion: 'Decoración', cocina: 'Cocina', 'grabados-laser': 'Grabados láser' },
   recentEyebrow: 'Tu historial',
