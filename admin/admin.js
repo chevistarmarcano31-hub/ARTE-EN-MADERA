@@ -77,7 +77,7 @@
     heroMediaItems: [],
     heroInterval: 5,
     quoteEyebrow: 'Atención personalizada',
-    quoteTitle: 'Cotización y grabados láser',
+    quoteTitle: 'Cotización',
     quoteDescription: 'Cuéntanos qué necesitas y prepara tu solicitud.',
     quotePiecesTitle: 'Cotización de piezas',
     quotePiecesDescription: 'Solicita presupuesto para muebles y piezas personalizadas',

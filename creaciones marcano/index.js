@@ -38,7 +38,7 @@ const DEFAULT_SITE_SETTINGS = {
   metaDescription: 'Muebles artesanales en madera por Enrique Marcano. El Manglillo, Península de Macanao.',
   metaKeywords: 'muebles, madera, artesanía, grabados láser',
   quoteEyebrow: 'Atención personalizada',
-  quoteTitle: 'Cotización y grabados láser',
+  quoteTitle: 'Cotización',
   quoteDescription: 'Cuéntanos qué necesitas y prepara tu solicitud.',
   quotePiecesTitle: 'Cotización de piezas',
   quotePiecesDescription: 'Solicita presupuesto para muebles y piezas personalizadas',
