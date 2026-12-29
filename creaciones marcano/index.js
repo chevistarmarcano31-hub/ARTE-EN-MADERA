@@ -127,20 +127,6 @@ const PRICE_NF = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2
 });
 const fp = p => '$' + PRICE_NF.format(Number(p) || 0);
-function getEffectiveTags(p) {
-  const tags = new Set(Array.isArray(p && p.tags) ? p.tags : []);
-  const s = (typeof SiteSettings !== 'undefined' && SiteSettings.data) ? SiteSettings.data : DEFAULT_SITE_SETTINGS;
-  const newDays = Math.max(1, Number(s.newDays || 7));
-  const viewsThreshold = Math.max(1, Number(s.featuredViewsThreshold || 10));
-  const ordersThreshold = Math.max(1, Number(s.featuredOrderThreshold || 5));
-  if (p && p.createdAt && (Date.now() - Number(p.createdAt) <= newDays * 86400000)) {
-    tags.add('nuevo');
-  }
-  if (p && (Number(p.views || 0) >= viewsThreshold || Number(p.ordersCount || 0) >= ordersThreshold)) {
-    tags.add('destacado');
-  }
-  return [...tags];
-}
 let vesRate = 0;
 const fpBs = p => (vesRate > 0 ? `Bs. ${PRICE_NF.format((Number(p) || 0) * vesRate)}` : '');
 async function loadVesRate() {
@@ -204,6 +190,16 @@ const effectiveTags = p => {
     if (i === -1) t.push('oferta');
   } else if (i > -1) {
     t.splice(i, 1);
+  }
+  const s = (typeof SiteSettings !== 'undefined' && SiteSettings.data) ? SiteSettings.data : DEFAULT_SITE_SETTINGS;
+  const newDays = Math.max(1, Number(s.newDays || 7));
+  const viewsThreshold = Math.max(1, Number(s.featuredViewsThreshold || 10));
+  const ordersThreshold = Math.max(1, Number(s.featuredOrderThreshold || 5));
+  if (p && p.createdAt && (Date.now() - Number(p.createdAt) <= newDays * 86400000) && !t.includes('nuevo')) {
+    t.push('nuevo');
+  }
+  if (p && (Number(p.views || 0) >= viewsThreshold || Number(p.ordersCount || 0) >= ordersThreshold) && !t.includes('destacado')) {
+    t.push('destacado');
   }
   return t;
 };

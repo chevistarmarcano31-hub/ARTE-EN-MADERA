@@ -456,6 +456,30 @@
     $('orderDecisionError').classList.add('hidden');
     $('orderDecisionStatus').classList.add('hidden');
     $('orderDecisionStatus').textContent = '';
+    const mergeWrap = $('mergeTargetWrap');
+    const mergeSelect = $('mergeTargetOrderId');
+    if (mergeWrap && mergeSelect) {
+      const canMerge = custom && status === 'pending';
+      mergeWrap.hidden = !canMerge;
+      mergeSelect.innerHTML = '<option value="">Mantener como cotización independiente</option>';
+      if (canMerge) {
+        const clientId = order.user_id || data.user_id || '';
+        const unpaidOrders = orders.filter(item => {
+          const itemData = item.data || {};
+          const itemIsCustom = Boolean(item.piece_type || itemData.piece_type);
+          const itemStatus = item.status || itemData.status || 'pending';
+          const sameClient = (clientId && (item.user_id === clientId || itemData.user_id === clientId))
+            || (order.customer_name && item.customer_name === order.customer_name);
+          return item.id !== order.id && !itemIsCustom && itemStatus === 'pending' && !itemData.archived && sameClient;
+        });
+        unpaidOrders.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item.id;
+          opt.textContent = `${getOrderLabel(item)} · ${item.customer_name || item.data?.userEmail || 'Cliente'}`;
+          mergeSelect.appendChild(opt);
+        });
+      }
+    }
     updateOrderTotalPreview();
     $('orderDetailDialog').showModal();
   }
@@ -595,12 +619,44 @@
       $('orderBaseAmount').focus();
       return;
     }
+    const mergeTargetId = isQuote && status === 'approved' && $('mergeTargetOrderId')
+      ? $('mergeTargetOrderId').value
+      : '';
     const values = status === 'approved'
-      ? { status, base_amount: baseAmount, shipping, discount, total, admin_notes: adminNotes, reject_reason: '' }
+      ? { status, base_amount: baseAmount, shipping, discount, total, admin_notes: adminNotes, reject_reason: '', ...(mergeTargetId ? { mergedIntoOrderId: mergeTargetId } : {}) }
       : status === 'rejected'
         ? { status, base_amount: 0, shipping: 0, discount: 0, total: 0, admin_notes: adminNotes, reject_reason: rejectReason }
         : { status, admin_notes: adminNotes };
     const data = { ...(order.data || {}), ...values };
+    if (mergeTargetId) {
+      const targetOrder = orders.find(item => item.id === mergeTargetId);
+      if (targetOrder) {
+        const targetData = { ...(targetOrder.data || {}) };
+        const targetItems = Array.isArray(targetData.items) ? [...targetData.items] : [];
+        targetItems.push({
+          title: `${getOrderLabel(order)}: ${order.piece_type || data.piece_type || 'Cotización'}`,
+          price: total,
+          quantity: 1,
+          isQuote: true,
+          quoteId: order.id
+        });
+        targetData.items = targetItems;
+        const newTargetTotal = targetItems.reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.quantity) || 1), 0);
+        targetData.total = newTargetTotal;
+        const { error: mergeErr } = await client
+          .from('orders')
+          .update({ total: newTargetTotal, data: targetData })
+          .eq('id', targetOrder.id);
+        if (mergeErr) {
+          if (popup && !popup.closed) popup.close();
+          $('orderDecisionError').textContent = `No se pudo vincular al pedido: ${translateError(mergeErr.message)}`;
+          $('orderDecisionError').classList.remove('hidden');
+          return;
+        }
+        targetOrder.total = newTargetTotal;
+        targetOrder.data = targetData;
+      }
+    }
     $('orderDecisionError').classList.add('hidden');
     setOrderDecisionBusy(true);
     let updatedOrder;
@@ -831,17 +887,25 @@
       return matchesText && matchesAvailability;
     });
     $('emptyState').classList.toggle('hidden', visible.length > 0);
-    $('products').innerHTML = visible.map(product => {
+    const renderProductRow = product => {
       const image = escapeHtml(product.image || product.images?.[0] || '');
       const state = product.available === false ? 'Agotado' : 'Disponible';
+      const comboBadge = product.isCombo ? '<span class="badge">Combo</span>' : '';
       return `<article class="product-row">
         <img src="${image}" alt="" onerror="this.style.visibility='hidden'">
-        <div><h3>${escapeHtml(product.title || 'Sin nombre')}<span class="badge ${product.available === false ? 'off' : ''}">${state}</span></h3>
+        <div><h3>${escapeHtml(product.title || 'Sin nombre')}${comboBadge}<span class="badge ${product.available === false ? 'off' : ''}">${state}</span></h3>
         <p class="product-meta">${escapeHtml(product.category || 'Sin categoría')} · $${Number(product.price || 0).toLocaleString('en-US')}</p></div>
         <div class="row-actions"><button class="small-button" data-edit="${escapeHtml(product.id)}" type="button">Editar</button>
         <button class="small-button danger" data-delete="${escapeHtml(product.id)}" type="button">Eliminar</button></div>
       </article>`;
-    }).join('');
+    };
+    $('products').innerHTML = visible.map(renderProductRow).join('');
+    if ($('adminCombos')) {
+      const combos = products.filter(product => Boolean(product.isCombo || product.category === 'combos'));
+      $('adminCombos').innerHTML = combos.length
+        ? combos.map(renderProductRow).join('')
+        : '<p class="empty">Aún no hay combos creados.</p>';
+    }
   }
 
   async function loadProducts() {
@@ -1619,12 +1683,14 @@
     user.role = select.value;
     notify('Permisos del usuario actualizados.');
   });
-  $('products').addEventListener('click', event => {
+  const handleProductListClick = event => {
     const edit = event.target.closest('[data-edit]');
     const remove = event.target.closest('[data-delete]');
     if (edit) openProduct(products.find(product => product.id === edit.dataset.edit));
     if (remove) deleteProduct(remove.dataset.delete);
-  });
+  };
+  $('products').addEventListener('click', handleProductListClick);
+  if ($('adminCombos')) $('adminCombos').addEventListener('click', handleProductListClick);
   async function uploadSiteMediaFile(file, prefix) {
     if (!file) return null;
     if (!client) {
